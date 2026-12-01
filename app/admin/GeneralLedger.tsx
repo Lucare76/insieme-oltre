@@ -39,7 +39,7 @@ export default function GeneralLedger({items,loaded}:{items:Movement[];loaded:bo
   {year&&<p>Saldo prima del {year}: <strong>Cassa {euro(result.openingCash)}</strong> · <strong>Banca {euro(result.openingBank)}</strong></p>}
   <div style={{overflowX:"auto"}}><table className="general-ledger-table">
    <thead><tr><th>Data</th><th>Causale</th><th>Cassa entrate</th><th>Cassa uscite</th><th>Saldo cassa</th><th>Banca entrate</th><th>Banca uscite</th><th>Saldo banca</th></tr></thead>
-   <tbody>{result.rows.map(r=><tr key={r.item.id}><td>{r.item.date.split("-").reverse().join("/")}</td><td>{r.item.description}<br/><small>{r.item.category}{r.item.project?" · "+r.item.project:""}{r.item.financial?" · movimento finanziario":""}</small></td><td>{amount(r.cashIn)}</td><td>{amount(r.cashOut)}</td><td>{euro(r.cash)}</td><td>{amount(r.bankIn)}</td><td>{amount(r.bankOut)}</td><td>{euro(r.bank)}</td></tr>)}</tbody>
+   <tbody>{result.rows.map(r=><tr key={r.item.id}><td>{r.item.date.split("-").reverse().join("/")}</td><td style={{textTransform:"uppercase"}}>{r.item.description}<br/><small>{r.item.category}{r.item.project?" · "+r.item.project:""}{r.item.financial?" · movimento finanziario":""}</small></td><td>{amount(r.cashIn)}</td><td>{amount(r.cashOut)}</td><td>{euro(r.cash)}</td><td>{amount(r.bankIn)}</td><td>{amount(r.bankOut)}</td><td>{euro(r.bank)}</td></tr>)}</tbody>
   </table></div>
   {!result.rows.length&&<p>Nessun movimento nel periodo selezionato.</p>}
   <p><strong>Saldo {year||"complessivo"}: Cassa {euro(result.cash)} · Banca {euro(result.bank)} · Totale {euro(result.cash+result.bank)}</strong></p>

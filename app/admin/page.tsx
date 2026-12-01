@@ -134,9 +134,18 @@ export default function AreaSoci() {
   const renewing = useRef<Promise<void> | null>(null);
   const lastActivity = useRef(0);
   const clear = useCallback(() => {
+    const mine = session.current?.access_token;
     session.current = null;
-    localStorage.removeItem(KEY);
-    localStorage.removeItem(SESSION_TIMES_KEY);
+    let stored: { access_token?: unknown } | null = null;
+    try {
+      stored = JSON.parse(localStorage.getItem(KEY) || "null");
+    } catch {}
+    // Una scheda rimasta aperta (o congelata da Chrome) non deve cancellare la sessione
+    // più recente aperta in un'altra scheda: si cancella solo la propria.
+    if (!stored?.access_token || stored.access_token === mine) {
+      localStorage.removeItem(KEY);
+      localStorage.removeItem(SESSION_TIMES_KEY);
+    }
     sessionStorage.removeItem("insieme_oltre_association_v1");
     setUser(null);
     setWhatsappAllowed(false);
@@ -287,7 +296,25 @@ export default function AreaSoci() {
     };
   }, [api, load, clear, router]);
   useEffect(() => {
+    // Riallinea questa scheda a ciò che c'è nel localStorage condiviso: un login o
+    // un'attività in un'altra scheda devono valere anche qui prima di decidere la scadenza.
+    const sync = () => {
+      const times = readSessionTimes();
+      if (!times) return;
+      try {
+        const stored = JSON.parse(localStorage.getItem(KEY) || "null");
+        if (stored?.access_token && stored.access_token !== session.current?.access_token) {
+          session.current = { ...stored, started_at: times.loginAt };
+          lastActivity.current = times.lastActivityAt;
+          return;
+        }
+      } catch {}
+      if (!session.current) return;
+      lastActivity.current = Math.max(lastActivity.current, times.lastActivityAt);
+      session.current.started_at = Math.max(session.current.started_at, times.loginAt);
+    };
     const activity = () => {
+      sync();
       if (!session.current) return;
       if (
         Date.now() - lastActivity.current > 3600000 ||
@@ -315,7 +342,7 @@ export default function AreaSoci() {
           try {
             session.current = {
               ...JSON.parse(event.newValue),
-              started_at: readSessionTimes()?.loginAt ?? 0,
+              started_at: readSessionTimes()?.loginAt ?? Date.now(),
             };
           } catch {
             clear();
@@ -324,6 +351,7 @@ export default function AreaSoci() {
     };
     window.addEventListener("storage", onStorage);
     const timer = setInterval(() => {
+      sync();
       if (
         session.current &&
         (Date.now() - lastActivity.current > 3600000 ||

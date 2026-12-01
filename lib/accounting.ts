@@ -13,6 +13,7 @@ export type Movement = {
   cancellation_reason: string | null;
   financial?: boolean;
   advance_managed?: boolean;
+  created_at?: string;
 };
 export const kindLabels = {
   income: "Entrata",

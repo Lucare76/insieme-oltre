@@ -19,6 +19,7 @@ import {
   storeSessionTimes,
   SESSION_TIMES_KEY,
 } from "./sessionTimeout";
+const GeneralLedger = dynamic(() => import("./GeneralLedger"));
 const AdvancesPanel = dynamic(() => import("./AdvancesPanel"));
 const ContentEditor = dynamic(() => import("./ContentEditor"));
 const ReceiptsPanel = dynamic(() => import("./ReceiptsPanel"));
@@ -950,6 +951,7 @@ export default function AreaSoci() {
                     </div>
                   </form>
                 )}
+                <GeneralLedger items={items} loaded={dataLoaded} />
                 <AdvancesPanel api={api} canWrite={Boolean(write)} onAccountingChange={load} />
                 <MovementLedger
                   items={items}

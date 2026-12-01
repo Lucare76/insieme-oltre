@@ -89,6 +89,7 @@ export default function Page() {
  const [nameEdit, setNameEdit] = useState<NameEdit | null>(null);
  const [profileEdit, setProfileEdit] = useState<ProfileEdit | null>(null);
  const [authorized, setAuthorized] = useState(false);
+ const [canCancelFees, setCanCancelFees] = useState(false);
  const [loading, setLoading] = useState(true);
  const [busy, setBusy] = useState(false);
  const [feedback, setFeedback] = useState<Feedback | null>(null);
@@ -126,7 +127,7 @@ export default function Page() {
      throw new Error("Accesso riservato ad amministrazione, presidente e tesoriere.");
     const result = await fetchRecords(kind);
     if (active) {
-     setAuthorized(true); setItems(result.items); setCorrections(result.corrections);
+     setAuthorized(true); setCanCancelFees(["owner","accountant"].includes(me.user.role)); setItems(result.items); setCorrections(result.corrections);
      setFeedback(null);
     }
    } catch (error) {
@@ -482,7 +483,7 @@ export default function Page() {
           <p>{currentView.caption}. Gli strumenti sottostanti mantengono le procedure e le autorizzazioni attuali.</p>
          </div>
         </div>
-        {kind === "soci" && view === "quote" && <MembershipFees />}
+        {kind === "soci" && view === "quote" && <MembershipFees canCancelFees={canCancelFees} />}
         {kind === "soci" && view === "tessere" && <MembershipCards people={items} />}
         {kind === "soci" && view === "contatti" && <MembershipAccountMatches />}
         {view === "documenti" && <SignedDocumentsPanel kind={kind} />}

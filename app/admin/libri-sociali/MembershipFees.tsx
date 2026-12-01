@@ -3,7 +3,7 @@ import {Fragment,useCallback,useEffect,useRef,useState} from "react";
 import { uppercasePersonName } from "../../../lib/personName";
 import "./quote-associative.css";
 type Person={id:string;full_name:string;admitted_on:string;ended_on:string|null;paid:boolean};
-type Fee={id:string;person_id:string;full_name:string;fee_year:number;amount_cents:number;paid_on:string;payment_account:"cash"|"bank";email:string;mail_status:string|null;mail_recipient:string|null;resend_count?:number;resend_last_status?:"sending"|"sent"|"failed"|"unknown"|null;resend_last_at?:string|null};
+type Fee={id:string;movement_id:string;person_id:string;full_name:string;fee_year:number;amount_cents:number;paid_on:string;payment_account:"cash"|"bank";email:string;mail_status:string|null;mail_recipient:string|null;resend_count?:number;resend_last_status?:"sending"|"sent"|"failed"|"unknown"|null;resend_last_at?:string|null};
 type CancelledFee={id:string;person_id:string;full_name:string;amount_cents:number;paid_on:string;cancellation_reason:string;cancelled_at:string};
 type Data={year:number;people:Person[];fees:Fee[];cancelled_fees:CancelledFee[];count:number;total_cents:number};
 type Reminder={setting:{due_on:string;enabled:boolean}|null;deliveries:{person_id:string;recipient_email:string;status:string;attempted_at:string}[]};
@@ -11,7 +11,7 @@ const endpoint="/api/associazione/libri-sociali/quote";
 const eur=(c:number)=>(c/100).toLocaleString("it-IT",{style:"currency",currency:"EUR"});
 const todayRome=()=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Rome"}).format(new Date());
 const validMoney=(value:string)=>/^\d{1,8}([.,]\d{1,2})?$/.test(value.trim()) && Number(value.replace(",","."))>0;
-export default function MembershipFees(){
+export default function MembershipFees({canCancelFees=false}:{canCancelFees?:boolean}){
  const [year,setYear]=useState(Number(todayRome().slice(0,4)));
  const [data,setData]=useState<Data|null>(null);
  const [reminder,setReminder]=useState<Reminder|null>(null);
@@ -113,6 +113,19 @@ export default function MembershipFees(){
    submission.current=false;
    setBusy(false);
   }
+ }
+ async function cancelUnpaid(fee:Fee){
+  if(!window.confirm("Annullare la quota di "+fee.full_name+" per il "+fee.fee_year+"? Usa questa funzione solo se il versamento non è mai stato incassato. La quota e la relativa entrata saranno annullate e resteranno nello storico."))return;
+  setBusy(true);setMessage("");
+  try{
+   const ledger=await(await api("/api/associazione/movements")).json() as {items:{id:string;version:number;cancelled:boolean}[]};
+   const movement=ledger.items.find(x=>x.id===fee.movement_id&&!x.cancelled);
+   if(!movement)throw Error("Movimento collegato non disponibile. Aggiorna i dati prima di riprovare.");
+   await api("/api/associazione/movements",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:movement.id,version:movement.version,cancel_reason:"Quota mai versata - registrazione errata"})});
+   try{await refresh();setMessage("Quota e incasso annullati. Il socio risulta senza quota registrata; la rettifica resta nello storico.");}
+   catch{setMessage("Annullamento salvato. Aggiorna la pagina per vedere il risultato, senza ripetere l'operazione.");}
+  }catch(e){setMessage((e instanceof Error?e.message:"Annullamento non riuscito.")+" Se l'esito è incerto, aggiorna prima di riprovare.");}
+  finally{setBusy(false);}
  }
  async function sendEmail(fee:Fee){
   setBusy(true);setMessage("");
@@ -245,6 +258,7 @@ export default function MembershipFees(){
         <td data-label="Pagamento">{fee?<><strong>{eur(fee.amount_cents)}</strong><small>{dateLabel(fee.paid_on)} · {fee.payment_account==="bank"?"Banca":"Contanti"}</small></>:<span className="fees-muted">Nessun versamento presente</span>}</td>
         <td data-label="Azioni">{fee?<div className="fees-row-actions">
          <button type="button" disabled={busy} onClick={()=>void pdf(fee.id)}>Ricevuta PDF</button>
+         {canCancelFees&&<button type="button" disabled={busy} onClick={()=>void cancelUnpaid(fee)}>Annulla quota mai versata</button>}
          {fee.mail_status?<small>Email: {fee.mail_status==="sent"?"accettata da Brevo":"stato da verificare"}{fee.mail_recipient?" · "+fee.mail_recipient:""}</small>:
          fee.email?<button type="button" disabled={busy} onClick={()=>{setSendFeeId(sendFeeId===fee.id?"":fee.id);setSendConfirmed(false);}}>
           {sendFeeId===fee.id?"Chiudi invio":"Invia per email"}
@@ -386,7 +400,7 @@ export default function MembershipFees(){
      </table></div>}
    </div>}
    {view==="cancelled"&&<div className="fees-section">
-    <div className="fees-section-heading"><div><h4>Storico delle quote annullate</h4>
+    <div className="fees-section-heading"><div><h4>Storico quote annullate</h4>
      <p>Le quote annullate restano documentate, ma non concorrono agli incassi dell'anno.</p></div></div>
     {!data.cancelled_fees?.length?<div className="fees-empty">
      <strong>Nessuna quota annullata</strong><p>Non risultano operazioni annullate nell'anno selezionato.</p>

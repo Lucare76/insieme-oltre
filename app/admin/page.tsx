@@ -133,6 +133,15 @@ export default function AreaSoci() {
   const session = useRef<Session | null>(null);
   const renewing = useRef<Promise<void> | null>(null);
   const lastActivity = useRef(0);
+  // Le richieste partite da /admin continuano anche dopo il passaggio a un'altra pagina
+  // (es. Libri sociali): una risposta tardiva non deve più poter chiudere la sessione.
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const clear = useCallback(() => {
     const mine = session.current?.access_token;
     session.current = null;
@@ -231,8 +240,19 @@ export default function AreaSoci() {
       );
       if (!res.ok) {
         const b = await res.json();
-        if (res.status === 401 || (res.status === 403 && path === "me"))
-          clear();
+        if (res.status === 401 || (res.status === 403 && path === "me")) {
+          // Un 401 su una singola funzione non basta: si chiude solo se anche il profilo
+          // conferma che il token non è più valido, e solo se la pagina è ancora aperta.
+          let invalid = path === "me";
+          if (!invalid) {
+            const check = await fetch("/api/associazione/me", {
+              headers: { Authorization: "Bearer " + session.current?.access_token },
+              cache: "no-store",
+            }).catch(() => null);
+            invalid = check?.status === 401;
+          }
+          if (invalid && mounted.current) clear();
+        }
         throw Object.assign(new Error(b.error || "Operazione non riuscita."), { status: res.status });
       }
       return res;

@@ -79,7 +79,8 @@ export function refreshAdminSession(refreshToken: string) {
 export async function signOutAdmin(accessToken: string) {
   const env = supabaseEnv();
   if (!env) return;
-  await fetch(`${env.url}/auth/v1/logout`, {
+  // scope=local: revoca solo questa sessione, non quelle aperte su altri dispositivi o schede.
+  await fetch(`${env.url}/auth/v1/logout?scope=local`, {
     method: "POST",
     headers: { apikey: env.anonKey, Authorization: `Bearer ${accessToken}` },
     cache: "no-store",

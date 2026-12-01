@@ -116,13 +116,14 @@ export default function MembershipFees({canCancelFees=false}:{canCancelFees?:boo
  }
  async function cancelUnpaid(fee:Fee){
   if(!window.confirm("Annullare la quota di "+fee.full_name+" per il "+fee.fee_year+"? Usa questa funzione solo se il versamento non è mai stato incassato. La quota e la relativa entrata saranno annullate e resteranno nello storico."))return;
+  if(fee.mail_status && !window.confirm("Per questa quota risulta un tentativo di invio della ricevuta. La ricevuta relativa alla quota annullata non è valida: occorre informare il destinatario. Confermi di aver verificato che il pagamento non è mai stato ricevuto e di voler annullare la registrazione?"))return;
   setBusy(true);setMessage("");
   try{
    const ledger=await(await api("/api/associazione/movements")).json() as {items:{id:string;version:number;cancelled:boolean}[]};
    const movement=ledger.items.find(x=>x.id===fee.movement_id&&!x.cancelled);
    if(!movement)throw Error("Movimento collegato non disponibile. Aggiorna i dati prima di riprovare.");
-   await api("/api/associazione/movements",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:movement.id,version:movement.version,cancel_reason:"Quota mai versata - registrazione errata"})});
-   try{await refresh();setMessage("Quota e incasso annullati. Il socio risulta senza quota registrata; la rettifica resta nello storico.");}
+   await api("/api/associazione/movements",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:movement.id,version:movement.version,cancel_reason:"Quota mai versata - registrazione errata",confirm_receipt_void:!!fee.mail_status})});
+   try{await refresh();setMessage("Quota e incasso annullati. Il socio risulta senza quota registrata; la rettifica resta nello storico. Se la ricevuta è stata inviata, informa il destinatario che non è valida.");}
    catch{setMessage("Annullamento salvato. Aggiorna la pagina per vedere il risultato, senza ripetere l'operazione.");}
   }catch(e){setMessage((e instanceof Error?e.message:"Annullamento non riuscito.")+" Se l'esito è incerto, aggiorna prima di riprovare.");}
   finally{setBusy(false);}

@@ -240,14 +240,16 @@ async function handle(request: Request, path: string[]) {
           service("/rest/v1/association_receipts?movement_id=eq." +
             encodeURIComponent(body.id) + "&cancelled=eq.false&select=id&limit=1").then(r => r.json()) as Promise<{id:string}[]>,
         ]);
-        if (deliveries.length)
-          throw new AssociationError("Per questa quota esiste già un tentativo di invio della ricevuta. La rettifica richiede verifica amministrativa.",409);
+        if (deliveries.length && body.confirm_receipt_void !== true)
+          throw new AssociationError("Per questa quota esiste già un tentativo di invio della ricevuta. Conferma la rettifica della ricevuta già inviata.",409);
         if (receipts.length)
           throw new AssociationError("Annulla prima la ricevuta contabile collegata, poi ripeti la rettifica.",409);
-        const result = await service("/rest/v1/rpc/association_cancel_membership_fee",{
+        const result = await service("/rest/v1/rpc/" + (deliveries.length ? "association_cancel_membership_fee_with_receipt" : "association_cancel_membership_fee"),{
           method:"POST",headers:{"Content-Type":"application/json"},
           body:JSON.stringify({
-            p_movement:body.id,p_version:body.version,p_actor:user.id,p_reason:reason,
+            p_movement:body.id,p_version:body.version,p_actor:user.id,
+            p_reason:deliveries.length ? reason.slice(0,440) + " - ricevuta inviata da comunicare come non valida" : reason,
+            ...(deliveries.length ? {p_confirm_receipt:true} : {}),
           }),
         });
         const id = await result.json();

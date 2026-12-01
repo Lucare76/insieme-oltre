@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import Image from "next/image";
 import { uppercasePersonName } from "../../../lib/personName";
+import { readSessionTimes, storeSessionTimes, isSessionExpired, ACTIVITY_WRITE_INTERVAL_MS } from "../sessionTimeout";
 import "../../area-soci/soci.css";
 import "./libri-sociali.css";
 
@@ -96,11 +97,51 @@ export default function Page() {
  const [search, setSearch] = useState("");
  const [editorOpen, setEditorOpen] = useState(false);
  const submission = useRef(false);
+ const renewing = useRef<Promise<void> | null>(null);
+ useEffect(() => {
+  let lastWrite = 0;
+  const activity = () => {
+   const now = Date.now(), times = readSessionTimes();
+   if (!times || isSessionExpired(times, now) || now - lastWrite < ACTIVITY_WRITE_INTERVAL_MS) return;
+   storeSessionTimes({ ...times, lastActivityAt: Math.max(times.lastActivityAt, now) });
+   lastWrite = now;
+  };
+  const events = ["pointerdown", "keydown", "touchstart", "input"] as const;
+  events.forEach(event => window.addEventListener(event, activity, { passive: true }));
+  return () => events.forEach(event => window.removeEventListener(event, activity));
+ }, []);
+
 
  const api = useCallback(async (url: string, init: RequestInit = {}) => {
-  const saved = JSON.parse(localStorage.getItem("insieme_oltre_admin_session") || "null");
-  if (!saved?.access_token || saved.expires_at * 1000 < Date.now())
-   throw new Error("Sessione scaduta. Accedi nuovamente dall'area amministrativa.");
+  const key = "insieme_oltre_admin_session";
+  const expired = () => new Error("Sessione scaduta. Accedi nuovamente dall'area amministrativa.");
+  const getSession = () => {
+   try { return JSON.parse(localStorage.getItem(key) || "null"); } catch { return null; }
+  };
+  let saved = getSession();
+  if (!saved?.access_token || isSessionExpired(readSessionTimes())) throw expired();
+  if (typeof saved.expires_at !== "number" || saved.expires_at * 1000 < Date.now() + 60000) {
+   renewing.current ??= (async () => {
+    const current = getSession();
+    if (!current?.refresh_token || isSessionExpired(readSessionTimes())) throw expired();
+    if (typeof current.expires_at === "number" && current.expires_at * 1000 >= Date.now() + 60000) return;
+    const refreshed = await fetch("/api/associazione/refresh", {
+     method: "POST", headers: { "Content-Type": "application/json" },
+     body: JSON.stringify({ refresh_token: current.refresh_token }), cache: "no-store",
+    });
+    const body = await refreshed.json().catch(() => ({}));
+    const latest = getSession();
+    if (!latest || isSessionExpired(readSessionTimes())) throw expired();
+    // Un'altra scheda potrebbe avere già rinnovato o chiuso la sessione.
+    if (latest.access_token !== current.access_token) return;
+    if (!refreshed.ok || !body.session?.access_token || !body.session?.refresh_token ||
+        typeof body.session.expires_at !== "number") throw expired();
+    localStorage.setItem(key, JSON.stringify({ ...body.session, started_at: current.started_at }));
+   })().finally(() => { renewing.current = null; });
+   await renewing.current;
+   saved = getSession();
+   if (!saved?.access_token || isSessionExpired(readSessionTimes())) throw expired();
+  }
   const response = await fetch(url, {
    ...init, cache: "no-store",
    headers: { ...init.headers, Authorization: "Bearer " + saved.access_token },

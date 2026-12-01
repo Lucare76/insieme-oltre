@@ -1,28 +1,37 @@
-import {test} from 'node:test';
-import assert from 'node:assert/strict';
-import {createRequire} from 'node:module';
-import {readFileSync,writeFileSync,mkdtempSync} from 'node:fs';
-import {tmpdir} from 'node:os';
-import {join} from 'node:path';
-import {execFileSync} from 'node:child_process';
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+import {readFileSync} from "node:fs";
+import {PDFArray,PDFDocument,PDFRawStream,decodePDFRawStream} from "pdf-lib";
 const require=createRequire(import.meta.url);
-const {generalLedgerPdf}=require(process.env.LEDGER_PDF_TEST_BUILD+'/generalLedgerPdf.js');
-const base={description:'Test contributo',project:'Natale',category:'Raccolta fondi',cancelled:false,account:'cash',date:'2026-01-03'};
-test('PDF separa incassi, uscite, giroconti e saldi iniziali senza ripetere gli annullati',async()=>{
- const entries=[{...base,id:'a',kind:'opening',amount_cents:5000}, {...base,id:'b',kind:'income',amount_cents:2000,financial:true}, {...base,id:'c',kind:'expense',amount_cents:1000}, {...base,id:'d',kind:'transfer',amount_cents:500}, {...base,id:'e',kind:'income',amount_cents:99900,cancelled:true}];
- const bytes=await generalLedgerPdf(entries,'2026',readFileSync('public/insieme-oltre-logo.png'));
- assert.equal(Buffer.from(bytes).subarray(0,4).toString(),'%PDF');
- const file=join(mkdtempSync(join(tmpdir(),'ledger-pdf-')),'mastro.pdf');writeFileSync(file,bytes);
- const text=execFileSync('pdftotext',['-layout',file,'-'],{encoding:'utf8'});
- assert.match(text,/ENTRATE/);assert.match(text,/USCITE/);assert.match(text,/GIROCONTI/);assert.match(text,/SALDI INIZIALI REGISTRATI/);
- assert.match(text,/Totale entrate: Cassa 20,00 EUR/);assert.match(text,/Totale uscite: Cassa 10,00 EUR/);
- assert.match(text,/Saldo finale registrato: Cassa 55,00 EUR\s+\|\s+Banca 5,00 EUR/);
- assert.doesNotMatch(text,/999,00 EUR/);
+const {generalLedgerPdf}=require(process.env.LEDGER_PDF_TEST_BUILD+"/generalLedgerPdf.js");
+const base={description:"Test contributo",project:"Natale",category:"Raccolta fondi",cancelled:false,account:"cash",date:"2026-01-03"};
+async function inspect(items){
+ const bytes=await generalLedgerPdf(items,"2026",readFileSync("public/insieme-oltre-logo.png"));
+ const pdf=await PDFDocument.load(bytes);
+ const pages=pdf.getPages().map(page=>{
+  const contents=page.node.Contents();
+  const refs=contents instanceof PDFArray?contents.asArray():[contents];
+  return refs.map(ref=>{const stream=pdf.context.lookup(ref);return stream instanceof PDFRawStream?Buffer.from(decodePDFRawStream(stream).decode()).toString("latin1"):""}).join("\n");
+ });
+ return {pdf,pages};
+}
+function tokens(content){
+ const blocks=content.match(/BT[\s\S]*?ET/g)||[];
+ return blocks.flatMap(block=>{const pos=block.match(/1 0 0 1 ([\d.\-]+) ([\d.\-]+) Tm/);const value=block.match(/<([0-9A-Fa-f]+)> Tj/);return pos&&value?[{x:Number(pos[1]),y:Number(pos[2]),text:Buffer.from(value[1],"hex").toString("latin1")}]:[]});
+}
+test("tabella cronologica con colonne separate, trasferimenti non conteggiati e saldi corretti",async()=>{
+ const items=[{...base,id:"a",kind:"opening",amount_cents:5000,description:"Apertura"},{...base,id:"b",kind:"income",amount_cents:2000,financial:true,description:"Entrata unica"},{...base,id:"c",kind:"expense",amount_cents:1000,description:"Uscita unica"},{...base,id:"d",kind:"transfer",amount_cents:500,description:"Giroconto unico"},{...base,id:"e",kind:"income",amount_cents:99900,cancelled:true,description:"Da escludere"}];
+ const {pdf,pages}=await inspect(items);assert.ok(pdf.getPages()[0].getWidth()>pdf.getPages()[0].getHeight());
+ const t=pages.flatMap(tokens);assert.ok(t.find(a=>a.text==="ENTRATE"&&a.x>600));assert.ok(t.find(a=>a.text==="USCITE"&&a.x>700));
+ const incoming=t.find(a=>a.text.includes("Entrata unica")), outgoing=t.find(a=>a.text.includes("Uscita unica"));
+ assert.ok(incoming&&outgoing);assert.ok(t.some(a=>a.y===incoming.y&&a.x>600&&a.x<710&&a.text==="20,00"));assert.ok(t.some(a=>a.y===outgoing.y&&a.x>710&&a.text==="10,00"));
+ assert.ok(t.some(a=>a.text.includes("Giroconto unico")));assert.ok(!t.some(a=>a.text.includes("Da escludere")));
+ const totals=t.find(a=>a.text==="TOTALI MOVIMENTI");assert.ok(totals);assert.ok(t.some(a=>a.y===totals.y&&a.x>600&&a.x<710&&a.text==="20,00"));assert.ok(t.some(a=>a.y===totals.y&&a.x>710&&a.text==="10,00"));
+ assert.ok(t.some(a=>a.text.includes("Saldo finale: Cassa 55,00 EUR")&&a.text.includes("Banca 5,00 EUR")));
 });
-test('molti movimenti sono tutti esportati su più pagine',async()=>{
- const rows=Array.from({length:110},(_,i)=>({...base,id:String(i).padStart(3,'0'),kind:'income',amount_cents:100,description:'Riga '+String(i).padStart(3,'0')}));
- const bytes=await generalLedgerPdf(rows,'2026',readFileSync('public/insieme-oltre-logo.png'));
- const file=join(mkdtempSync(join(tmpdir(),'ledger-pdf-')),'mastro.pdf');writeFileSync(file,bytes);
- const text=execFileSync('pdftotext',['-layout',file,'-'],{encoding:'utf8'});
- assert.match(text,/Riga 000/);assert.match(text,/Riga 109/);assert.match(text,/Pagina 2 di/);assert.match(text,/110,00 EUR/);
+test("elenco multipagina senza movimenti persi e intestazione ripetuta",async()=>{
+ const items=Array.from({length:110},(_,i)=>({...base,id:String(i).padStart(3,"0"),kind:"income",amount_cents:100,description:"Riga "+String(i).padStart(3,"0")}));
+ const {pdf,pages}=await inspect(items);assert.ok(pdf.getPageCount()>1);
+ const all=pages.flatMap(tokens);assert.ok(all.some(t=>t.text.includes("Riga 000")));assert.ok(all.some(t=>t.text.includes("Riga 109")));assert.ok(pages.every(p=>tokens(p).some(t=>t.text==="ENTRATE")));
 });

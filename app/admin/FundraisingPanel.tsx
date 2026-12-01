@@ -64,13 +64,13 @@ export function FundraisingPanel({ items, loaded, onOpenAccounting, api, canWrit
       y -= 8;
       print("ENTRATE", 12, true);
       for (const x of report.incomes) {
-        for (const line of drawLines(`${x.date} | ${x.category} | ${x.description} | ${euro(x.amount_cents)}`, 85)) print(line, 9);
+        for (const line of drawLines(`${x.date} | ${x.category} | ${x.description.toLocaleUpperCase("it-IT")} | ${euro(x.amount_cents)}`, 85)) print(line, 9);
       }
       print(`Totale entrate: ${euro(report.income)}`, 11, true);
       y -= 8;
       print("USCITE", 12, true);
       for (const x of report.expenses) {
-        for (const line of drawLines(`${x.date} | ${x.category} | ${x.description} | ${euro(x.amount_cents)}`, 85)) print(line, 9);
+        for (const line of drawLines(`${x.date} | ${x.category} | ${x.description.toLocaleUpperCase("it-IT")} | ${euro(x.amount_cents)}`, 85)) print(line, 9);
       }
       print(`Totale uscite: ${euro(report.expense)}`, 11, true);
       print(`Risultato netto: ${euro(report.net)}`, 12, true);
@@ -119,7 +119,7 @@ export function FundraisingPanel({ items, loaded, onOpenAccounting, api, canWrit
       <h3>Movimenti collegati ({rows.length})</h3>
       {rows.length === 0 ? <p>Nessun movimento associato a questa iniziativa. Il rendiconto sarà compilato automaticamente dopo le registrazioni.</p> :
         <div className="soci-table-wrap"><table><thead><tr><th>Data</th><th>Descrizione</th><th>Tipo</th><th>Importo</th></tr></thead><tbody>
-          {rows.map(x => <tr key={x.id}><td>{x.date}</td><td>{x.description}</td><td>{x.sign === "+" ? "Entrata" : "Uscita"}</td><td>{x.sign} {euro(x.amount_cents)}</td></tr>)}
+          {rows.map(x => <tr key={x.id}><td>{x.date}</td><td style={{ textTransform: "uppercase" }}>{x.description}</td><td>{x.sign === "+" ? "Entrata" : "Uscita"}</td><td>{x.sign} {euro(x.amount_cents)}</td></tr>)}
         </tbody></table></div>}
       <label style={{ display: "block", marginTop: 24 }}>Relazione illustrativa (da completare prima del deposito)
         <textarea rows={5} value={description} onChange={e => setDescription(e.target.value)}

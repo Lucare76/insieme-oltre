@@ -11,9 +11,11 @@ test("solo assemblee e verbali approvati",()=>{
 });
 test("solo soci attivi e rubrica esplicita",()=>{
  assert.match(route,/register_kind=eq\.soci/);
- assert.match(route,/people\.filter\(p=>!p\.ended_on\)/);
+ assert.match(route,/people\.filter\(p=>!p\.ended_on\|\|p\.ended_on>=now\)/);
  assert.match(route,/eligible\.some\(p=>!emailOK\(p\.email\)\)/);
- assert.match(route,/duplicates\.length/);
+ assert.match(route,/duplicates:Array\.from\(duplicates\)/);
+ assert.doesNotMatch(route,/if\(data\.duplicates\.length\)throw/);
+ assert.match(ui,/comunicazione distinta per ciascun socio/);
 });
 test("conferma e traccia invii individuali",()=>{
  assert.match(route,/body\.confirm!==true/);

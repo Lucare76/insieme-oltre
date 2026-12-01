@@ -45,12 +45,11 @@ async function handle(req:Request){
  const actor=await authorize(req,false,false,true);
  if(req.method==="GET"){
   const [registration,registered]=await Promise.all([accounts(),existing()]);
-  const indexed=new Map(registered.contacts.map(c=>[c.email.trim().toLowerCase(),c.person_id]));
   const available=registered.people.filter(active);
   const names=new Set(available.map(p=>norm(p.full_name)));
   return reply({items:registration.map(a=>({
    user_id:a.user_id,name:a.name,email:a.email,role:a.role,psychologist:a.psychologist,activated_at:a.activated_at,
-   in_book:indexed.has(a.email.trim().toLowerCase())||names.has(norm(a.name)),
+   in_book:names.has(norm(a.name)),
    matches:available.map(p=>({person_id:p.id,full_name:p.full_name,quality:match(a.name,p.full_name),linked:registered.contacts.some(c=>c.person_id===p.id&&c.email.trim().toLowerCase()===a.email.trim().toLowerCase())})).filter(x=>x.quality)
   }))});
  }

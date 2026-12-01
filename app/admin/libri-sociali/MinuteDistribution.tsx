@@ -67,7 +67,7 @@ export default function MinuteDistribution({minutes}:{minutes:{id:string;title?:
  }
  const approved=minutes.filter(m=>m.approved);
  const missing=preview?.eligible.filter(p=>!p.email)||[];
- const ready=!!preview?.minute.approved&&!!preview?.configured&&!!preview?.recipients.length&&!missing.length&&!preview.duplicates.length&&!preview.history.length;
+ const ready=!!preview?.minute.approved&&!!preview?.configured&&!!preview?.recipients.length&&!missing.length&&!preview.history.length;
  return <section className="soci-card">
   <h2>✉️ Distribuzione verbali ai soci</h2>
   <p>Invia <strong>un singolo verbale assembleare approvato</strong> come PDF allegato, tramite email individuali. I verbali del Consiglio Direttivo non sono disponibili in questa funzione.</p>
@@ -112,7 +112,7 @@ export default function MinuteDistribution({minutes}:{minutes:{id:string;title?:
    <p><strong>{preview.minute.title}</strong> · {preview.minute.meeting_on}</p>
    {!preview.configured&&<p role="alert">Brevo non configurato: invio non disponibile.</p>}
    {!!missing.length&&<p role="alert">Mancano {missing.length} email: {missing.map(p=>uppercasePersonName(p.full_name)).join(", ")}.</p>}
-   {!!preview.duplicates.length&&<p role="alert">Ci sono email duplicate nella rubrica: correggile prima dell'invio.</p>}
+   {!!preview.duplicates.length&&<p role="alert">Alcuni soci condividono un indirizzo: verrà inviata una comunicazione distinta per ciascun socio.</p>}
    <h3>Destinatari ({preview.recipients.length})</h3>
    <ul>{preview.recipients.map(p=><li key={p.id}>{uppercasePersonName(p.full_name)} · {p.email}</li>)}</ul>
    {preview.history.length>0?<><h3>Storico invio</h3><ul>{preview.history.map(h=><li key={h.person_id}>{h.recipient_email} · {h.status==="sent"?"Accettato da Brevo":h.status==="failed"?"Errore invio":"Stato da verificare"}</li>)}</ul><p><small>Non è previsto reinvio automatico: eventuali errori devono essere verificati per evitare duplicati.</small></p></>:<>

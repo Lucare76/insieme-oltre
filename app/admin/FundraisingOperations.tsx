@@ -111,7 +111,7 @@ export function FundraisingOperations({ project, api, canWrite, onAccountingChan
    <div className="soci-table-wrap"><table>
     <thead><tr><th>Data</th><th>Prodotto</th><th>Quantità</th><th>Volontario</th><th>Incasso</th><th>Stato</th>{canWrite&&<th>Operazione</th>}</tr></thead>
     <tbody>{sales.map(s=><tr key={s.id}>
-     <td>{s.sale_date}</td><td>{name[s.product]}</td><td>{s.quantity}</td><td>{s.volunteer}</td><td>{money(s.amount_cents)}</td>
+     <td>{s.sale_date}</td><td style={{textTransform:"uppercase"}}>{name[s.product]}</td><td>{s.quantity}</td><td style={{textTransform:"uppercase"}}>{s.volunteer}</td><td>{money(s.amount_cents)}</td>
      <td>{s.cancelled_at?"Annullata":"Attiva"}</td>
      {canWrite&&<td>{!s.cancelled_at && <button type="button" disabled={busy} onClick={()=>{
       const reason=window.prompt("Motivo dell'annullamento (minimo 10 caratteri):");

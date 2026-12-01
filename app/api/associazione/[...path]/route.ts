@@ -180,7 +180,16 @@ async function handle(request: Request, path: string[]) {
       items.push(...page);
       if (page.length < 500) break;
     }
-    return reply({ items });
+    // La raccolta operativa può differire dalla dicitura storica del movimento
+    // su cui è stata emessa una ricevuta. La classificazione originale resta intatta.
+    const saleProjects = new Map<string, string>();
+    for (let offset = 0; ; offset += 500) {
+      const res = await service(`/rest/v1/association_fundraising_sales?cancelled_at=is.null&select=movement_id,project&order=id&offset=${offset}&limit=500`);
+      const page = await res.json() as {movement_id:string; project:string}[];
+      for (const sale of page) saleProjects.set(sale.movement_id, sale.project);
+      if (page.length < 500) break;
+    }
+    return reply({ items: items.map(item => ({...item, ...(saleProjects.has(String(item.id)) ? {fundraising_project: saleProjects.get(String(item.id))} : {})})) });
   }
   if (route === "movements" && request.method === "POST") {
     const body = await jsonBody(request);

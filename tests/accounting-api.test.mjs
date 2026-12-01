@@ -32,6 +32,7 @@ function mock() {
       return Response.json([
         { name: "Socio", role, active, activated_at: "2026-10-20T00:00:00Z" },
       ]);
+    if (url.includes("/association_fundraising_sales?")) return Response.json([]);
     if (url.includes("/association_movements?")) {
       const params = new URL(url).searchParams;
       assert.ok(

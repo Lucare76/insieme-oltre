@@ -7,6 +7,7 @@ const euro=(n:number)=>(n/100).toLocaleString("it-IT",{style:"currency",currency
 const amount=(n:number)=>n?euro(n):"—";
 const actual=(v:string)=>v.trim()==="0"||/^0[,.]0{1,2}$/.test(v.trim())?0:parseCents(v);
 export default function GeneralLedger({items,loaded}:{items:Movement[];loaded:boolean}){
+ const [pdfBusy,setPdfBusy]=useState(false);const [pdfError,setPdfError]=useState("");
  const [year,setYear]=useState("");const [cashActual,setCashActual]=useState("");const [bankActual,setBankActual]=useState("");
  const result=generalLedger(items,year);
  const years=[...new Set(items.map(x=>x.date.slice(0,4)))].sort().reverse();
@@ -16,11 +17,23 @@ export default function GeneralLedger({items,loaded}:{items:Movement[];loaded:bo
   const url=URL.createObjectURL(new Blob(["\ufeff"+lines.map(row=>row.map(csvCell).join(";")).join("\r\n")],{type:"text/csv;charset=utf-8"}));
   const a=document.createElement("a");a.href=url;a.download=`libro-mastro-${year||"completo"}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  };
+ const exportPdf=async()=>{
+  setPdfBusy(true);setPdfError("");
+  try{
+   const [{generalLedgerPdf},logo]=await Promise.all([import("../../lib/generalLedgerPdf"),fetch("/insieme-oltre-logo.png")]);
+   if(!logo.ok)throw new Error("Logo non disponibile");
+   const bytes=await generalLedgerPdf(items,year,new Uint8Array(await logo.arrayBuffer()));
+   const url=URL.createObjectURL(new Blob([new Uint8Array(bytes)],{type:"application/pdf"}));
+   const a=document.createElement("a");a.href=url;a.download=`libro-mastro-${year||"completo"}.pdf`;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }catch{setPdfError("Impossibile creare il PDF. Riprova.");}finally{setPdfBusy(false);}
+ };
  return <section className="soci-card" aria-label="Libro mastro">
   <div className="soci-toolbar"><div><h2>Libro mastro · cassa e banca</h2><p>Tutti i movimenti attivi in ordine cronologico, comprese anticipazioni e giroconti.</p></div>
    <button type="button" disabled={!loaded} onClick={exportCsv}>Esporta mastro CSV</button>
+   <button type="button" disabled={!loaded||pdfBusy} onClick={()=>void exportPdf()}>{pdfBusy?"Creazione PDF…":"Esporta mastro PDF"}</button>
    <label>Anno del mastro <select value={year} onChange={e=>setYear(e.target.value)}><option value="">Tutti gli anni</option>{years.map(y=><option key={y}>{y}</option>)}</select></label>
   </div>
+  {pdfError&&<p role="alert">{pdfError}</p>}
   <p><small>I saldi derivano dai movimenti registrati, non sono collegati alla banca. Il confronto con il denaro effettivo è disponibile mostrando tutti gli anni. I movimenti dello stesso giorno seguono l’ordine di registrazione quando disponibile.</small></p>
   {!loaded?<p role="status">Caricamento movimenti…</p>:<>
   {year&&<p>Saldo prima del {year}: <strong>Cassa {euro(result.openingCash)}</strong> · <strong>Banca {euro(result.openingBank)}</strong></p>}

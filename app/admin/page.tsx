@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { movementText } from "../../lib/movementText";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -839,6 +840,7 @@ export default function AreaSoci() {
                         const saved = await (
                           await post("movements", {
                             ...values,
+                            description: movementText(String(values.description ?? "")),
                             ...(editing
                               ? { id: editing.id, version: editing.version }
                               : {}),
@@ -850,7 +852,7 @@ export default function AreaSoci() {
                         if (attach && saved.id) {
                           setDocumentItem({
                             id: saved.id,
-                            description: String(values.description),
+                            description: movementText(String(values.description ?? "")),
                           });
                           setDocuments(
                             (
@@ -964,7 +966,8 @@ export default function AreaSoci() {
                         Causale visibile ai soci
                         <input
                           name="description"
-                          defaultValue={editing?.description ?? ""}
+                          defaultValue={movementText(editing?.description)}
+                          style={{ textTransform: "uppercase" }}
                           maxLength={500}
                           required
                         />
@@ -1018,7 +1021,7 @@ export default function AreaSoci() {
                 />
                 {documentItem && write && (
                   <section id="movement-documents" className="soci-card">
-                    <h3>Documenti · {documentItem.description}</h3>
+                    <h3>Documenti · {movementText(documentItem.description)}</h3>
                     <p>
                       Il movimento è già salvato. I documenti sono visibili solo
                       agli amministratori. PDF, JPG e PNG fino a 3 MB.

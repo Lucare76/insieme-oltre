@@ -1,4 +1,5 @@
 import { accountingReport } from "../../lib/accountingReports";
+import { movementText } from "../../lib/movementText";
 import { kindLabels, type Movement } from "../../lib/accounting";
 const money = (n: number) =>
   (n / 100).toLocaleString("it-IT", { style: "currency", currency: "EUR" });
@@ -227,7 +228,7 @@ export function AccountingDashboard({
             {report.recent.map((m) => (
               <li key={m.id}>
                 <span>
-                  <strong>{m.description}</strong>
+                  <strong>{movementText(m.description)}</strong>
                   <small>
                     {m.date.split("-").reverse().join("/")} ·{" "}
                     {kindLabels[m.kind]} ·{" "}

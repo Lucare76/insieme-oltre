@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useId, useRef, useState } from "react";
+import { movementText } from "../../lib/movementText";
 import { balances, kindLabels, type Movement } from "../../lib/accounting";
 import {
   activeExtraFilters,
@@ -183,14 +184,14 @@ function RowActions<T extends Movement>({
     <div className="ledger-actions">
       <button
         type="button"
-        aria-label={`Documenti: ${item.description}`}
+        aria-label={`Documenti: ${movementText(item.description)}`}
         onClick={() => onDocuments(item)}
       >
         Documenti
       </button>
       {!item.cancelled && !item.advance_managed && (
         <ActionMenu
-          label={`Azioni: ${item.description}, ${dateLabel(item.date)}`}
+          label={`Azioni: ${movementText(item.description)}, ${dateLabel(item.date)}`}
           disabled={busy}
           actions={[
             { label: "Correggi", onSelect: () => onEdit(item) },
@@ -499,7 +500,7 @@ export function MovementLedger<T extends Movement>({
                   <tr key={item.id} className={item.cancelled ? "is-cancelled" : ""}>
                     <td>{dateLabel(item.date)}</td>
                     <td>
-                      <strong className="ledger-desc">{item.description}</strong>
+                      <strong className="ledger-desc">{movementText(item.description)}</strong>
                       <small>
                         {kindLabels[item.kind]}
                         {item.cancelled && <span className="ledger-badge">Annullato</span>}
@@ -545,7 +546,7 @@ export function MovementLedger<T extends Movement>({
                 <div className="ledger-card-top">
                   <div>
                     <span className="ledger-card-date">{dateLabel(item.date)}</span>
-                    <strong className="ledger-desc">{item.description}</strong>
+                    <strong className="ledger-desc">{movementText(item.description)}</strong>
                   </div>
                   <strong
                     className={

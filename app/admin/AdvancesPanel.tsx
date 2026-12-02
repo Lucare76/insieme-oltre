@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { movementText } from "../../lib/movementText";
 import { categories } from "../../lib/accounting";
 type Advance={id:string;kind:"deposit"|"expense";person:string;date:string;amount_cents:number;category:string;description:string};
 type Payment={id:string;advance_id:string;date:string;amount_cents:number;account:"cash"|"bank"};
@@ -46,7 +47,7 @@ export default function AdvancesPanel({api,canWrite,onAccountingChange}:{api:Api
   </form></details>}
   {loading?<p>Caricamento…</p>:advances.length===0?<p>Nessuna anticipazione registrata.</p>:advances.map(a=>{const rows=payments.filter(p=>p.advance_id===a.id);const paid=rows.reduce((n,p)=>n+p.amount_cents,0);const remaining=a.amount_cents-paid;return <article key={a.id} className="soci-card">
    <h3>{a.person} · {a.kind==="deposit"?"Deposito finanziario":"Spesa anticipata"}</h3>
-   <p>{date(a.date)} · {a.description}</p><p>Totale {money(a.amount_cents)} · Rimborsato {money(paid)} · <strong>Da rimborsare {money(remaining)}</strong></p>
+   <p>{date(a.date)} · {movementText(a.description)}</p><p>Totale {money(a.amount_cents)} · Rimborsato {money(paid)} · <strong>Da rimborsare {money(remaining)}</strong></p>
    {rows.map(p=><p key={p.id}>Rimborso {date(p.date)} · {money(p.amount_cents)} · {p.account==="cash"?"Contanti":"Bonifico"} {canWrite&&<button type="button" onClick={()=>void download(p.id)}>Scarica quietanza</button>}</p>)}
    {canWrite&&remaining>0&&(selected===a.id?<form onSubmit={e=>submit(e,"reimburse",a.id)}><label>Data rimborso <input type="date" name="date" defaultValue={today()} min={a.date} max={today()} required/></label><label>Importo € <input name="amount" inputMode="decimal" defaultValue={(remaining/100).toFixed(2)} pattern="[0-9]+([.,][0-9]{1,2})?" required/></label><label>Modalità <select name="account"><option value="cash">Contanti · cassa</option><option value="bank">Bonifico · banca</option></select></label><button disabled={working||pending}>Registra rimborso</button> <button type="button" onClick={()=>setSelected("")}>Chiudi</button></form>:<button type="button" onClick={()=>setSelected(a.id)}>Registra rimborso</button>)}
   </article>})}

@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
+import { movementText } from "../../lib/movementText";
 import type { Movement } from "../../lib/accounting";
 import { FundraisingOperations } from "./FundraisingOperations";
 import { calculateFundraising } from "../../lib/fundraisingReport";
@@ -119,7 +120,7 @@ export function FundraisingPanel({ items, loaded, onOpenAccounting, api, canWrit
       <h3>Movimenti collegati ({rows.length})</h3>
       {rows.length === 0 ? <p>Nessun movimento associato a questa iniziativa. Il rendiconto sarà compilato automaticamente dopo le registrazioni.</p> :
         <div className="soci-table-wrap"><table><thead><tr><th>Data</th><th>Descrizione</th><th>Tipo</th><th>Importo</th></tr></thead><tbody>
-          {rows.map(x => <tr key={x.id}><td>{x.date}</td><td style={{ textTransform: "uppercase" }}>{x.description}</td><td>{x.sign === "+" ? "Entrata" : "Uscita"}</td><td>{x.sign} {euro(x.amount_cents)}</td></tr>)}
+          {rows.map(x => <tr key={x.id}><td>{x.date}</td><td>{movementText(x.description)}</td><td>{x.sign === "+" ? "Entrata" : "Uscita"}</td><td>{x.sign} {euro(x.amount_cents)}</td></tr>)}
         </tbody></table></div>}
       <label style={{ display: "block", marginTop: 24 }}>Relazione illustrativa (da completare prima del deposito)
         <textarea rows={5} value={description} onChange={e => setDescription(e.target.value)}

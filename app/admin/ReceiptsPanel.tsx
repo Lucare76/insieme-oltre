@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { movementText } from "../../lib/movementText";
 import type { Movement } from "../../lib/accounting";
 import { receiptTitle, type Receipt } from "../../lib/receipts";
 import MembershipReceiptForm from "./MembershipReceiptForm";
@@ -324,7 +325,7 @@ export default function ReceiptsPanel({ api }: { api: Api }) {
                 {incomes.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.date.split("-").reverse().join("/")} ·{" "}
-                    {money(m.amount_cents)} · {m.description}
+                    {money(m.amount_cents)} · {movementText(m.description)}
                   </option>
                 ))}
               </select>

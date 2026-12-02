@@ -116,6 +116,7 @@ export function Group3D() {
         blobMat: InstanceType<typeof THREE.MeshBasicMaterial>;
         alpha: { data: Uint8ClampedArray; w: number; h: number };
         jumpAt: number;
+        hover: number;
         phase: number;
         m: Member;
       };
@@ -151,8 +152,52 @@ export function Group3D() {
         actx.drawImage(images[i], 0, 0, a.width, a.height);
         const alpha = { data: actx.getImageData(0, 0, a.width, a.height).data, w: a.width, h: a.height };
 
-        return { group, body, mat, blob, blobMat, alpha, jumpAt: -10, phase: i * 1.7, m };
+        return { group, body, mat, blob, blobMat, alpha, jumpAt: -10, hover: 0, phase: i * 1.7, m };
       });
+
+      // --- Cuoricini (la stessa forma del cuoricino del logo, nei tre colori del marchio) -----------
+      const heartShape = new THREE.Shape();
+      heartShape.moveTo(0, -0.5);
+      heartShape.bezierCurveTo(-0.15, -0.32, -0.55, -0.12, -0.55, 0.18);
+      heartShape.bezierCurveTo(-0.55, 0.42, -0.36, 0.55, -0.2, 0.55);
+      heartShape.bezierCurveTo(-0.08, 0.55, 0, 0.45, 0, 0.36);
+      heartShape.bezierCurveTo(0, 0.45, 0.08, 0.55, 0.2, 0.55);
+      heartShape.bezierCurveTo(0.36, 0.55, 0.55, 0.42, 0.55, 0.18);
+      heartShape.bezierCurveTo(0.55, -0.12, 0.15, -0.32, 0, -0.5);
+      const heartGeo = new THREE.ExtrudeGeometry(heartShape, {
+        depth: 0.18, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.06, bevelSegments: 3, curveSegments: 12,
+      });
+      heartGeo.center();
+      disposables.push(heartGeo);
+      const HEART_COLORS = [0xf1474e, 0xf8a41f, 0x537a51];
+      type Heart = { mesh: InstanceType<typeof THREE.Mesh>; mat: InstanceType<typeof THREE.MeshBasicMaterial>; born: number; x: number; y: number; z: number; vx: number; spin: number; size: number };
+      const hearts: Heart[] = Array.from({ length: 30 }, (_, i) => {
+        const mat = new THREE.MeshBasicMaterial({ color: HEART_COLORS[i % 3], transparent: true, opacity: 0, depthWrite: false });
+        const mesh = new THREE.Mesh(heartGeo, mat);
+        mesh.visible = false;
+        mesh.renderOrder = 30;
+        scene.add(mesh);
+        disposables.push(mat);
+        return { mesh, mat, born: -10, x: 0, y: 0, z: 0, vx: 0, spin: 0, size: 0.1 };
+      });
+      let heartCursor = 0;
+      const HEART_LIFE = 1.5;
+      const burst = (p: Person, at: number) => {
+        for (let n = 0; n < 6; n++) {
+          const h = hearts[heartCursor++ % hearts.length];
+          h.born = at + n * 0.07;
+          h.x = p.group.position.x + (Math.random() - 0.5) * 0.25;
+          h.y = p.m.height * 0.75 + Math.random() * 0.15;
+          h.z = p.group.position.z + 0.1;
+          h.vx = (Math.random() - 0.5) * 0.5;
+          h.spin = (Math.random() - 0.5) * 5;
+          h.size = 0.07 + Math.random() * 0.06;
+        }
+      };
+
+      // L'ordine da sinistra a destra, per l'onda di saluto.
+      const rank = new Map(people.map((p) => [p, 0]));
+      const ranked = () => [...people].sort((a, b) => a.group.position.x - b.group.position.x).forEach((p, i) => rank.set(p, i));
 
       // --- Camera e dimensioni -------------------------------------------------------------
       const target = new THREE.Vector3(0, 0.78, 0);
@@ -171,6 +216,7 @@ export function Group3D() {
           p.group.position.z = p.m.z + (compact && p.m.height < 1.5 && p.m.height > 0.7 ? (i % 2 ? 0.28 : -0.18) : 0);
           p.body.renderOrder = 10 + Math.round(p.group.position.z * 10);
         });
+        ranked();
         const needW = compact ? 3.05 : 3.9; // larghezza del gruppo con un po' di aria
         const needH = compact ? 1.95 : 1.95;
         dist = Math.max(needH / 2 / Math.tan(vFov / 2), needW / 2 / Math.tan(vFov / 2) / camera.aspect) + 0.6;
@@ -229,16 +275,26 @@ export function Group3D() {
       const onDown = (e: PointerEvent) => {
         const p = pick(e);
         if (!p) return;
-        if (!reduce) p.jumpAt = clock;
+        if (!reduce) {
+          p.jumpAt = clock;
+          burst(p, clock + 0.12);
+        }
         if (needsPermission && !tiltOn) {
           (window.DeviceOrientationEvent as DOE).requestPermission!()
             .then((res) => res === "granted" && enableTilt())
             .catch(() => {});
         }
       };
+      let hovered: Person | null = null;
       const onHover = (e: PointerEvent) => {
-        if (e.pointerType === "mouse") canvas.style.cursor = pick(e) ? "pointer" : "";
+        if (e.pointerType !== "mouse") return;
+        hovered = pick(e);
+        canvas.style.cursor = hovered ? "pointer" : "";
       };
+      const onLeave = () => {
+        hovered = null;
+      };
+      canvas.addEventListener("pointerleave", onLeave);
       canvas.addEventListener("pointerdown", onDown);
       canvas.addEventListener("pointermove", onHover, { passive: true });
 
@@ -289,6 +345,20 @@ export function Group3D() {
             const breathe = Math.sin(clock * 1.6 + p.phase) * 0.008;
             p.body.scale.set(1 - breathe * 0.5, 1 + breathe, 1);
             rz = Math.sin(clock * 0.9 + p.phase) * 0.012;
+            // Onda di saluto: dopo l'ingresso e poi ogni 14 secondi, da sinistra a destra.
+            const WAVE_FIRST = 2.4;
+            const WAVE_EVERY = 14;
+            if (t > WAVE_FIRST) {
+              const w = ((t - WAVE_FIRST) % WAVE_EVERY) - (rank.get(p) ?? 0) * 0.13;
+              if (w > 0 && w < 0.45) y += Math.sin((w / 0.45) * Math.PI) * p.m.height * 0.09;
+            }
+            // Si girano un poco verso il mouse; chi sta sotto il mouse si fa avanti.
+            const baseYaw = -p.group.position.x * 0.07;
+            const lift = hovered === p ? 1 : 0;
+            p.hover += (lift - p.hover) * 0.15;
+            p.group.rotation.y = baseYaw * (1 - p.hover) + pointer.x * 0.1;
+            y += p.hover * p.m.height * 0.035;
+            s *= 1 + p.hover * 0.045;
             // Salto quando viene toccato.
             const d = clock - p.jumpAt;
             if (d >= 0 && d < 0.75) {
@@ -306,6 +376,20 @@ export function Group3D() {
           p.blob.scale.setScalar(1 - Math.min(0.35, y));
         });
 
+        for (const h of hearts) {
+          const age = clock - h.born;
+          if (age < 0 || age > HEART_LIFE) {
+            h.mesh.visible = false;
+            continue;
+          }
+          const k = age / HEART_LIFE;
+          h.mesh.visible = true;
+          const pop = Math.min(1, age / 0.18);
+          h.mesh.position.set(h.x + h.vx * k + Math.sin(age * 5 + h.spin) * 0.04, h.y + 0.6 * (1 - (1 - k) * (1 - k)), h.z);
+          h.mesh.rotation.set(0, age * h.spin, Math.sin(age * 4) * 0.25);
+          h.mesh.scale.setScalar(h.size * (0.4 + 0.6 * pop) * (1 + 0.15 * Math.sin(age * 12) * (1 - k)));
+          h.mat.opacity = Math.min(1, age / 0.12) * (1 - k * k);
+        }
         renderer.render(scene, camera);
       };
       raf = requestAnimationFrame((now) => {
@@ -322,6 +406,7 @@ export function Group3D() {
         window.removeEventListener("deviceorientation", onTilt);
         canvas.removeEventListener("pointerdown", onDown);
         canvas.removeEventListener("pointermove", onHover);
+        canvas.removeEventListener("pointerleave", onLeave);
         disposables.forEach((d) => d.dispose());
         renderer.dispose();
       };

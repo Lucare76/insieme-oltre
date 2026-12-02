@@ -98,3 +98,32 @@
     max-width: 360px !important;
   }
 }
+
+/* Logo 3D (three.js): il PNG resta sotto finché il 3D non è pronto o se WebGL manca. */
+.logo-3d {
+  position: relative;
+  width: 100%;
+}
+
+.logo-3d-fallback {
+  transition: opacity 0.6s ease;
+}
+
+.logo-3d-canvas {
+  position: absolute;
+  inset: -6% -4%;
+  width: 108%;
+  height: 112%;
+  display: block;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+  pointer-events: none;
+}
+
+.logo-3d[data-ready] .logo-3d-canvas {
+  opacity: 1;
+}
+
+.logo-3d[data-ready] .logo-3d-fallback {
+  opacity: 0;
+}

@@ -41,16 +41,22 @@ html.reveal-ready [data-reveal].is-revealed { opacity: 1; translate: none; scale
 }
 
 /* Hero: movimento ambientale lentissimo del logo e delle orbite. */
-.hero-logo-img { animation: home-logo-breathe 16s ease-in-out infinite; }
+.hero-logo-img { animation: home-logo-rotate3d 18s ease-in-out infinite; transform-origin: center; }
 .hero .sun-orbit { animation: home-orbit-drift 28s ease-in-out infinite; }
 .hero .orbit-two { animation-duration: 36s; animation-direction: reverse; }
-@keyframes home-logo-breathe { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
+/* Il fronte e il retro restano leggibili: il cambio avviene quando il logo è di taglio. */
+@keyframes home-logo-rotate3d {
+  0%, 8% { transform: perspective(1400px) rotateY(0deg) scaleX(1); }
+  14% { transform: perspective(1400px) rotateY(90deg) scaleX(1); }
+  14.01% { transform: perspective(1400px) rotateY(90deg) scaleX(-1); }
+  25% { transform: perspective(1400px) rotateY(270deg) scaleX(-1); }
+  25.01% { transform: perspective(1400px) rotateY(270deg) scaleX(1); }
+  32%, 100% { transform: perspective(1400px) rotateY(360deg) scaleX(1); }
+}
 @keyframes home-orbit-drift { 0%, 100% { translate: 0 0; } 50% { translate: -8px 6px; } }
 @media (max-width: 760px) {
-  .hero-logo-img { animation-name: home-logo-breathe-small; }
   .hero .sun-orbit { animation: none; }
 }
-@keyframes home-logo-breathe-small { 0%, 100% { translate: 0 0; } 50% { translate: 0 -3px; } }
 
 /* "Chi siamo": la linea-cuore si disegna dopo il testo. */
 .heart-line path { stroke-dasharray: 1; transition: stroke-dashoffset 1.6s var(--reveal-ease) .35s; }

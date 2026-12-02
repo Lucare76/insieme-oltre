@@ -81,6 +81,7 @@ export default async function Home() {
           <a href="#manifesto">Chi siamo</a>
           <a href="#cosa-facciamo">Cosa facciamo</a>
           <a href="/appuntamenti">Appuntamenti</a>
+          <a href="/domande-famiglie">Per le famiglie</a>
           <a href="#storie">Storie</a>
           <a href="#futuro">Il futuro</a>
           <a href="#sostienici">Sostienici</a>

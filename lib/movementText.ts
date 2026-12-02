@@ -5,6 +5,9 @@
  * Vale in tutte le viste, nei PDF/CSV e al salvataggio, anche per i movimenti già salvati.
  */
 const lower = (value: string) => value.toLocaleLowerCase("it-IT");
+// Sigle che restano sempre in maiuscolo.
+const ACRONYMS = /\b(odv|iban)\b/gi;
+const keepAcronyms = (value: string) => value.replace(ACRONYMS, (word) => word.toUpperCase());
 const sentence = (value: string) => {
   const text = lower(value);
   return text.charAt(0).toLocaleUpperCase("it-IT") + text.slice(1);
@@ -15,6 +18,6 @@ const titleCase = (value: string) =>
 export function movementText(value: string | null | undefined) {
   const text = (value ?? "").trim().replace(/\s+/g, " ");
   const fee = text.match(/^(quota associativa \d{4}) - (.+)$/i);
-  if (fee) return sentence(fee[1]) + " - " + titleCase(fee[2]);
-  return sentence(text);
+  if (fee) return keepAcronyms(sentence(fee[1]) + " - " + titleCase(fee[2]));
+  return keepAcronyms(sentence(text));
 }

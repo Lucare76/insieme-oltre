@@ -1,0 +1,6 @@
+.family-questions .events-page-header h1 { font-size: clamp(2.8rem, 6vw, 5.5rem); line-height: 1.05; }
+.family-questions-list { max-width: 860px; display: grid; gap: 1rem; }
+.family-questions-list section { padding: clamp(1.35rem, 3vw, 2rem); border: 1px solid var(--line); border-radius: 22px; background: #fffdf9; }
+.family-questions-list h2 { margin: 0 0 .8rem; font-family: Georgia, serif; font-size: clamp(1.45rem, 2.5vw, 2rem); font-weight: 500; line-height: 1.2; }
+.family-questions-list p { margin: .7rem 0 0; color: var(--ink-soft); font-size: 1rem; line-height: 1.7; }
+.family-questions-list a { color: var(--coral-deep); font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }

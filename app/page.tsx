@@ -3,6 +3,8 @@ import { WhatsAppCta } from "./components/WhatsAppCta";
 import { CopyIbanButton } from "./components/CopyIbanButton";
 import { LazyContactForm } from "./components/LazyContactForm";
 import { Logo3D } from "./components/Logo3D";
+import { Group3D } from "./components/Group3D";
+import "./group-3d.css";
 import { contactNotice } from "../lib/legal";
 import { contactMailConfig } from "../lib/contactMail";
 import "./contact-form.css";
@@ -272,6 +274,15 @@ export default async function Home() {
             <p className="support-causale"><span>Causale consigliata</span><strong>Erogazione liberale – Insieme Oltre ODV</strong></p>
           </div>
         </div>
+      </section>
+
+      <section className="group-photo section" id="siamo-noi" aria-labelledby="group-title">
+        <div className="group-photo-head" data-reveal="fade-up">
+          <p className="section-kicker">Insieme Oltre</p>
+          <h2 id="group-title">Siamo noi. <em>Tutti insieme.</em></h2>
+          <p className="group-photo-hint">Tocca qualcuno per salutarlo.</p>
+        </div>
+        <Group3D />
       </section>
 
       <section className="join section" id="unisciti" aria-labelledby="contact-title">

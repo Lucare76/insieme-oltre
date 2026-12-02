@@ -80,3 +80,27 @@
     margin-left: -12px;
   }
 }
+
+/* Natale (1 dicembre – 6 gennaio): la sezione diventa una sera d'inverno e nevica. */
+.group-photo[data-xmas] {
+  background:
+    radial-gradient(60% 55% at 58% 62%, rgba(248, 164, 31, 0.22), transparent 70%),
+    linear-gradient(180deg, #1d3344 0%, #2b4a5f 55%, #3d5f73 100%);
+  transition: background 0.8s ease;
+}
+
+.group-photo[data-xmas] h2 {
+  color: #fffdf9;
+}
+
+.group-photo[data-xmas] h2 em {
+  color: #ff8a80;
+}
+
+.group-photo[data-xmas] .section-kicker {
+  color: #f8c46b;
+}
+
+.group-photo[data-xmas] .group-photo-hint {
+  color: rgba(255, 253, 249, 0.78);
+}

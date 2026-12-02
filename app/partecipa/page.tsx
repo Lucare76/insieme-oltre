@@ -6,8 +6,8 @@ import { ParticipationForm } from "./ParticipationForm";
 import "./partecipa.css";
 
 export const metadata: Metadata = {
-  title: "Partecipa alle idee | Insieme Oltre",
-  description: "Aiutaci a scegliere le prime attività: incontri, laboratori, autonomia, sport e lavoro. Un piccolo questionario per tutte le età.",
+  title: "Questionario attività inclusive a Ischia | Insieme Oltre",
+  description: "Aiuta Insieme Oltre a scegliere attività inclusive a Ischia: incontri, laboratori, autonomia, sport e lavoro. Compila il questionario per tutte le età.",
   alternates: { canonical: "/partecipa" },
   ...socialMetadata({
     title: "Le tue idee per Insieme Oltre",

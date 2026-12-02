@@ -2,6 +2,7 @@ import { SocialLinks } from "./components/SocialLinks";
 import { WhatsAppCta } from "./components/WhatsAppCta";
 import { CopyIbanButton } from "./components/CopyIbanButton";
 import { LazyContactForm } from "./components/LazyContactForm";
+import { Logo3D } from "./components/Logo3D";
 import { contactNotice } from "../lib/legal";
 import { contactMailConfig } from "../lib/contactMail";
 import "./contact-form.css";
@@ -109,14 +110,16 @@ export default async function Home() {
           <div className="sun-orbit orbit-one" />
           <div className="sun-orbit orbit-two" />
           <div className="portrait-halo logo-frame">
-            <Image
-              className="hero-logo-img"
-              src={logoTopSrc}
-              alt=""
-              width="1448"
-              height="1086"
-              sizes={heroLogoSizes}
-            />
+            <Logo3D>
+              <Image
+                className="hero-logo-img"
+                src={logoTopSrc}
+                alt=""
+                width="1448"
+                height="1086"
+                sizes={heroLogoSizes}
+              />
+            </Logo3D>
           </div>
           <div className="hero-whisper">
             {content.hero.whisperLine1}<br/>{content.hero.whisperLine2}<br/><strong>{content.hero.whisperStrong}</strong>

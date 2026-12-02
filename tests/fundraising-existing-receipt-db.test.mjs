@@ -45,6 +45,10 @@ test("ricevuta preesistente: collegamenti parziali, rettifiche e annullamenti si
  assert.equal(r.rows[0].delivered,2);
  await call(sale,"panettone",2,4000,true);
  await assert.rejects(()=>db.query("update public.association_receipts set cancelled=true where id=$1",[receipt]));
+ await db.exec("grant select,update on public.association_receipts to service_role; grant select on public.association_fundraising_sales to service_role; set role service_role");
+ await db.query("update public.association_receipts set cancelled=false where id=$1",[receipt]);
+ await assert.rejects(()=>db.query("update public.association_receipts set cancelled=true where id=$1",[receipt]));
+ await db.exec("reset role");
  await assert.rejects(()=>call("00000000-0000-0000-0000-000000000005","panettone",2,4000));
  await assert.rejects(()=>call("00000000-0000-0000-0000-000000000006","candela",3,1500));
  const candle="00000000-0000-0000-0000-000000000007";

@@ -7,7 +7,10 @@
 const lower = (value: string) => value.toLocaleLowerCase("it-IT");
 // Sigle che restano sempre in maiuscolo.
 const ACRONYMS = /\b(odv|iban)\b/gi;
-const keepAcronyms = (value: string) => value.replace(ACRONYMS, (word) => word.toUpperCase());
+// Il nome dell'associazione resta sempre "Insieme Oltre" (es. "Insieme Oltre ODV").
+const ASSOCIATION = /\binsieme\s+oltre\b/gi;
+const keepAcronyms = (value: string) =>
+  value.replace(ASSOCIATION, "Insieme Oltre").replace(ACRONYMS, (word) => word.toUpperCase());
 const sentence = (value: string) => {
   const text = lower(value);
   return text.charAt(0).toLocaleUpperCase("it-IT") + text.slice(1);

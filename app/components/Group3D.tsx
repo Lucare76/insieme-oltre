@@ -1,6 +1,32 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { SONG_BEATS, SONG_ENERGY } from "../../lib/songBeats";
+import { musicTrack } from "../../lib/musicTimeline";
+
+const SONG_SRC = musicTrack.sources[0].src;
+const isSong = (el: EventTarget | null): el is HTMLAudioElement =>
+  el instanceof HTMLAudioElement && (el.currentSrc || el.src || "").includes(SONG_SRC);
+
+/** Riparte da capo se la canzone era finita. */
+function playFromStart(audio: HTMLAudioElement) {
+  if (audio.ended) audio.currentTime = 0;
+  return audio.play();
+}
+
+/** Indice del battito in corso e quanto ne è passato (0-1), con l'energia del momento. */
+function beatAt(time: number) {
+  let lo = 0;
+  let hi = SONG_BEATS.length - 1;
+  if (time < SONG_BEATS[0]) return { index: -1, phase: 0, energy: 0 };
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (SONG_BEATS[mid] <= time) lo = mid;
+    else hi = mid - 1;
+  }
+  const next = SONG_BEATS[lo + 1] ?? SONG_BEATS[lo] + 0.49;
+  return { index: lo, phase: Math.min(1, (time - SONG_BEATS[lo]) / (next - SONG_BEATS[lo])), energy: SONG_ENERGY[lo] ?? 0 };
+}
 
 /**
  * "Foto di gruppo" in 3D (three.js): i ragazzi di Insieme Oltre in piedi su un piccolo palco,
@@ -45,6 +71,55 @@ export function Group3D() {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
+  // La canzone che sta suonando (il lettore della pagina o quello di questa sezione).
+  const songRef = useRef<HTMLAudioElement | null>(null);
+  const ownAudioRef = useRef<HTMLAudioElement | null>(null);
+  const [playing, setPlaying] = useState(false);
+
+  useEffect(() => {
+    // Gli eventi audio non risalgono il DOM: li ascoltiamo in fase di cattura su tutto il documento.
+    const onPlay = (e: Event) => {
+      if (!isSong(e.target)) return;
+      const own = ownAudioRef.current;
+      if (own && e.target !== own && !own.paused) own.pause(); // parte il lettore principale: il nostro tace
+      songRef.current = e.target;
+      setPlaying(true);
+    };
+    const onStop = (e: Event) => {
+      if (!isSong(e.target) || e.target !== songRef.current) return;
+      setPlaying(false);
+    };
+    document.addEventListener("play", onPlay, true);
+    document.addEventListener("pause", onStop, true);
+    document.addEventListener("ended", onStop, true);
+    return () => {
+      document.removeEventListener("play", onPlay, true);
+      document.removeEventListener("pause", onStop, true);
+      document.removeEventListener("ended", onStop, true);
+      ownAudioRef.current?.pause();
+    };
+  }, []);
+
+  const toggleSong = () => {
+    const current = songRef.current;
+    if (current && !current.paused) {
+      current.pause();
+      return;
+    }
+    // Usa il lettore della pagina se c'è già, altrimenti uno tutto suo.
+    const pageAudio = [...document.querySelectorAll("audio")].find((a) => a !== ownAudioRef.current && isSong(a)) ?? null;
+    let audio = pageAudio;
+    if (!audio) {
+      if (!ownAudioRef.current) {
+        ownAudioRef.current = new Audio(SONG_SRC);
+        ownAudioRef.current.preload = "auto";
+        document.body.appendChild(ownAudioRef.current); // così anche i suoi eventi arrivano al documento
+        ownAudioRef.current.hidden = true;
+      }
+      audio = ownAudioRef.current;
+    }
+    playFromStart(audio).catch(() => setPlaying(false));
+  };
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -415,6 +490,8 @@ export function Group3D() {
         return null;
       };
       let clock = 0;
+      let danceAmount = 0;
+      let lastBeat = -1;
       const onDown = (e: PointerEvent) => {
         const p = pick(e);
         if (!p) return;
@@ -473,6 +550,17 @@ export function Group3D() {
         camera.position.set(target.x + pointer.x * 0.55 * a, target.y + 0.32 - pointer.y * 0.22 * a, target.z + dist);
         camera.lookAt(target);
 
+        // Ballo: se la canzone suona, i movimenti seguono i suoi battiti.
+        const song = songRef.current;
+        const dancing = !reduce && !!song && !song.paused;
+        const beat = dancing ? beatAt(song.currentTime) : null;
+        danceAmount += ((dancing && beat && beat.index >= 0 ? 1 : 0) - danceAmount) * 0.06;
+        if (beat && beat.index >= 0 && beat.index !== lastBeat) {
+          // Nel ritornello, ogni 8 battiti qualcuno lancia cuoricini.
+          if (beat.index % 8 === 0 && beat.energy > 0.72) burst(people[(beat.index / 8) % people.length | 0], clock);
+          lastBeat = beat.index;
+        }
+
         people.forEach((p, i) => {
           let y = 0;
           let s = 1;
@@ -509,6 +597,29 @@ export function Group3D() {
               if (d < 0.6) y += jump * p.m.height * 0.22;
               else p.body.scale.set(1.04, 0.95, 1); // piccolo atterraggio
               rz += Math.sin(d * 18) * 0.03 * (1 - d / 0.75);
+            }
+          }
+          if (danceAmount > 0.01 && beat && beat.index >= 0) {
+            const e = (0.35 + 0.65 * beat.energy) * danceAmount;
+            const h = p.m.height;
+            const on = beat.phase; // 0 = sul battito
+            const side = beat.index % 2 ? 1 : -1;
+            const seated = p.m.height < 0.7; // il bebè seduto dondola soltanto
+            const style = seated ? 1 : i % 3;
+            if (style === 0) {
+              // Rimbalzo: giù sul battito, su a metà.
+              y += Math.sin(on * Math.PI) * h * 0.075 * e;
+              p.body.scale.set(1 + (1 - on) * 0.04 * e, 1 - (1 - on) * 0.05 * e, 1);
+            } else if (style === 1) {
+              // Dondolio a destra e a sinistra, un lato per battito.
+              const sw = Math.sin((on - 0.5) * Math.PI);
+              rz += side * sw * (seated ? 0.06 : 0.09) * e;
+              y += Math.abs(Math.sin(on * Math.PI)) * h * 0.02 * e;
+            } else {
+              // Saltello in controtempo con piccolo giro.
+              const hop = Math.max(0, Math.sin((on - 0.25) * 2 * Math.PI));
+              y += hop * h * 0.06 * e;
+              rz += side * hop * 0.05 * e;
             }
           }
           p.group.scale.setScalar(s);
@@ -588,10 +699,8 @@ export function Group3D() {
       ref={wrapRef}
       className="group-3d"
       data-ready={ready || undefined}
-      role="img"
-      aria-label="I bambini e i ragazzi di Insieme Oltre, tutti insieme"
     >
-      <div className="group-3d-fallback" aria-hidden="true">
+      <div className="group-3d-fallback" role="img" aria-label="I bambini e i ragazzi di Insieme Oltre, tutti insieme">
         {GROUP.map((m) => (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -607,6 +716,10 @@ export function Group3D() {
         ))}
       </div>
       <canvas ref={canvasRef} className="group-3d-canvas" aria-hidden="true" />
+      <button type="button" className="group-3d-dance" onClick={toggleSong} aria-pressed={playing}>
+        <span aria-hidden="true">{playing ? "❚❚" : "♪"}</span>
+        {playing ? "Ferma la musica" : "Fateli ballare con la nostra canzone"}
+      </button>
     </div>
   );
 }

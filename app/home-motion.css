@@ -42,6 +42,12 @@ html.reveal-ready [data-reveal].is-revealed { opacity: 1; translate: none; scale
 
 /* Hero: movimento ambientale lentissimo del logo e delle orbite. */
 .hero-logo-img { animation: home-logo-rotate3d 18s ease-in-out infinite; transform-origin: center; }
+/* Sottili ombre seguono il contorno del logo trasparente e suggeriscono spessore. */
+.hero .hero-logo-img {
+  filter: drop-shadow(0 1px 0 rgba(53, 62, 47, .24))
+          drop-shadow(0 2px 1px rgba(67, 55, 43, .14))
+          drop-shadow(0 16px 18px rgba(55, 43, 32, .13));
+}
 .hero .sun-orbit { animation: home-orbit-drift 28s ease-in-out infinite; }
 .hero .orbit-two { animation-duration: 36s; animation-direction: reverse; }
 /* Il fronte e il retro restano leggibili: il cambio avviene quando il logo è di taglio. */

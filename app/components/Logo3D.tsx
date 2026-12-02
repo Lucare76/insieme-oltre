@@ -56,6 +56,8 @@ export function Logo3D({ children, className }: { children: ReactNode; className
       renderer.setClearColor(0x000000, 0);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.NoToneMapping; // colori del logo fedeli, senza schiarirli
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.VSMShadowMap; // ombra morbida
 
       const scene = new THREE.Scene();
       const pmrem = new THREE.PMREMGenerator(renderer);
@@ -65,6 +67,7 @@ export function Logo3D({ children, className }: { children: ReactNode; className
 
       const key = new THREE.DirectionalLight(0xfff4e6, 1.5);
       key.position.set(-0.6, 1, 1.4);
+      key.castShadow = true;
       const rim = new THREE.DirectionalLight(0xffe2b8, 0.9);
       rim.position.set(1.2, 0.4, -0.8);
       scene.add(key, rim, new THREE.AmbientLight(0xffffff, 0.45));
@@ -82,7 +85,9 @@ export function Logo3D({ children, className }: { children: ReactNode; className
       const pieces: Piece[] = [];
       const geometries: { dispose(): void }[] = [];
       const materials: { dispose(): void }[] = [];
-      const matCache = new Map<string, InstanceType<typeof THREE.MeshPhysicalMaterial>>();
+      type Mat = InstanceType<typeof THREE.MeshPhysicalMaterial>;
+      const matCache = new Map<string, [Mat, Mat]>();
+      const meshes: InstanceType<typeof THREE.Mesh>[] = [];
 
       data.paths.forEach((path, i) => {
         const node = path.userData?.node as Element | undefined;
@@ -90,15 +95,12 @@ export function Logo3D({ children, className }: { children: ReactNode; className
         const color = path.color.getHexString();
         let mat = matCache.get(color);
         if (!mat) {
-          mat = new THREE.MeshPhysicalMaterial({
-            color: path.color,
-            roughness: 0.38,
-            metalness: 0,
-            clearcoat: 0.45,
-            clearcoatRoughness: 0.28,
-          });
+          const make = (c: InstanceType<typeof THREE.Color>) =>
+            new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.38, metalness: 0, clearcoat: 0.45, clearcoatRoughness: 0.28 });
+          // Fronte nel colore del logo, fianchi un po' più scuri: le lettere restano leggibili anche inclinate.
+          mat = [make(path.color), make(path.color.clone().multiplyScalar(0.62))];
           matCache.set(color, mat);
-          materials.push(mat);
+          materials.push(...mat);
         }
         const cfg = EXTRUDE[role];
         const shapes = SVGLoader.createShapes(path);
@@ -118,6 +120,8 @@ export function Logo3D({ children, className }: { children: ReactNode; className
         geo.translate(-cx, -cy, -cfg.depth / 2);
         geometries.push(geo);
         const mesh = new THREE.Mesh(geo, mat);
+        mesh.castShadow = true;
+        meshes.push(mesh);
         const holder = new THREE.Group();
         holder.add(mesh);
         holder.position.set(cx, cy, cfg.z); // y SVG: il gruppo è capovolto
@@ -132,6 +136,27 @@ export function Logo3D({ children, className }: { children: ReactNode; className
       const center = box.getCenter(new THREE.Vector3());
       logo.scale.set(1, -1, 1);
       logo.position.set(-center.x, center.y, 0);
+
+      // Parete invisibile dietro al logo che riceve solo l'ombra: resta ferma mentre il logo si inclina.
+      const shadowGeo = new THREE.PlaneGeometry(size.x * 3, size.y * 3);
+      const shadowMat = new THREE.ShadowMaterial({ color: 0x3a2a1c, opacity: 0.2 });
+      const wall = new THREE.Mesh(shadowGeo, shadowMat);
+      wall.position.z = -48;
+      wall.receiveShadow = true;
+      scene.add(wall);
+      geometries.push(shadowGeo);
+      materials.push(shadowMat);
+      key.position.set(-0.35, 0.55, 1).multiplyScalar(size.x * 1.4);
+      key.target.position.set(0, 0, 0);
+      scene.add(key.target);
+      const sc = key.shadow.camera;
+      sc.left = -size.x * 0.75; sc.right = size.x * 0.75;
+      sc.top = size.y * 0.8; sc.bottom = -size.y * 0.8;
+      sc.near = 1; sc.far = size.x * 4;
+      key.shadow.mapSize.set(1024, 1024);
+      key.shadow.radius = 14;
+      key.shadow.blurSamples = 16;
+      key.shadow.bias = -0.0004;
 
       // Ordine delle lettere da sinistra a destra, per l'ingresso a onda.
       const words = pieces.filter((p) => p.role === "word").sort((a, b) => a.cx - b.cx);
@@ -160,10 +185,57 @@ export function Logo3D({ children, className }: { children: ReactNode; className
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
       const onPointer = (e: PointerEvent) => {
+        if (e.pointerType !== "mouse") return; // sul telefono comanda il giroscopio
         pointer.tx = (e.clientX / window.innerWidth) * 2 - 1;
         pointer.ty = (e.clientY / window.innerHeight) * 2 - 1;
       };
       if (!reduce) window.addEventListener("pointermove", onPointer, { passive: true });
+
+      // Telefono: il logo segue l'inclinazione del dispositivo.
+      let tiltBase: number | null = null;
+      const onTilt = (e: DeviceOrientationEvent) => {
+        if (e.beta == null || e.gamma == null) return;
+        if (tiltBase == null) tiltBase = e.beta;
+        pointer.tx = Math.max(-1, Math.min(1, e.gamma / 25));
+        pointer.ty = Math.max(-1, Math.min(1, (e.beta - tiltBase) / 25));
+      };
+      let tiltOn = false;
+      const enableTilt = () => {
+        if (tiltOn || reduce) return;
+        tiltOn = true;
+        window.addEventListener("deviceorientation", onTilt);
+      };
+      type DOE = typeof DeviceOrientationEvent & { requestPermission?: () => Promise<string> };
+      const needsPermission = typeof (window.DeviceOrientationEvent as DOE | undefined)?.requestPermission === "function";
+      if (!needsPermission && matchMedia("(pointer: coarse)").matches) enableTilt();
+
+      // Tocco / clic sul logo: il cuore batte e il bimbo salta di gioia.
+      const raycaster = new THREE.Raycaster();
+      const ndc = new THREE.Vector2();
+      const hit = (e: PointerEvent) => {
+        const r = canvas.getBoundingClientRect();
+        ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+        raycaster.setFromCamera(ndc, camera);
+        return raycaster.intersectObjects(meshes, false).length > 0;
+      };
+      let joyAt = -10;
+      let clock = 0;
+      const onDown = (e: PointerEvent) => {
+        if (!hit(e)) return;
+        joyAt = clock;
+        if (needsPermission && !tiltOn) {
+          (window.DeviceOrientationEvent as DOE).requestPermission!()
+            .then((res) => res === "granted" && enableTilt())
+            .catch(() => {});
+        }
+      };
+      const onHover = (e: PointerEvent) => {
+        if (e.pointerType === "mouse") canvas.style.cursor = hit(e) ? "pointer" : "";
+      };
+      canvas.addEventListener("pointerdown", onDown);
+      canvas.addEventListener("pointermove", onHover, { passive: true });
+      /** Battito: due colpi ravvicinati, poi si ferma. */
+      const beat = (d: number) => (d < 0 || d > 0.9 ? 0 : Math.max(0, Math.sin(d * 14) * Math.exp(-d * 4.5)));
 
       const W = size.x;
       /** Posa di ogni forma al tempo t (secondi dall'inizio): ingresso, poi quiete. */
@@ -193,6 +265,16 @@ export function Logo3D({ children, className }: { children: ReactNode; className
             s = 1 - Math.pow(1 - k, 3);
           }
         }
+        const d = clock - joyAt;
+        if (d >= 0 && d < 1.2) {
+          if (p.role === "figure") s *= 1 + beat(d) * 0.08;
+          else if (p.role === "child" && p.small) s *= 1 + beat(d) * 0.5;
+          else if (p.role === "child") {
+            const jump = Math.sin(Math.min(1, d / 0.7) * Math.PI); // salto
+            dy -= jump * 48;
+            s *= 1 + jump * 0.06;
+          }
+        }
         // Gruppo capovolto: dy positivo = verso il basso sullo schermo.
         o.position.set(p.cx + dx, p.cy + dy, baseZ + dz);
         o.rotation.set(0, ry, 0);
@@ -214,6 +296,7 @@ export function Logo3D({ children, className }: { children: ReactNode; className
         if (!visible || document.hidden) return;
         if (start < 0 && warm) start = now;
         const t = start < 0 ? -1 : (now - start) / 1000 - 0.6;
+        clock = t;
         pointer.x += (pointer.tx - pointer.x) * 0.06;
         pointer.y += (pointer.ty - pointer.y) * 0.06;
         for (const p of pieces) pose(p, t);
@@ -221,8 +304,9 @@ export function Logo3D({ children, className }: { children: ReactNode; className
           root.rotation.set(0.06, -0.22, 0);
         } else {
           const idle = clamp01((t - 2.4) / 1.5);
-          root.rotation.y = idle * Math.sin(t * 0.45) * 0.2 + pointer.x * 0.28;
-          root.rotation.x = 0.05 + idle * Math.sin(t * 0.33) * 0.04 + pointer.y * 0.14;
+          const amp = canvas.clientWidth < 480 ? 0.55 : 1; // sul telefono il logo si inclina meno
+          root.rotation.y = amp * (idle * Math.sin(t * 0.45) * 0.2 + pointer.x * 0.28);
+          root.rotation.x = 0.05 + amp * (idle * Math.sin(t * 0.33) * 0.04 + pointer.y * 0.14);
         }
         renderer.render(scene, camera);
       };
@@ -239,6 +323,9 @@ export function Logo3D({ children, className }: { children: ReactNode; className
         ro.disconnect();
         io.disconnect();
         window.removeEventListener("pointermove", onPointer);
+        window.removeEventListener("deviceorientation", onTilt);
+        canvas.removeEventListener("pointerdown", onDown);
+        canvas.removeEventListener("pointermove", onHover);
         geometries.forEach((g) => g.dispose());
         materials.forEach((m) => m.dispose());
         envTex.dispose();

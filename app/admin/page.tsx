@@ -572,7 +572,7 @@ export default function AreaSoci() {
                     : "Cassa",
                 x.category,
                 x.project,
-                x.description,
+                movementText(x.description),
                 x.cancelled ? "Annullato" : "Attivo",
               ]),
             ]
@@ -967,7 +967,6 @@ export default function AreaSoci() {
                         <input
                           name="description"
                           defaultValue={movementText(editing?.description)}
-                          style={{ textTransform: "uppercase" }}
                           maxLength={500}
                           required
                         />

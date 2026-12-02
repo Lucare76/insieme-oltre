@@ -1,4 +1,5 @@
 import { PDFDocument, StandardFonts, rgb, type PDFPage, type PDFFont } from "pdf-lib";
+import { movementText } from "./movementText";
 import { generalLedger } from "./generalLedger";
 import type { Movement } from "./accounting";
 
@@ -42,7 +43,7 @@ export async function generalLedgerPdf(items: Movement[], year: string, logoByte
   const m=row.item, isTransfer=m.kind==="transfer",isOpening=m.kind==="opening";
   const label=isTransfer?"GIROCONTO "+(m.account==="cash"?"Cassa > Banca":"Banca > Cassa")+" - "+euro(m.amount_cents)+" EUR":isOpening?"SALDO INIZIALE - "+euro(m.amount_cents)+" EUR":m.financial?"MOVIMENTO FINANZIARIO":"";
   const description=[m.description,m.category,m.project,label].filter(Boolean).join(" - ");
-  const lines=wrap(description.toLocaleUpperCase("it-IT"),regular,9,385),height=Math.max(24,lines.length*12+10);
+  const lines=wrap(movementText(description),regular,9,385),height=Math.max(24,lines.length*12+10);
   ensure(height);
   const baseline=y-14;
   page.drawText(m.date.split("-").reverse().join("/"),{x:40,y:baseline,size:9,font:regular,color:green});

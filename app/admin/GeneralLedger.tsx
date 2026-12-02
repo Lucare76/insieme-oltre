@@ -14,7 +14,7 @@ export default function GeneralLedger({items,loaded}:{items:Movement[];loaded:bo
  const years=[...new Set(items.map(x=>x.date.slice(0,4)))].sort().reverse();
  const cash=actual(cashActual),bank=actual(bankActual);
  const exportCsv=()=>{
-  const lines=[["Data","Causale","Categoria","Iniziativa","Cassa entrate","Cassa uscite","Saldo cassa","Banca entrate","Banca uscite","Saldo banca"],...[ ["Saldo iniziale","","","","","",(result.openingCash/100).toFixed(2),"","",(result.openingBank/100).toFixed(2)] ],...result.rows.map(r=>[r.item.date,r.item.description,r.item.category,r.item.project,...[r.cashIn,r.cashOut,r.cash,r.bankIn,r.bankOut,r.bank].map(n=>(n/100).toFixed(2))])];
+  const lines=[["Data","Causale","Categoria","Iniziativa","Cassa entrate","Cassa uscite","Saldo cassa","Banca entrate","Banca uscite","Saldo banca"],...[ ["Saldo iniziale","","","","","",(result.openingCash/100).toFixed(2),"","",(result.openingBank/100).toFixed(2)] ],...result.rows.map(r=>[r.item.date,movementText(r.item.description),r.item.category,r.item.project,...[r.cashIn,r.cashOut,r.cash,r.bankIn,r.bankOut,r.bank].map(n=>(n/100).toFixed(2))])];
   const url=URL.createObjectURL(new Blob(["\ufeff"+lines.map(row=>row.map(csvCell).join(";")).join("\r\n")],{type:"text/csv;charset=utf-8"}));
   const a=document.createElement("a");a.href=url;a.download=`libro-mastro-${year||"completo"}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  };

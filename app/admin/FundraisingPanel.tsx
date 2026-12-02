@@ -65,13 +65,13 @@ export function FundraisingPanel({ items, loaded, onOpenAccounting, api, canWrit
       y -= 8;
       print("ENTRATE", 12, true);
       for (const x of report.incomes) {
-        for (const line of drawLines(`${x.date} | ${x.category} | ${x.description.toLocaleUpperCase("it-IT")} | ${euro(x.amount_cents)}`, 85)) print(line, 9);
+        for (const line of drawLines(`${x.date} | ${x.category} | ${movementText(x.description)} | ${euro(x.amount_cents)}`, 85)) print(line, 9);
       }
       print(`Totale entrate: ${euro(report.income)}`, 11, true);
       y -= 8;
       print("USCITE", 12, true);
       for (const x of report.expenses) {
-        for (const line of drawLines(`${x.date} | ${x.category} | ${x.description.toLocaleUpperCase("it-IT")} | ${euro(x.amount_cents)}`, 85)) print(line, 9);
+        for (const line of drawLines(`${x.date} | ${x.category} | ${movementText(x.description)} | ${euro(x.amount_cents)}`, 85)) print(line, 9);
       }
       print(`Totale uscite: ${euro(report.expense)}`, 11, true);
       print(`Risultato netto: ${euro(report.net)}`, 12, true);

@@ -30,6 +30,14 @@ export const GROUP: Member[] = [
   { src: "/gruppo/bimbo-2.webp", w: 376, h: 900, height: 0.92, x: 1.62, z: -0.05 },
 ];
 
+/** Periodo natalizio: dal 1° dicembre all'Epifania. Per provarlo in altri giorni: ?natale=1 */
+function isChristmasTime(now = new Date()) {
+  if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("natale") === "1") return true;
+  const m = now.getMonth();
+  const d = now.getDate();
+  return m === 11 || (m === 0 && d <= 6);
+}
+
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const spring = (t: number, k = 6, w = 9) => (t <= 0 ? 0 : 1 - Math.exp(-k * t) * Math.cos(w * t));
 
@@ -155,6 +163,140 @@ export function Group3D() {
         return { group, body, mat, blob, blobMat, alpha, jumpAt: -10, hover: 0, phase: i * 1.7, m };
       });
 
+      // --- Natale: neve che scende, alberello dietro al gruppo, prato innevato -------------------
+      const xmas = isChristmasTime();
+      // La sezione diventa una sera d'inverno (vedi group-3d.css), così la neve si vede.
+      if (xmas) wrap.closest("section")?.setAttribute("data-xmas", "");
+      type Snow = {
+        points: InstanceType<typeof THREE.Points>;
+        base: Float32Array;
+        speed: Float32Array;
+        phase: Float32Array;
+      };
+      let snow: Snow | null = null;
+      if (xmas) {
+        // Fiocco morbido disegnato una volta.
+        const fc = document.createElement("canvas");
+        fc.width = fc.height = 64;
+        const fctx = fc.getContext("2d")!;
+        const fg = fctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+        fg.addColorStop(0, "rgba(255,255,255,1)");
+        fg.addColorStop(0.45, "rgba(255,255,255,0.85)");
+        fg.addColorStop(1, "rgba(255,255,255,0)");
+        fctx.fillStyle = fg;
+        fctx.fillRect(0, 0, 64, 64);
+        const flakeTex = new THREE.CanvasTexture(fc);
+        disposables.push(flakeTex);
+
+        const count = window.innerWidth < 620 ? 160 : 320;
+        const base = new Float32Array(count * 3);
+        const speed = new Float32Array(count);
+        const phase = new Float32Array(count);
+        for (let i = 0; i < count; i++) {
+          base[i * 3] = (Math.random() - 0.5) * 5.6;
+          base[i * 3 + 1] = Math.random() * 2.6;
+          base[i * 3 + 2] = -1.4 + Math.random() * 2.6;
+          speed[i] = 0.12 + Math.random() * 0.16;
+          phase[i] = Math.random() * Math.PI * 2;
+        }
+        const sgeo = new THREE.BufferGeometry();
+        sgeo.setAttribute("position", new THREE.BufferAttribute(base.slice(), 3));
+        // Il fiocco bianco su sfondo crema si vede poco: un filo di ombra calda lo stacca.
+        const smat = new THREE.PointsMaterial({
+          map: flakeTex,
+          size: 0.05,
+          transparent: true,
+          depthWrite: false,
+          color: 0xffffff,
+          opacity: 0.9,
+        });
+        const points = new THREE.Points(sgeo, smat);
+        points.renderOrder = 40;
+        scene.add(points);
+        disposables.push(sgeo, smat);
+        snow = { points, base, speed, phase };
+
+        // Prato innevato sotto al gruppo.
+        const gc = document.createElement("canvas");
+        gc.width = gc.height = 128;
+        const gctx = gc.getContext("2d")!;
+        const gg = gctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+        gg.addColorStop(0, "rgba(255,255,255,0.95)");
+        gg.addColorStop(0.6, "rgba(255,255,255,0.6)");
+        gg.addColorStop(1, "rgba(255,255,255,0)");
+        gctx.fillStyle = gg;
+        gctx.fillRect(0, 0, 128, 128);
+        const groundTex = new THREE.CanvasTexture(gc);
+        const groundMat = new THREE.MeshBasicMaterial({ map: groundTex, transparent: true, depthWrite: false });
+        const groundGeo = new THREE.PlaneGeometry(4.4, 1.9);
+        const ground = new THREE.Mesh(groundGeo, groundMat);
+        ground.rotation.x = -Math.PI / 2;
+        ground.position.set(0, 0.001, 0.1);
+        ground.renderOrder = 0;
+        ground.name = "ground";
+        scene.add(ground);
+        disposables.push(groundTex, groundMat, groundGeo);
+
+        // Alberello stilizzato nei colori del logo, dietro al gruppo.
+        scene.add(new THREE.HemisphereLight(0xfff6e8, 0xd8c4a8, 1.6));
+        const sun = new THREE.DirectionalLight(0xffffff, 1.4);
+        sun.position.set(-2, 3, 3);
+        scene.add(sun);
+        const tree = new THREE.Group();
+        const green = new THREE.MeshStandardMaterial({ color: 0x537a51, roughness: 0.75, flatShading: true });
+        const trunkMat = new THREE.MeshStandardMaterial({ color: 0x8a5a3c, roughness: 0.9 });
+        const gold = new THREE.MeshStandardMaterial({ color: 0xf8a41f, roughness: 0.35, emissive: 0xf8a41f, emissiveIntensity: 0.35 });
+        const red = new THREE.MeshStandardMaterial({ color: 0xf1474e, roughness: 0.3 });
+        disposables.push(green, trunkMat, gold, red);
+        const trunkGeo = new THREE.CylinderGeometry(0.06, 0.08, 0.22, 10);
+        const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+        trunk.position.y = 0.11;
+        tree.add(trunk);
+        disposables.push(trunkGeo);
+        const tiers: [number, number, number][] = [
+          [0.55, 0.62, 0.48],
+          [0.44, 0.52, 0.86],
+          [0.32, 0.44, 1.2],
+        ];
+        const ballGeo = new THREE.SphereGeometry(0.045, 14, 10);
+        disposables.push(ballGeo);
+        tiers.forEach(([r, h, y], ti) => {
+          const g = new THREE.ConeGeometry(r, h, 9);
+          disposables.push(g);
+          const cone = new THREE.Mesh(g, green);
+          cone.position.y = y;
+          tree.add(cone);
+          // Palline sul bordo di ogni piano.
+          for (let b = 0; b < 5 + ti; b++) {
+            const ang = (b / (5 + ti)) * Math.PI * 2 + ti;
+            const ball = new THREE.Mesh(ballGeo, b % 2 ? red : gold);
+            ball.position.set(Math.cos(ang) * r * 0.82, y - h * 0.38, Math.sin(ang) * r * 0.82);
+            tree.add(ball);
+          }
+        });
+        // Stella: il cuoricino del logo, in oro, in cima.
+        const starShape = new THREE.Shape();
+        starShape.moveTo(0, -0.5);
+        starShape.bezierCurveTo(-0.15, -0.32, -0.55, -0.12, -0.55, 0.18);
+        starShape.bezierCurveTo(-0.55, 0.42, -0.36, 0.55, -0.2, 0.55);
+        starShape.bezierCurveTo(-0.08, 0.55, 0, 0.45, 0, 0.36);
+        starShape.bezierCurveTo(0, 0.45, 0.08, 0.55, 0.2, 0.55);
+        starShape.bezierCurveTo(0.36, 0.55, 0.55, 0.42, 0.55, 0.18);
+        starShape.bezierCurveTo(0.55, -0.12, 0.15, -0.32, 0, -0.5);
+        const starGeo = new THREE.ExtrudeGeometry(starShape, { depth: 0.2, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.06, bevelSegments: 3 });
+        starGeo.center();
+        disposables.push(starGeo);
+        const star = new THREE.Mesh(starGeo, gold);
+        star.scale.setScalar(0.17);
+        star.position.y = 1.52;
+        star.name = "star";
+        tree.add(star);
+        tree.scale.setScalar(0.88);
+        tree.position.set(0.62, 0, -1.05);
+        tree.name = "tree";
+        scene.add(tree);
+      }
+
       // --- Cuoricini (la stessa forma del cuoricino del logo, nei tre colori del marchio) -----------
       const heartShape = new THREE.Shape();
       heartShape.moveTo(0, -0.5);
@@ -217,6 +359,7 @@ export function Group3D() {
           p.body.renderOrder = 10 + Math.round(p.group.position.z * 10);
         });
         ranked();
+        scene.getObjectByName("ground")?.scale.set(compact ? 0.72 : 1, 1, 1);
         const needW = compact ? 3.05 : 3.9; // larghezza del gruppo con un po' di aria
         const needH = compact ? 1.95 : 1.95;
         dist = Math.max(needH / 2 / Math.tan(vFov / 2), needW / 2 / Math.tan(vFov / 2) / camera.aspect) + 0.6;
@@ -376,6 +519,26 @@ export function Group3D() {
           p.blob.scale.setScalar(1 - Math.min(0.35, y));
         });
 
+        if (snow) {
+          const pos = snow.points.geometry.getAttribute("position") as InstanceType<typeof THREE.BufferAttribute>;
+          const arr = pos.array as Float32Array;
+          const n = snow.speed.length;
+          for (let i = 0; i < n; i++) {
+            const fall = reduce ? 0 : clock * snow.speed[i];
+            let y = snow.base[i * 3 + 1] - fall;
+            y = ((y % 2.6) + 2.6) % 2.6; // ricomincia dall'alto
+            const sway = reduce ? 0 : Math.sin(clock * 0.8 + snow.phase[i]) * 0.08;
+            arr[i * 3] = snow.base[i * 3] + sway;
+            arr[i * 3 + 1] = y;
+            arr[i * 3 + 2] = snow.base[i * 3 + 2];
+          }
+          pos.needsUpdate = true;
+          const star = scene.getObjectByName("star");
+          if (star && !reduce) {
+            star.rotation.y = Math.sin(clock * 0.7) * 0.5;
+            star.scale.setScalar(0.17 * (1 + Math.sin(clock * 2.4) * 0.05));
+          }
+        }
         for (const h of hearts) {
           const age = clock - h.born;
           if (age < 0 || age > HEART_LIFE) {

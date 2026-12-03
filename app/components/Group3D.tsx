@@ -245,38 +245,110 @@ export function Group3D() {
         sun.position.set(-2, 3, 3);
         scene.add(sun);
         const tree = new THREE.Group();
-        const green = new THREE.MeshStandardMaterial({ color: 0x537a51, roughness: 0.75, flatShading: true });
-        const trunkMat = new THREE.MeshStandardMaterial({ color: 0x8a5a3c, roughness: 0.9 });
-        const gold = new THREE.MeshStandardMaterial({ color: 0xf8a41f, roughness: 0.35, emissive: 0xf8a41f, emissiveIntensity: 0.35 });
-        const red = new THREE.MeshStandardMaterial({ color: 0xf1474e, roughness: 0.3 });
-        disposables.push(green, trunkMat, gold, red);
-        const trunkGeo = new THREE.CylinderGeometry(0.06, 0.08, 0.22, 10);
+        const needles = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 });
+        const trunkMat = new THREE.MeshStandardMaterial({ color: 0x7a4e33, roughness: 0.95 });
+        const gold = new THREE.MeshStandardMaterial({ color: 0xf8a41f, roughness: 0.3, metalness: 0.35, emissive: 0xf8a41f, emissiveIntensity: 0.35 });
+        const ballRed = new THREE.MeshPhysicalMaterial({ color: 0xf1474e, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.08 });
+        const ballGold = new THREE.MeshPhysicalMaterial({ color: 0xf8a41f, roughness: 0.2, metalness: 0.4, clearcoat: 1 });
+        const ballWhite = new THREE.MeshPhysicalMaterial({ color: 0xfdf8f0, roughness: 0.25, clearcoat: 1 });
+        disposables.push(needles, trunkMat, gold, ballRed, ballGold, ballWhite);
+
+        const trunkGeo = new THREE.CylinderGeometry(0.055, 0.075, 0.24, 12);
         const trunk = new THREE.Mesh(trunkGeo, trunkMat);
-        trunk.position.y = 0.11;
+        trunk.position.y = 0.12;
         tree.add(trunk);
         disposables.push(trunkGeo);
-        const tiers: [number, number, number][] = [
-          [0.55, 0.62, 0.48],
-          [0.44, 0.52, 0.86],
-          [0.32, 0.44, 1.2],
-        ];
-        const ballGeo = new THREE.SphereGeometry(0.045, 14, 10);
-        disposables.push(ballGeo);
-        tiers.forEach(([r, h, y], ti) => {
-          const g = new THREE.ConeGeometry(r, h, 9);
+
+        // Piani di rami: coni con il bordo frastagliato (punte dei rami) e colore più scuro all'interno.
+        const dark = new THREE.Color(0x2f5536);
+        const light = new THREE.Color(0x6a9b5e);
+        const snowTint = new THREE.Color(0xf4f7f2);
+        const makeTier = (r: number, h: number) => {
+          const g = new THREE.ConeGeometry(r, h, 36, 4, true);
+          const pos = g.getAttribute("position");
+          const colors = new Float32Array(pos.count * 3);
+          const c = new THREE.Color();
+          for (let v = 0; v < pos.count; v++) {
+            const x = pos.getX(v);
+            const y = pos.getY(v);
+            const z = pos.getZ(v);
+            const t = (h / 2 - y) / h; // 0 in cima, 1 sul bordo
+            const ang = Math.atan2(z, x);
+            const tip = Math.max(0, Math.sin(ang * 18)); // 18 punte per piano
+            const out = 1 + t * t * (tip * 0.16 - 0.04);
+            pos.setXYZ(v, x * out, y - t * t * tip * 0.05, z * out);
+            c.copy(dark).lerp(light, 0.25 + 0.75 * t * (0.5 + 0.5 * tip));
+            // Un filo di neve sulle punte più alte di ogni piano.
+            if (t > 0.35 && t < 0.7 && tip > 0.85) c.lerp(snowTint, 0.55);
+            colors.set([c.r, c.g, c.b], v * 3);
+          }
+          g.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+          g.computeVertexNormals();
           disposables.push(g);
-          const cone = new THREE.Mesh(g, green);
-          cone.position.y = y;
-          tree.add(cone);
-          // Palline sul bordo di ogni piano.
-          for (let b = 0; b < 5 + ti; b++) {
-            const ang = (b / (5 + ti)) * Math.PI * 2 + ti;
-            const ball = new THREE.Mesh(ballGeo, b % 2 ? red : gold);
-            ball.position.set(Math.cos(ang) * r * 0.82, y - h * 0.38, Math.sin(ang) * r * 0.82);
+          return new THREE.Mesh(g, needles);
+        };
+        const tiers: [number, number, number][] = [
+          [0.6, 0.5, 0.42],
+          [0.52, 0.46, 0.66],
+          [0.44, 0.42, 0.88],
+          [0.36, 0.38, 1.08],
+          [0.27, 0.34, 1.26],
+          [0.17, 0.3, 1.42],
+        ];
+        const ballGeo = new THREE.SphereGeometry(0.038, 18, 12);
+        disposables.push(ballGeo);
+        const balls = [ballRed, ballGold, ballWhite];
+        tiers.forEach(([r, h, y], ti) => {
+          const tier = makeTier(r, h);
+          tier.position.y = y;
+          tier.rotation.y = ti * 0.7;
+          tree.add(tier);
+          // Palline appese al bordo di ogni piano.
+          const n = Math.max(3, Math.round(r * 13));
+          for (let b = 0; b < n; b++) {
+            const ang = (b / n) * Math.PI * 2 + ti * 0.9;
+            const ball = new THREE.Mesh(ballGeo, balls[(b + ti) % 3]);
+            ball.position.set(Math.cos(ang) * r * 0.9, y - h * 0.46, Math.sin(ang) * r * 0.9);
+            ball.scale.setScalar(0.85 + ((b * 7 + ti * 3) % 5) * 0.08);
             tree.add(ball);
           }
         });
-        // Stella: il cuoricino del logo, in oro, in cima.
+
+        // Festone d'oro a spirale.
+        const spiral = (turns: number, offset: number, lift = 0) => {
+          const pts: InstanceType<typeof THREE.Vector3>[] = [];
+          for (let i = 0; i <= 160; i++) {
+            const t = i / 160;
+            const y = 0.28 + t * 1.25 + lift;
+            const r = Math.max(0.04, 0.58 * (1 - (y - 0.2) / 1.42)); // appoggiato sui rami
+            const a = t * turns * Math.PI * 2 + offset;
+            pts.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
+          }
+          return pts;
+        };
+        const garlandGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(spiral(3.2, 0)), 220, 0.008, 6, false);
+        disposables.push(garlandGeo);
+        tree.add(new THREE.Mesh(garlandGeo, gold));
+
+        // Lucine che si accendono e spengono, lungo un'altra spirale.
+        const bulbGeo = new THREE.SphereGeometry(0.018, 10, 8);
+        disposables.push(bulbGeo);
+        const bulbColors = [0xfff1c4, 0xffc45c, 0xff7a6e];
+        const bulbMats = bulbColors.map((col) => new THREE.MeshBasicMaterial({ color: col }));
+        disposables.push(...bulbMats);
+        const bulbPts = spiral(4.2, 1.6, 0.03);
+        const bulbs: InstanceType<typeof THREE.Mesh>[] = [];
+        for (let i = 0; i < 44; i++) {
+          const pnt = bulbPts[Math.round((i / 43) * (bulbPts.length - 1))];
+          const bulb = new THREE.Mesh(bulbGeo, bulbMats[i % 3]);
+          bulb.position.set(pnt.x * 1.05, pnt.y, pnt.z * 1.05);
+          bulb.userData.phase = (i * 2.399) % (Math.PI * 2);
+          tree.add(bulb);
+          bulbs.push(bulb);
+        }
+        tree.userData.bulbs = bulbs;
+
+        // Stella: il cuoricino del logo, in oro, in cima, con un alone caldo.
         const starShape = new THREE.Shape();
         starShape.moveTo(0, -0.5);
         starShape.bezierCurveTo(-0.15, -0.32, -0.55, -0.12, -0.55, 0.18);
@@ -290,10 +362,51 @@ export function Group3D() {
         disposables.push(starGeo);
         const star = new THREE.Mesh(starGeo, gold);
         star.scale.setScalar(0.17);
-        star.position.y = 1.52;
+        star.position.y = 1.66;
         star.name = "star";
         tree.add(star);
-        tree.scale.setScalar(0.88);
+        const glowCanvas = document.createElement("canvas");
+        glowCanvas.width = glowCanvas.height = 64;
+        const glctx = glowCanvas.getContext("2d")!;
+        const glg = glctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+        glg.addColorStop(0, "rgba(255,210,120,0.75)");
+        glg.addColorStop(1, "rgba(255,210,120,0)");
+        glctx.fillStyle = glg;
+        glctx.fillRect(0, 0, 64, 64);
+        const glowTex = new THREE.CanvasTexture(glowCanvas);
+        const glowMat = new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false });
+        disposables.push(glowTex, glowMat);
+        const glow = new THREE.Sprite(glowMat);
+        glow.scale.setScalar(0.42);
+        glow.position.y = 1.66;
+        tree.add(glow);
+
+        // Pacchetti regalo ai piedi dell'albero, nei colori del logo.
+        const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+        disposables.push(boxGeo);
+        const giftMats = [0xf1474e, 0x537a51, 0xf8a41f].map((col) => new THREE.MeshStandardMaterial({ color: col, roughness: 0.55 }));
+        const ribbonMat = new THREE.MeshStandardMaterial({ color: 0xfdf8f0, roughness: 0.4 });
+        disposables.push(...giftMats, ribbonMat);
+        const gifts: [number, number, number, number, number, number][] = [
+          [-0.42, 0.34, 0.2, 0.22, 0.18, 0],
+          [0.38, 0.3, 0.26, 0.18, 0.22, 1],
+          [-0.05, 0.48, 0.16, 0.14, 0.16, 2],
+        ];
+        for (const [gx, gz, w, hgt, d, mi] of gifts) {
+          const box = new THREE.Group();
+          const body = new THREE.Mesh(boxGeo, giftMats[mi]);
+          body.scale.set(w, hgt, d);
+          const r1 = new THREE.Mesh(boxGeo, ribbonMat);
+          r1.scale.set(w * 1.02, hgt * 1.02, d * 0.18);
+          const r2 = new THREE.Mesh(boxGeo, ribbonMat);
+          r2.scale.set(w * 0.18, hgt * 1.02, d * 1.02);
+          box.add(body, r1, r2);
+          box.position.set(gx, hgt / 2, gz);
+          box.rotation.y = gx * 1.4;
+          tree.add(box);
+        }
+
+        tree.scale.setScalar(0.86);
         tree.position.set(0.62, 0, -1.05);
         tree.name = "tree";
         scene.add(tree);
@@ -601,6 +714,14 @@ export function Group3D() {
             arr[i * 3 + 2] = snow.base[i * 3 + 2];
           }
           pos.needsUpdate = true;
+          const treeObj = scene.getObjectByName("tree");
+          if (treeObj && !reduce) {
+            treeObj.rotation.y = clock * 0.16; // gira piano, così si vede che è in 3D
+            for (const bulb of treeObj.userData.bulbs as InstanceType<typeof THREE.Mesh>[]) {
+              const on = 0.5 + 0.5 * Math.sin(clock * 2.2 + bulb.userData.phase * 3);
+              bulb.scale.setScalar(0.6 + on * 0.7);
+            }
+          }
           const star = scene.getObjectByName("star");
           if (star && !reduce) {
             star.rotation.y = Math.sin(clock * 0.7) * 0.5;

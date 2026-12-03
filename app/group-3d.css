@@ -49,8 +49,9 @@
 
 .group-3d-fallback img {
   width: auto;
-  max-width: 18%;
+  max-width: calc(98% / var(--n, 6));
   object-fit: contain;
+  object-position: bottom;
 }
 
 .group-3d-canvas {

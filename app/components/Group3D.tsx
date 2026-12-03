@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 /**
  * "Foto di gruppo" in 3D (three.js): i ragazzi di Insieme Oltre in piedi su un piccolo palco,
@@ -77,9 +77,12 @@ export function Group3D() {
       ([entry]) => {
         if (!entry.isIntersecting) return;
         near.disconnect();
-        if (xmasSet) setMembers(GROUP_XMAS); // anche le immagini di riserva diventano quelle di Natale
-        start().catch(() => {
-          /* resta il fallback */
+        if (xmasSet) {
+          setMembers(GROUP_XMAS); // anche le immagini di riserva diventano quelle di Natale
+          wrap.closest("section")?.setAttribute("data-xmas", "");
+        }
+        start().catch((err) => {
+          console.warn("[Siamo noi] 3D non avviato, restano le immagini", err);
         });
       },
       { rootMargin: "400px 0px" },
@@ -589,12 +592,36 @@ export function Group3D() {
       const amp = () => (canvas.clientWidth < 520 ? 0.6 : 1);
       let last = -1;
       let raf = 0;
+      let shown = false; // il canvas compare solo dopo un fotogramma disegnato davvero
+      let failed = false;
+      const fail = (err: unknown) => {
+        if (failed) return;
+        failed = true;
+        cancelAnimationFrame(raf);
+        console.warn("[Siamo noi] 3D non disponibile, mostro le immagini", err);
+        if (!disposed) setReady(false); // torna visibile il fallback
+      };
       const frame = (now: number) => {
+        if (failed) return;
         raf = requestAnimationFrame(frame);
-        if (!visible || document.hidden) {
+        // Il primo fotogramma si disegna comunque, anche se la sezione non è ancora "visibile".
+        if (shown && (!visible || document.hidden)) {
           last = -1;
           return;
         }
+        try {
+          draw(now);
+        } catch (err) {
+          fail(err);
+          return;
+        }
+        if (!shown) {
+          if (renderer.getContext().isContextLost()) return fail("context lost");
+          shown = true;
+          if (!disposed) setReady(true);
+        }
+      };
+      const draw = (now: number) => {
         // Orologio che avanza solo quando la sezione si vede.
         if (last >= 0) clock += Math.min(0.05, (now - last) / 1000);
         last = now;
@@ -697,10 +724,22 @@ export function Group3D() {
         }
         renderer.render(scene, camera);
       };
+      const onLost = (e: Event) => {
+        e.preventDefault();
+        fail("context lost");
+      };
+      canvas.addEventListener("webglcontextlost", onLost);
+      // Stato iniziale: la sezione è già sullo schermo?
+      const r0 = wrap.getBoundingClientRect();
+      visible = r0.top < window.innerHeight && r0.bottom > 0;
       raf = requestAnimationFrame((now) => {
-        renderer.compile(scene, camera);
+        try {
+          renderer.compile(scene, camera);
+        } catch (err) {
+          fail(err);
+          return;
+        }
         frame(now);
-        if (!disposed) setReady(true);
       });
 
       cleanup = () => {
@@ -712,6 +751,7 @@ export function Group3D() {
         canvas.removeEventListener("pointerdown", onDown);
         canvas.removeEventListener("pointermove", onHover);
         canvas.removeEventListener("pointerleave", onLeave);
+        canvas.removeEventListener("webglcontextlost", onLost);
         disposables.forEach((d) => d.dispose());
         renderer.dispose();
       };
@@ -733,7 +773,7 @@ export function Group3D() {
       role="img"
       aria-label="I bambini e i ragazzi di Insieme Oltre, tutti insieme"
     >
-      <div className="group-3d-fallback" aria-hidden="true">
+      <div className="group-3d-fallback" aria-hidden="true" style={{ "--n": members.length } as CSSProperties}>
         {members.map((m) => (
           // eslint-disable-next-line @next/next/no-img-element
           <img

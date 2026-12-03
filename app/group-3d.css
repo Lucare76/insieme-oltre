@@ -22,6 +22,7 @@
 
 .group-photo h2 em {
   color: var(--coral);
+  white-space: nowrap; /* "Tutti insieme." non si spezza: se serve va a capo tutto intero */
 }
 
 .group-photo-hint {

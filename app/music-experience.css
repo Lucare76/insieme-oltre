@@ -108,14 +108,14 @@
   padding: 0 32px 0 10px;
   border: 0;
   border-radius: 999px;
-  background: var(--coral);
+  background: var(--coral-deep);
   color: white;
   font: 750 17px/1 Arial, Helvetica, sans-serif;
   cursor: pointer;
   box-shadow: 0 14px 34px rgba(201,82,73,.26);
   transition: transform .25s ease, background .25s ease, box-shadow .25s ease;
 }
-.music-play:hover { background: var(--coral-deep); transform: translateY(-2px); }
+.music-play:hover { background: #a33c34; transform: translateY(-2px); }
 .music-play:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; }
 .music-play-icon {
   width: 46px;

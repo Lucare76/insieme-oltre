@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { hasHardwareWebGL, isSoftwareWebGL, prefersSavingData } from "../../lib/webgl";
+import { hasHardwareWebGL, isSoftwareWebGL, prefersSavingData, whenEngagedOrIdle } from "../../lib/webgl";
 
 /**
  * "Foto di gruppo" in 3D (three.js): i ragazzi di Insieme Oltre in piedi su un piccolo palco,
@@ -82,7 +82,9 @@ export function Group3D() {
           setMembers(GROUP_XMAS); // anche le immagini di riserva diventano quelle di Natale
           wrap.closest("section")?.setAttribute("data-xmas", "");
         }
-        start().catch((err) => {
+        // Ora la sezione è vicina all'apertura della pagina: il 3D aspetta il primo
+        // movimento del visitatore (o qualche secondo), come il logo.
+        whenEngagedOrIdle().then(() => (disposed ? undefined : start())).catch((err) => {
           console.warn("[Siamo noi] 3D non avviato, restano le immagini", err);
         });
       },

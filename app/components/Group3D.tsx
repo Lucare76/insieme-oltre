@@ -18,21 +18,34 @@ type Member = {
   height: number;
   x: number;
   z: number;
-  /** Testa nel file (pixel): centro, cima e larghezza. Serve per il cappellino di Natale. */
-  head: { cx: number; top: number; w: number };
 };
 
 // Da sinistra a destra; il ragazzo più alto al centro, dietro; il bebè seduto davanti.
 export const GROUP: Member[] = [
-  { src: "/gruppo/bimbo-3.webp", w: 370, h: 900, height: 1.1, x: -1.62, z: -0.05, head: { cx: 188, top: 0, w: 200 } },
-  { src: "/gruppo/bimbo-1.webp", w: 441, h: 900, height: 0.98, x: -0.9, z: 0.2, head: { cx: 196, top: 0, w: 176 } },
-  { src: "/gruppo/bimbo-6.webp", w: 341, h: 900, height: 1.72, x: -0.05, z: -0.4, head: { cx: 174, top: 1, w: 114 } },
-  { src: "/gruppo/bimbo-5.webp", w: 537, h: 900, height: 0.6, x: 0.2, z: 0.62, head: { cx: 305, top: 1, w: 193 } },
-  { src: "/gruppo/bimbo-4.webp", w: 474, h: 900, height: 0.84, x: 0.92, z: 0.18, head: { cx: 242, top: 1, w: 196 } },
-  { src: "/gruppo/bimbo-2.webp", w: 376, h: 900, height: 0.92, x: 1.62, z: -0.05, head: { cx: 210, top: 2, w: 154 } },
+  { src: "/gruppo/bimbo-3.webp", w: 370, h: 900, height: 1.1, x: -1.62, z: -0.05 },
+  { src: "/gruppo/bimbo-1.webp", w: 441, h: 900, height: 0.98, x: -0.9, z: 0.2 },
+  { src: "/gruppo/bimbo-6.webp", w: 341, h: 900, height: 1.72, x: -0.05, z: -0.4 },
+  { src: "/gruppo/bimbo-5.webp", w: 537, h: 900, height: 0.6, x: 0.2, z: 0.62 },
+  { src: "/gruppo/bimbo-4.webp", w: 474, h: 900, height: 0.84, x: 0.92, z: 0.18 },
+  { src: "/gruppo/bimbo-2.webp", w: 376, h: 900, height: 0.92, x: 1.62, z: -0.05 },
 ];
 
 /** Periodo natalizio: dal 1° dicembre all'Epifania. Per provarlo in altri giorni: ?natale=1 */
+// Natale: tutti e nove con maglione e cappello (illustrazioni apposite), su due file.
+// Dietro i grandi, davanti i bimbi; in mezzo alla fila dietro c'è lo spazio per l'albero.
+// L'altezza comprende il cappello.
+export const GROUP_XMAS: Member[] = [
+  { src: "/gruppo/natale/natale-1.webp", w: 375, h: 900, height: 1.7, x: -1.3, z: -0.5 },
+  { src: "/gruppo/natale/natale-2.webp", w: 443, h: 900, height: 1.72, x: -0.52, z: -0.55 },
+  { src: "/gruppo/natale/natale-8.webp", w: 340, h: 900, height: 1.86, x: 0.78, z: -0.55 },
+  { src: "/gruppo/natale/natale-3.webp", w: 327, h: 900, height: 1.88, x: 1.48, z: -0.5 },
+  { src: "/gruppo/natale/natale-9.webp", w: 369, h: 900, height: 1.2, x: -1.78, z: 0.3 },
+  { src: "/gruppo/natale/natale-5.webp", w: 421, h: 900, height: 1.08, x: -0.98, z: 0.38 },
+  { src: "/gruppo/natale/natale-4.webp", w: 539, h: 900, height: 0.7, x: 0.08, z: 0.7 },
+  { src: "/gruppo/natale/natale-6.webp", w: 472, h: 900, height: 0.96, x: 0.95, z: 0.38 },
+  { src: "/gruppo/natale/natale-7.webp", w: 377, h: 900, height: 1.02, x: 1.78, z: 0.3 },
+];
+
 function isChristmasTime(now = new Date()) {
   if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("natale") === "1") return true;
   const m = now.getMonth();
@@ -47,6 +60,8 @@ export function Group3D() {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
+  // A Natale il gruppo è quello con i maglioni (scelto nel browser, così vale anche ?natale=1).
+  const [members, setMembers] = useState<Member[]>(GROUP);
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -54,12 +69,15 @@ export function Group3D() {
     if (!wrap || !canvas) return;
     let disposed = false;
     let cleanup = () => {};
+    const xmasSet = isChristmasTime();
+    const SET = xmasSet ? GROUP_XMAS : GROUP;
 
     // Carica three.js e le immagini solo quando la sezione si avvicina.
     const near = new IntersectionObserver(
       ([entry]) => {
         if (!entry.isIntersecting) return;
         near.disconnect();
+        if (xmasSet) setMembers(GROUP_XMAS); // anche le immagini di riserva diventano quelle di Natale
         start().catch(() => {
           /* resta il fallback */
         });
@@ -86,7 +104,7 @@ export function Group3D() {
 
       // Immagini: texture per la scena + piccola copia per capire dove il tocco cade sul disegno.
       const images = await Promise.all(
-        GROUP.map(
+        SET.map(
           (m) =>
             new Promise<HTMLImageElement>((resolve, reject) => {
               const img = new Image();
@@ -130,7 +148,7 @@ export function Group3D() {
         phase: number;
         m: Member;
       };
-      const people: Person[] = GROUP.map((m, i) => {
+      const people: Person[] = SET.map((m, i) => {
         const tex = new THREE.Texture(images[i]);
         tex.colorSpace = THREE.SRGBColorSpace;
         tex.anisotropy = 4;
@@ -407,73 +425,10 @@ export function Group3D() {
         }
 
         tree.scale.setScalar(0.86);
-        tree.position.set(0.62, 0, -1.05);
+        // Col gruppo di Natale l'albero sta nel varco della fila dietro.
+        tree.position.set(xmasSet ? 0.13 : 0.62, 0, xmasSet ? -1.05 : -1.05);
         tree.name = "tree";
         scene.add(tree);
-      }
-
-      // Cappellini da Babbo Natale, disegnati una volta e appoggiati sulla testa di ognuno.
-      if (xmas) {
-        const hc = document.createElement("canvas");
-        hc.width = hc.height = 256;
-        const g = hc.getContext("2d")!;
-        // Corpo del cappello, piegato verso destra.
-        const red = g.createLinearGradient(40, 0, 220, 0);
-        red.addColorStop(0, "#c92f38");
-        red.addColorStop(0.55, "#f1474e");
-        red.addColorStop(1, "#b8262f");
-        g.fillStyle = red;
-        g.beginPath();
-        g.moveTo(44, 196);
-        g.bezierCurveTo(52, 120, 92, 58, 150, 44);
-        g.bezierCurveTo(186, 36, 214, 52, 222, 74);
-        g.bezierCurveTo(196, 70, 176, 86, 178, 120);
-        g.bezierCurveTo(180, 150, 196, 176, 212, 196);
-        g.closePath();
-        g.fill();
-        // Piega in ombra.
-        g.fillStyle = "rgba(90,10,20,0.18)";
-        g.beginPath();
-        g.moveTo(150, 44);
-        g.bezierCurveTo(186, 36, 214, 52, 222, 74);
-        g.bezierCurveTo(196, 70, 176, 86, 178, 120);
-        g.bezierCurveTo(170, 92, 166, 64, 150, 44);
-        g.fill();
-        // Bordo di pelliccia.
-        const fur = g.createLinearGradient(0, 184, 0, 232);
-        fur.addColorStop(0, "#ffffff");
-        fur.addColorStop(1, "#e4ddd3");
-        g.fillStyle = fur;
-        g.beginPath();
-        g.roundRect(30, 184, 196, 48, 24);
-        g.fill();
-        // Pon pon.
-        const pom = g.createRadialGradient(224, 76, 4, 230, 84, 26);
-        pom.addColorStop(0, "#ffffff");
-        pom.addColorStop(1, "#ddd5ca");
-        g.fillStyle = pom;
-        g.beginPath();
-        g.arc(228, 84, 24, 0, Math.PI * 2);
-        g.fill();
-        const hatTex = new THREE.CanvasTexture(hc);
-        hatTex.colorSpace = THREE.SRGBColorSpace;
-        const hatMat = new THREE.MeshBasicMaterial({ map: hatTex, transparent: true, depthWrite: false });
-        disposables.push(hatTex, hatMat);
-        people.forEach((p, i) => {
-          const k = p.m.height / p.m.h; // metri per pixel del disegno
-          const size = p.m.head.w * 1.38 * k;
-          const geo = new THREE.PlaneGeometry(size, size);
-          // Il bordo di pelliccia (in basso nel disegno) deve stare sulla fronte: perno lì.
-          geo.translate(0, size * 0.32, 0);
-          disposables.push(geo);
-          const hat = new THREE.Mesh(geo, hatMat);
-          const width = (p.m.height * p.m.w) / p.m.h;
-          hat.position.set((p.m.head.cx / p.m.w) * width - width / 2, p.m.height - (p.m.head.top + p.m.head.w * 0.42) * k, 0.004);
-          hat.rotation.z = i % 2 ? -0.12 : 0.1;
-          hat.renderOrder = p.body.renderOrder + 1;
-          hat.name = "hat";
-          p.body.add(hat);
-        });
       }
 
       // --- Cuoricini (la stessa forma del cuoricino del logo, nei tre colori del marchio) -----------
@@ -521,7 +476,7 @@ export function Group3D() {
       const ranked = () => [...people].sort((a, b) => a.group.position.x - b.group.position.x).forEach((p, i) => rank.set(p, i));
 
       // --- Camera e dimensioni -------------------------------------------------------------
-      const target = new THREE.Vector3(0, 0.78, 0);
+      const target = new THREE.Vector3(0, xmasSet ? 0.9 : 0.78, 0);
       let dist = 6;
       const fit = () => {
         const w = canvas.clientWidth || 1;
@@ -533,16 +488,14 @@ export function Group3D() {
         // Sul telefono il gruppo si stringe e si sfalsa in profondità, così i ragazzi restano grandi.
         const compact = camera.aspect < 1.4;
         people.forEach((p, i) => {
-          p.group.position.x = p.m.x * (compact ? 0.66 : 1);
+          p.group.position.x = p.m.x * (compact ? (xmasSet ? 0.54 : 0.66) : 1);
           p.group.position.z = p.m.z + (compact && p.m.height < 1.5 && p.m.height > 0.7 ? (i % 2 ? 0.28 : -0.18) : 0);
           p.body.renderOrder = 10 + Math.round(p.group.position.z * 10);
-          const hat = p.body.getObjectByName("hat");
-          if (hat) hat.renderOrder = p.body.renderOrder + 1;
         });
         ranked();
         scene.getObjectByName("ground")?.scale.set(compact ? 0.72 : 1, 1, 1);
-        const needW = compact ? 3.05 : 3.9; // larghezza del gruppo con un po' di aria
-        const needH = compact ? 1.95 : 1.95;
+        const needW = xmasSet ? (compact ? 2.7 : 4.35) : compact ? 3.05 : 3.9; // larghezza del gruppo con un po' di aria
+        const needH = xmasSet ? 2.2 : 1.95;
         dist = Math.max(needH / 2 / Math.tan(vFov / 2), needW / 2 / Math.tan(vFov / 2) / camera.aspect) + 0.6;
         camera.updateProjectionMatrix();
       };
@@ -781,7 +734,7 @@ export function Group3D() {
       aria-label="I bambini e i ragazzi di Insieme Oltre, tutti insieme"
     >
       <div className="group-3d-fallback" aria-hidden="true">
-        {GROUP.map((m) => (
+        {members.map((m) => (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             key={m.src}
@@ -791,7 +744,7 @@ export function Group3D() {
             height={m.h}
             loading="lazy"
             decoding="async"
-            style={{ height: `${(m.height / 1.72) * 100}%` }}
+            style={{ height: `${(m.height / Math.max(...members.map((q) => q.height))) * 100}%` }}
           />
         ))}
       </div>

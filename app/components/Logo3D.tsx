@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { hasHardwareWebGL, isSoftwareWebGL, prefersSavingData, whenIdleAfterLoad } from "../../lib/webgl";
 
 /**
  * Logo di Insieme Oltre in 3D (three.js), costruito dal vettoriale ufficiale
@@ -39,6 +40,10 @@ export function Logo3D({ children, className }: { children: ReactNode; className
     let cleanup = () => {};
 
     (async () => {
+      // Il 3D arriva dopo il caricamento: prima si vede il PNG (che è l'immagine principale della pagina).
+      if (prefersSavingData()) return;
+      await whenIdleAfterLoad();
+      if (disposed || !hasHardwareWebGL()) return; // senza scheda grafica niente 3D (e niente download)
       const [THREE, { SVGLoader }, { RoomEnvironment }, svgText] = await Promise.all([
         import("three"),
         import("three/addons/loaders/SVGLoader.js"),
@@ -52,6 +57,10 @@ export function Logo3D({ children, className }: { children: ReactNode; className
         renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "low-power" });
       } catch {
         return; // niente WebGL: resta il PNG
+      }
+      if (isSoftwareWebGL(renderer.getContext())) {
+        renderer.dispose(); // senza scheda grafica il 3D bloccherebbe la pagina: resta il PNG
+        return;
       }
       renderer.setClearColor(0x000000, 0);
       renderer.outputColorSpace = THREE.SRGBColorSpace;

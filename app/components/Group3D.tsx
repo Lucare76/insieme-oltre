@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { hasHardwareWebGL, isSoftwareWebGL, prefersSavingData } from "../../lib/webgl";
 
 /**
  * "Foto di gruppo" in 3D (three.js): i ragazzi di Insieme Oltre in piedi su un piccolo palco,
@@ -90,6 +91,7 @@ export function Group3D() {
     near.observe(wrap);
 
     async function start() {
+      if (prefersSavingData() || !hasHardwareWebGL()) return; // restano le immagini
       const THREE = await import("three");
       if (disposed || !canvas || !wrap) return;
 
@@ -97,6 +99,10 @@ export function Group3D() {
       try {
         renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "low-power" });
       } catch {
+        return;
+      }
+      if (isSoftwareWebGL(renderer.getContext())) {
+        renderer.dispose(); // senza scheda grafica restano le immagini
         return;
       }
       renderer.setClearColor(0x000000, 0);

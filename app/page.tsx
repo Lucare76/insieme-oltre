@@ -27,6 +27,7 @@ import type { Metadata } from "next";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import Image, { getImageProps } from "next/image";
+import Link from "next/link";
 import type { CSSProperties } from "react";
 
 const NAV_LINKS: MenuLink[] = [
@@ -119,7 +120,7 @@ export default async function Home() {
           <div className="hand-note" data-reveal="fade-up" style={delay(600)}>{content.hero.note}</div>
         </div>
 
-        <div className="hero-art" aria-hidden="true" data-reveal="scale" style={delay(700)}>
+        <div className="hero-art" aria-hidden="true">
           <div className="sun-orbit orbit-one" />
           <div className="sun-orbit orbit-two" />
           <div className="portrait-halo logo-frame">
@@ -131,6 +132,8 @@ export default async function Home() {
                 width="1448"
                 height="1086"
                 sizes={heroLogoSizes}
+                loading="eager"
+                fetchPriority="high"
               />
             </Logo3D>
           </div>
@@ -199,7 +202,7 @@ export default async function Home() {
               <p className="section-kicker">Ci vediamo presto</p>
               <h2 id="events-home-title">I nostri appuntamenti</h2>
             </div>
-            <a href="/appuntamenti">Tutti gli appuntamenti →</a>
+            <Link href="/appuntamenti">Tutti gli appuntamenti →</Link>
           </div>
           <div data-reveal="fade-up" style={delay(150)}>
             <EventCard event={nextEvent} compact />

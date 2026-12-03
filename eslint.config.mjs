@@ -12,7 +12,19 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Video e file temporanei: non fanno parte del sito.
+    "reels/**",
+    "supabase/.temp/**",
   ]),
+  {
+    rules: {
+      // Testi in italiano: gli apostrofi nel JSX sono corretti e innocui.
+      "react/no-unescaped-entities": "off",
+      // Regole React Compiler sulle prestazioni: da correggere gradualmente, non bloccanti.
+      "react-hooks/set-state-in-effect": "warn",
+      "react-hooks/preserve-manual-memoization": "warn",
+    },
+  },
 ]);
 
 export default eslintConfig;

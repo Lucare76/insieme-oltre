@@ -19,7 +19,7 @@ export function EventCard({ event, compact = false }: { event: AssociationEvent;
         <div className="event-actions">
           {!compact && <Link className="event-more" href={eventPath(event)}>Scopri l’appuntamento →</Link>}
           {event.externalUrl && <a className="button button-primary" href={event.externalUrl} target="_blank" rel="noreferrer">{event.linkLabel || "Scopri di più"} <span aria-hidden="true">↗</span></a>}
-          {compact && <a className="event-more" href="/appuntamenti">Tutti gli appuntamenti →</a>}
+          {compact && <Link className="event-more" href="/appuntamenti">Tutti gli appuntamenti →</Link>}
         </div>
       </div>
     </article>

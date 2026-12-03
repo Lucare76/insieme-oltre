@@ -28,6 +28,21 @@ function NavIcon({ name }: { name: IconName }) {
  return <svg width="19" height="19" viewBox="0 0 24 24" fill="none" {...shared} aria-hidden="true">{shapes[name]}</svg>;
 }
 
+function SideButton({ id, label, icon, badge, tab, onSelect }: { id: Section; label: string; icon: IconName; badge?: number; tab: string; onSelect: (id: Section) => void }) {
+ return <button type="button" className="admin-side-item" aria-current={tab === id ? "page" : undefined} onClick={() => onSelect(id)}>
+  <span className="admin-side-icon"><NavIcon name={icon}/></span>
+  <span className="admin-side-label">{label}</span>
+  {badge !== undefined && badge > 0 && <span className="admin-side-count" aria-label={badge + " richieste in attesa"}>{badge}</span>}
+ </button>;
+}
+
+function SideLink({ href, label, icon, onDismiss }: { href: string; label: string; icon: IconName; onDismiss: () => void }) {
+ return <Link className="admin-side-item" href={href} onClick={onDismiss}>
+  <span className="admin-side-icon"><NavIcon name={icon}/></span><span className="admin-side-label">{label}</span>
+  <span className="admin-side-link-mark" aria-hidden="true">↗</span>
+ </Link>;
+}
+
 export function AdminSidebar({
  tab, onNavigate, role, psychologist, canWrite, whatsappAllowed, pending, mobileOpen, onDismiss,
 }: {
@@ -44,17 +59,6 @@ export function AdminSidebar({
  const owner = role === "owner";
  const canManageBooks = owner || role === "president" || role === "accountant";
  const select = (name: Section) => { onDismiss(); onNavigate(name); };
- const ButtonItem = ({ id, label, icon, badge }: { id: Section; label: string; icon: IconName; badge?: number }) =>
-  <button type="button" className="admin-side-item" aria-current={tab === id ? "page" : undefined} onClick={() => select(id)}>
-   <span className="admin-side-icon"><NavIcon name={icon}/></span>
-   <span className="admin-side-label">{label}</span>
-   {badge !== undefined && badge > 0 && <span className="admin-side-count" aria-label={badge + " richieste in attesa"}>{badge}</span>}
-  </button>;
- const LinkItem = ({ href, label, icon }: { href: string; label: string; icon: IconName }) =>
-  <Link className="admin-side-item" href={href} onClick={onDismiss}>
-   <span className="admin-side-icon"><NavIcon name={icon}/></span><span className="admin-side-label">{label}</span>
-   <span className="admin-side-link-mark" aria-hidden="true">↗</span>
-  </Link>;
  return <>
   {mobileOpen && <button type="button" className="admin-side-backdrop" aria-label="Chiudi menu di navigazione" onClick={onDismiss}/>}
   <aside className={"admin-sidebar" + (mobileOpen ? " is-open" : "")} id="admin-site-navigation" aria-label="Navigazione area riservata">
@@ -65,33 +69,33 @@ export function AdminSidebar({
    <nav aria-label="Sezioni dell'amministrazione" className="admin-sidebar-navigation">
     <div className="admin-side-group">
      <p className="admin-side-group-label">PANORAMICA</p>
-     <ButtonItem id="home" label="Dashboard" icon="home"/>
+     <SideButton tab={tab} onSelect={select} id="home" label="Dashboard" icon="home"/>
     </div>
     <div className="admin-side-group">
      <p className="admin-side-group-label">GESTIONE ECONOMICA</p>
-     <ButtonItem id="register" label="Contabilità" icon="wallet"/>
-     <ButtonItem id="fundraising" label="Raccolte fondi" icon="heart"/>
-     {canWrite && <ButtonItem id="receipts" label="Ricevute" icon="receipt"/>}
+     <SideButton tab={tab} onSelect={select} id="register" label="Contabilità" icon="wallet"/>
+     <SideButton tab={tab} onSelect={select} id="fundraising" label="Raccolte fondi" icon="heart"/>
+     {canWrite && <SideButton tab={tab} onSelect={select} id="receipts" label="Ricevute" icon="receipt"/>}
     </div>
     <div className="admin-side-group">
      <p className="admin-side-group-label">VITA ASSOCIATIVA</p>
-     {canManageBooks && <LinkItem href="/admin/libri-sociali" label="Libri sociali" icon="book"/>}
-     {(owner || psychologist) && <LinkItem href="/admin/questionari" label="Questionari" icon="clipboard"/>}
-     {owner && <ButtonItem id="events" label="Appuntamenti" icon="calendar"/>}
-     {owner && <ButtonItem id="volunteers" label="Candidature volontari" icon="users"/>}
-     {owner && <LinkItem href="/admin/partecipazioni" label="Idee delle famiglie" icon="ideas"/>}
+     {canManageBooks && <SideLink onDismiss={onDismiss} href="/admin/libri-sociali" label="Libri sociali" icon="book"/>}
+     {(owner || psychologist) && <SideLink onDismiss={onDismiss} href="/admin/questionari" label="Questionari" icon="clipboard"/>}
+     {owner && <SideButton tab={tab} onSelect={select} id="events" label="Appuntamenti" icon="calendar"/>}
+     {owner && <SideButton tab={tab} onSelect={select} id="volunteers" label="Candidature volontari" icon="users"/>}
+     {owner && <SideLink onDismiss={onDismiss} href="/admin/partecipazioni" label="Idee delle famiglie" icon="ideas"/>}
     </div>
     {(whatsappAllowed || owner) && <div className="admin-side-group">
      <p className="admin-side-group-label">COMUNICAZIONE</p>
-     {whatsappAllowed && <ButtonItem id="whatsapp" label="WhatsApp" icon="chat"/>}
-     {owner && <ButtonItem id="contents" label="Contenuti del sito" icon="file"/>}
-     {owner && <ButtonItem id="stories" label="Storie delle famiglie" icon="heart"/>}
+     {whatsappAllowed && <SideButton tab={tab} onSelect={select} id="whatsapp" label="WhatsApp" icon="chat"/>}
+     {owner && <SideButton tab={tab} onSelect={select} id="contents" label="Contenuti del sito" icon="file"/>}
+     {owner && <SideButton tab={tab} onSelect={select} id="stories" label="Storie delle famiglie" icon="heart"/>}
     </div>}
     {owner && <div className="admin-side-group">
      <p className="admin-side-group-label">AMMINISTRAZIONE</p>
-     <ButtonItem id="requests" label="Richieste di accesso" icon="usercheck" badge={pending}/>
-     <ButtonItem id="members" label="Utenti e permessi" icon="shield"/>
-     <ButtonItem id="audit" label="Storico operazioni" icon="history"/>
+     <SideButton tab={tab} onSelect={select} id="requests" label="Richieste di accesso" icon="usercheck" badge={pending}/>
+     <SideButton tab={tab} onSelect={select} id="members" label="Utenti e permessi" icon="shield"/>
+     <SideButton tab={tab} onSelect={select} id="audit" label="Storico operazioni" icon="history"/>
     </div>}
    </nav>
    <div className="admin-sidebar-footer">

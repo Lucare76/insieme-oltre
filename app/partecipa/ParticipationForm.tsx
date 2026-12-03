@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
 import { ages, contributions, needs, obstacles, priorities, roles, times } from "../../lib/participation";
 
@@ -47,7 +48,7 @@ export function ParticipationForm({ available, privacyHref }: { available: boole
     finally { sending.current = false; setPending(false); }
   }
 
-  if (complete) return <div className="participa-thanks" role="status"><div aria-hidden="true">♥</div><h3>Grazie di cuore!</h3><p>{feedback?.message}</p><p>Le idee più importanti diventano grandi quando le costruiamo insieme.</p><a href="/">Torna a Insieme Oltre →</a></div>;
+  if (complete) return <div className="participa-thanks" role="status"><div aria-hidden="true">♥</div><h3>Grazie di cuore!</h3><p>{feedback?.message}</p><p>Le idee più importanti diventano grandi quando le costruiamo insieme.</p><Link href="/">Torna a Insieme Oltre →</Link></div>;
 
   return <form className="participa-form" onSubmit={submit} aria-busy={pending}>
     <fieldset>

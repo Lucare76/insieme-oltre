@@ -35,6 +35,7 @@ export default function MembershipFees({canCancelFees=false}:{canCancelFees?:boo
  const [view,setView]=useState<"overview"|"payment"|"reminder"|"cancelled">("overview");
  const [query,setQuery]=useState("");
  const [filter,setFilter]=useState<"all"|"paid"|"missing">("all");
+ const [now,setNow]=useState(()=>Date.now());
  const submission=useRef(false);
  const api=useCallback(async(url:string,init:RequestInit={})=>{
   const saved=JSON.parse(localStorage.getItem("insieme_oltre_admin_session")||"null");
@@ -47,7 +48,7 @@ export default function MembershipFees({canCancelFees=false}:{canCancelFees?:boo
   const [fees,reminders]=await Promise.all([api(endpoint+"?year="+year),api("/api/associazione/libri-sociali/promemoria?year="+year)]);
   const reminderData=await reminders.json() as Reminder;
   setData(await fees.json());setReminder(reminderData);setDueOn(reminderData.setting?.due_on||"");setReminderEnabled(reminderData.setting?.enabled||false);setReminderConfirm(false);
-  setPersonId("");setConfirmed(false);
+  setPersonId("");setConfirmed(false);setNow(Date.now());
  },[api,year]);
  useEffect(()=>{void refresh().catch(e=>setMessage(e instanceof Error?e.message:"Errore caricamento"));},[refresh]);
  async function saveReminder(){
@@ -266,7 +267,7 @@ export default function MembershipFees({canCancelFees=false}:{canCancelFees?:boo
          </button>:<small>Email mancante nella rubrica</small>}
          {fee.mail_status==="sent"&&fee.email&&<button type="button"
           disabled={busy||fee.resend_last_status==="sending"||fee.resend_last_status==="unknown"||
-           Boolean(fee.resend_last_at && Date.now()-Date.parse(fee.resend_last_at)<15*60*1000)}
+           Boolean(fee.resend_last_at && now-Date.parse(fee.resend_last_at)<15*60*1000)}
           onClick={()=>{setResendFeeId(resendFeeId===fee.id?"":fee.id);setResendEmail("");setResendReason("Richiesta del socio");setResendConfirmed(false);setSendFeeId("");}}>
           {resendFeeId===fee.id?"Chiudi reinvio":"Reinvia ricevuta"}
          </button>}

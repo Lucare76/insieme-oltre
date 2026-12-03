@@ -31,12 +31,12 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 
 const NAV_LINKS: MenuLink[] = [
+  { href: "#siamo-noi", label: "Siamo noi" },
   { href: "#manifesto", label: "Chi siamo" },
   { href: "#cosa-facciamo", label: "Cosa facciamo" },
   { href: "/appuntamenti", label: "Appuntamenti" },
   { href: "/domande-famiglie", label: "Per le famiglie" },
   { href: "#storie", label: "Storie" },
-  { href: "#siamo-noi", label: "Siamo noi" },
   { href: "#futuro", label: "Il futuro" },
   { href: "#sostienici", label: "Sostienici" },
 ];
@@ -145,6 +145,15 @@ export default async function Home() {
         <a className="scroll-cue" href="#manifesto" aria-label="Scorri alla sezione successiva">
           <span>scorri</span><i>↓</i>
         </a>
+      </section>
+
+      <section className="group-photo section" id="siamo-noi" aria-labelledby="group-title">
+        <div className="group-photo-head" data-reveal="fade-up">
+          <p className="section-kicker">Insieme Oltre</p>
+          <h2 id="group-title">Siamo noi. <em>Tutti insieme.</em></h2>
+          <p className="group-photo-hint">Tocca qualcuno per salutarlo.</p>
+        </div>
+        <Group3D />
       </section>
 
       <section className="emotional-opening section" aria-label="Il senso di Insieme Oltre">
@@ -288,15 +297,6 @@ export default async function Home() {
             <p className="support-causale"><span>Causale consigliata</span><strong>Erogazione liberale – Insieme Oltre ODV</strong></p>
           </div>
         </div>
-      </section>
-
-      <section className="group-photo section" id="siamo-noi" aria-labelledby="group-title">
-        <div className="group-photo-head" data-reveal="fade-up">
-          <p className="section-kicker">Insieme Oltre</p>
-          <h2 id="group-title">Siamo noi. <em>Tutti insieme.</em></h2>
-          <p className="group-photo-hint">Tocca qualcuno per salutarlo.</p>
-        </div>
-        <Group3D />
       </section>
 
       <section className="join section" id="unisciti" aria-labelledby="contact-title">

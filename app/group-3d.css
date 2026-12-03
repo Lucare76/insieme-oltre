@@ -106,3 +106,10 @@
 .group-photo[data-xmas] .group-photo-hint {
   color: rgba(255, 253, 249, 0.78);
 }
+
+/* Subito sotto l'hero: a Natale la curva in fondo all'hero prende il blu della sera,
+   così si passa dal crema alla notte senza una striscia bianca in mezzo. */
+.hero:has(+ .group-photo[data-xmas])::after {
+  background: #1d3344;
+  transition: background 0.8s ease;
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { hasHardwareWebGL, isSoftwareWebGL, prefersSavingData, whenIdleAfterLoad } from "../../lib/webgl";
+import { hasHardwareWebGL, isSoftwareWebGL, prefersSavingData, whenEngagedOrIdle, yieldToMain } from "../../lib/webgl";
 
 /**
  * Logo di Insieme Oltre in 3D (three.js), costruito dal vettoriale ufficiale
@@ -42,7 +42,7 @@ export function Logo3D({ children, className }: { children: ReactNode; className
     (async () => {
       // Il 3D arriva dopo il caricamento: prima si vede il PNG (che è l'immagine principale della pagina).
       if (prefersSavingData()) return;
-      await whenIdleAfterLoad();
+      await whenEngagedOrIdle(); // al primo movimento del visitatore, o poco dopo il caricamento
       if (disposed || !hasHardwareWebGL()) return; // senza scheda grafica niente 3D (e niente download)
       const [THREE, { SVGLoader }, { RoomEnvironment }, svgText] = await Promise.all([
         import("three"),
@@ -98,7 +98,12 @@ export function Logo3D({ children, className }: { children: ReactNode; className
       const matCache = new Map<string, [Mat, Mat]>();
       const meshes: InstanceType<typeof THREE.Mesh>[] = [];
 
-      data.paths.forEach((path, i) => {
+      // Costruzione a piccoli blocchi, per non bloccare la pagina.
+      for (const [i, path] of data.paths.entries()) {
+        if (i % 4 === 3) {
+          await yieldToMain();
+          if (disposed) return;
+        }
         const node = path.userData?.node as Element | undefined;
         const role = (node?.getAttribute("data-role") as Role) || "word";
         const color = path.color.getHexString();
@@ -118,8 +123,8 @@ export function Logo3D({ children, className }: { children: ReactNode; className
           bevelEnabled: true,
           bevelThickness: cfg.bevel,
           bevelSize: cfg.bevel * 0.7,
-          bevelSegments: 4,
-          curveSegments: role === "word" ? 10 : 18,
+          bevelSegments: 3,
+          curveSegments: role === "word" ? 8 : 12,
         });
         geo.computeBoundingBox();
         const bb = geo.boundingBox!;
@@ -137,7 +142,7 @@ export function Logo3D({ children, className }: { children: ReactNode; className
         logo.add(holder);
         const small = role === "child" && cy < 340; // il cuoricino sopra il bimbo
         pieces.push({ obj: holder, role, order: i, cx, cy, small });
-      });
+      }
 
       // Centra e capovolgi.
       const box = new THREE.Box3().setFromObject(logo);
@@ -172,7 +177,9 @@ export function Logo3D({ children, className }: { children: ReactNode; className
       words.forEach((p, i) => (p.order = i / Math.max(1, words.length - 1)));
 
       // --- Dimensioni ---------------------------------------------------------------------
+      let dirty = true; // va ridisegnato (dimensioni cambiate)
       const fit = () => {
+        dirty = true;
         const w = canvas.clientWidth || wrap.clientWidth || 1;
         const h = canvas.clientHeight || wrap.clientHeight || 1;
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -263,7 +270,6 @@ export function Logo3D({ children, className }: { children: ReactNode; className
             const k = spring(t - (p.small ? 0.95 : 0.55), 6.5, 10);
             dy = (p.small ? -1 : 1) * 160 * (1 - k); // il bimbo sale, il cuoricino scende
             s = 0.2 + 0.8 * clamp01(k * 1.05);
-            if (p.small && t > 1.6) dy += Math.sin((t - 1.6) * 2.2) * 3.5;
           } else if (p.role === "word") {
             const k = spring(t - 1.05 - p.order * 0.55, 8, 11);
             dy = 70 * (1 - k);
@@ -300,28 +306,43 @@ export function Logo3D({ children, className }: { children: ReactNode; className
       let start = -1; // l'orologio dell'ingresso parte dopo il primo fotogramma (shader compilati)
       let warm = false;
       let raf = 0;
+      // Si disegna solo quando qualcosa cambia: ingresso, mouse/telefono che si muove,
+      // tocco o ridimensionamento. A logo fermo non si consuma niente.
+      const INTRO_END = 3.6;
+      let lastT = -2;
       const frame = (now: number) => {
         raf = requestAnimationFrame(frame);
         if (!visible || document.hidden) return;
         if (start < 0 && warm) start = now;
         const t = start < 0 ? -1 : (now - start) / 1000 - 0.6;
         clock = t;
-        pointer.x += (pointer.tx - pointer.x) * 0.06;
-        pointer.y += (pointer.ty - pointer.y) * 0.06;
+        const moving = Math.abs(pointer.tx - pointer.x) + Math.abs(pointer.ty - pointer.y) > 0.0005;
+        const busy = t < INTRO_END || moving || clock - joyAt < 1.3 || dirty || lastT < 0;
+        if (!busy) return;
+        dirty = false;
+        lastT = t;
+        pointer.x += (pointer.tx - pointer.x) * 0.08;
+        pointer.y += (pointer.ty - pointer.y) * 0.08;
         for (const p of pieces) pose(p, t);
         if (reduce) {
           root.rotation.set(0.06, -0.22, 0);
         } else {
-          const idle = clamp01((t - 2.4) / 1.5);
+          // Leggera angolazione di riposo (si vede che è 3D) più l'inclinazione verso il mouse.
+          const rest = clamp01((t - 2.4) / 1.2);
           const amp = canvas.clientWidth < 480 ? 0.55 : 1; // sul telefono il logo si inclina meno
-          root.rotation.y = amp * (idle * Math.sin(t * 0.45) * 0.2 + pointer.x * 0.28);
-          root.rotation.x = 0.05 + amp * (idle * Math.sin(t * 0.33) * 0.04 + pointer.y * 0.14);
+          root.rotation.y = amp * (rest * -0.14 + pointer.x * 0.28);
+          root.rotation.x = 0.05 + amp * (rest * 0.03 + pointer.y * 0.14);
         }
         renderer.render(scene, camera);
       };
       // Primo fotogramma subito, poi il canvas può comparire.
+      // Shader compilati in parallelo (senza bloccare la pagina), poi il primo fotogramma.
+      try {
+        await renderer.compileAsync(scene, camera);
+      } catch {
+        /* se non è supportato, si compilano al primo fotogramma */
+      }
       raf = requestAnimationFrame((now) => {
-        renderer.compile(scene, camera);
         frame(now);
         warm = true;
         if (!disposed) setReady(true);

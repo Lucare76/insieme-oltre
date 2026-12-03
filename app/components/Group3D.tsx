@@ -738,15 +738,12 @@ export function Group3D() {
       // Stato iniziale: la sezione è già sullo schermo?
       const r0 = wrap.getBoundingClientRect();
       visible = r0.top < window.innerHeight && r0.bottom > 0;
-      raf = requestAnimationFrame((now) => {
-        try {
-          renderer.compile(scene, camera);
-        } catch (err) {
-          fail(err);
-          return;
-        }
-        frame(now);
-      });
+      try {
+        await renderer.compileAsync(scene, camera); // shader in parallelo, senza bloccare
+      } catch {
+        /* si compilano al primo fotogramma */
+      }
+      raf = requestAnimationFrame((now) => frame(now));
 
       cleanup = () => {
         cancelAnimationFrame(raf);

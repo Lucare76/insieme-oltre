@@ -4,6 +4,9 @@ import { CopyIbanButton } from "./components/CopyIbanButton";
 import { LazyContactForm } from "./components/LazyContactForm";
 import { Logo3D } from "./components/Logo3D";
 import { Group3D } from "./components/Group3D";
+import { MobileMenu, type MenuLink } from "./components/MobileMenu";
+import "./mobile-menu.css";
+
 import "./group-3d.css";
 import { contactNotice } from "../lib/legal";
 import { contactMailConfig } from "../lib/contactMail";
@@ -25,6 +28,17 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import Image, { getImageProps } from "next/image";
 import type { CSSProperties } from "react";
+
+const NAV_LINKS: MenuLink[] = [
+  { href: "#manifesto", label: "Chi siamo" },
+  { href: "#cosa-facciamo", label: "Cosa facciamo" },
+  { href: "/appuntamenti", label: "Appuntamenti" },
+  { href: "/domande-famiglie", label: "Per le famiglie" },
+  { href: "#storie", label: "Storie" },
+  { href: "#siamo-noi", label: "Siamo noi" },
+  { href: "#futuro", label: "Il futuro" },
+  { href: "#sostienici", label: "Sostienici" },
+];
 import "./home-motion.css";
 
 const logoTopSrc = "/insieme-oltre-logo-top.png";
@@ -81,15 +95,12 @@ export default async function Home() {
           <span>Insieme <em>Oltre</em></span>
         </a>
         <nav aria-label="Navigazione principale">
-          <a href="#manifesto">Chi siamo</a>
-          <a href="#cosa-facciamo">Cosa facciamo</a>
-          <a href="/appuntamenti">Appuntamenti</a>
-          <a href="/domande-famiglie">Per le famiglie</a>
-          <a href="#storie">Storie</a>
-          <a href="#futuro">Il futuro</a>
-          <a href="#sostienici">Sostienici</a>
+          {NAV_LINKS.map((l) => (
+            <a key={l.href} href={l.href}>{l.label}</a>
+          ))}
         </nav>
         <a className="header-cta" href="#unisciti">{content.nav.cta}</a>
+        <MobileMenu links={NAV_LINKS} cta={{ href: "#unisciti", label: content.nav.cta }} />
       </header>
 
       <section className="hero" id="top">

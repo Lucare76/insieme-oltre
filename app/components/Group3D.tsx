@@ -1,32 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { SONG_BEATS, SONG_ENERGY } from "../../lib/songBeats";
-import { musicTrack } from "../../lib/musicTimeline";
-
-const SONG_SRC = musicTrack.sources[0].src;
-const isSong = (el: EventTarget | null): el is HTMLAudioElement =>
-  el instanceof HTMLAudioElement && (el.currentSrc || el.src || "").includes(SONG_SRC);
-
-/** Riparte da capo se la canzone era finita. */
-function playFromStart(audio: HTMLAudioElement) {
-  if (audio.ended) audio.currentTime = 0;
-  return audio.play();
-}
-
-/** Indice del battito in corso e quanto ne è passato (0-1), con l'energia del momento. */
-function beatAt(time: number) {
-  let lo = 0;
-  let hi = SONG_BEATS.length - 1;
-  if (time < SONG_BEATS[0]) return { index: -1, phase: 0, energy: 0 };
-  while (lo < hi) {
-    const mid = (lo + hi + 1) >> 1;
-    if (SONG_BEATS[mid] <= time) lo = mid;
-    else hi = mid - 1;
-  }
-  const next = SONG_BEATS[lo + 1] ?? SONG_BEATS[lo] + 0.49;
-  return { index: lo, phase: Math.min(1, (time - SONG_BEATS[lo]) / (next - SONG_BEATS[lo])), energy: SONG_ENERGY[lo] ?? 0 };
-}
 
 /**
  * "Foto di gruppo" in 3D (three.js): i ragazzi di Insieme Oltre in piedi su un piccolo palco,
@@ -44,16 +18,18 @@ type Member = {
   height: number;
   x: number;
   z: number;
+  /** Testa nel file (pixel): centro, cima e larghezza. Serve per il cappellino di Natale. */
+  head: { cx: number; top: number; w: number };
 };
 
 // Da sinistra a destra; il ragazzo più alto al centro, dietro; il bebè seduto davanti.
 export const GROUP: Member[] = [
-  { src: "/gruppo/bimbo-3.webp", w: 370, h: 900, height: 1.1, x: -1.62, z: -0.05 },
-  { src: "/gruppo/bimbo-1.webp", w: 441, h: 900, height: 0.98, x: -0.9, z: 0.2 },
-  { src: "/gruppo/bimbo-6.webp", w: 341, h: 900, height: 1.72, x: -0.05, z: -0.4 },
-  { src: "/gruppo/bimbo-5.webp", w: 537, h: 900, height: 0.6, x: 0.2, z: 0.62 },
-  { src: "/gruppo/bimbo-4.webp", w: 474, h: 900, height: 0.84, x: 0.92, z: 0.18 },
-  { src: "/gruppo/bimbo-2.webp", w: 376, h: 900, height: 0.92, x: 1.62, z: -0.05 },
+  { src: "/gruppo/bimbo-3.webp", w: 370, h: 900, height: 1.1, x: -1.62, z: -0.05, head: { cx: 188, top: 0, w: 200 } },
+  { src: "/gruppo/bimbo-1.webp", w: 441, h: 900, height: 0.98, x: -0.9, z: 0.2, head: { cx: 196, top: 0, w: 176 } },
+  { src: "/gruppo/bimbo-6.webp", w: 341, h: 900, height: 1.72, x: -0.05, z: -0.4, head: { cx: 174, top: 1, w: 114 } },
+  { src: "/gruppo/bimbo-5.webp", w: 537, h: 900, height: 0.6, x: 0.2, z: 0.62, head: { cx: 305, top: 1, w: 193 } },
+  { src: "/gruppo/bimbo-4.webp", w: 474, h: 900, height: 0.84, x: 0.92, z: 0.18, head: { cx: 242, top: 1, w: 196 } },
+  { src: "/gruppo/bimbo-2.webp", w: 376, h: 900, height: 0.92, x: 1.62, z: -0.05, head: { cx: 210, top: 2, w: 154 } },
 ];
 
 /** Periodo natalizio: dal 1° dicembre all'Epifania. Per provarlo in altri giorni: ?natale=1 */
@@ -71,55 +47,6 @@ export function Group3D() {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
-  // La canzone che sta suonando (il lettore della pagina o quello di questa sezione).
-  const songRef = useRef<HTMLAudioElement | null>(null);
-  const ownAudioRef = useRef<HTMLAudioElement | null>(null);
-  const [playing, setPlaying] = useState(false);
-
-  useEffect(() => {
-    // Gli eventi audio non risalgono il DOM: li ascoltiamo in fase di cattura su tutto il documento.
-    const onPlay = (e: Event) => {
-      if (!isSong(e.target)) return;
-      const own = ownAudioRef.current;
-      if (own && e.target !== own && !own.paused) own.pause(); // parte il lettore principale: il nostro tace
-      songRef.current = e.target;
-      setPlaying(true);
-    };
-    const onStop = (e: Event) => {
-      if (!isSong(e.target) || e.target !== songRef.current) return;
-      setPlaying(false);
-    };
-    document.addEventListener("play", onPlay, true);
-    document.addEventListener("pause", onStop, true);
-    document.addEventListener("ended", onStop, true);
-    return () => {
-      document.removeEventListener("play", onPlay, true);
-      document.removeEventListener("pause", onStop, true);
-      document.removeEventListener("ended", onStop, true);
-      ownAudioRef.current?.pause();
-    };
-  }, []);
-
-  const toggleSong = () => {
-    const current = songRef.current;
-    if (current && !current.paused) {
-      current.pause();
-      return;
-    }
-    // Usa il lettore della pagina se c'è già, altrimenti uno tutto suo.
-    const pageAudio = [...document.querySelectorAll("audio")].find((a) => a !== ownAudioRef.current && isSong(a)) ?? null;
-    let audio = pageAudio;
-    if (!audio) {
-      if (!ownAudioRef.current) {
-        ownAudioRef.current = new Audio(SONG_SRC);
-        ownAudioRef.current.preload = "auto";
-        document.body.appendChild(ownAudioRef.current); // così anche i suoi eventi arrivano al documento
-        ownAudioRef.current.hidden = true;
-      }
-      audio = ownAudioRef.current;
-    }
-    playFromStart(audio).catch(() => setPlaying(false));
-  };
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -372,6 +299,70 @@ export function Group3D() {
         scene.add(tree);
       }
 
+      // Cappellini da Babbo Natale, disegnati una volta e appoggiati sulla testa di ognuno.
+      if (xmas) {
+        const hc = document.createElement("canvas");
+        hc.width = hc.height = 256;
+        const g = hc.getContext("2d")!;
+        // Corpo del cappello, piegato verso destra.
+        const red = g.createLinearGradient(40, 0, 220, 0);
+        red.addColorStop(0, "#c92f38");
+        red.addColorStop(0.55, "#f1474e");
+        red.addColorStop(1, "#b8262f");
+        g.fillStyle = red;
+        g.beginPath();
+        g.moveTo(44, 196);
+        g.bezierCurveTo(52, 120, 92, 58, 150, 44);
+        g.bezierCurveTo(186, 36, 214, 52, 222, 74);
+        g.bezierCurveTo(196, 70, 176, 86, 178, 120);
+        g.bezierCurveTo(180, 150, 196, 176, 212, 196);
+        g.closePath();
+        g.fill();
+        // Piega in ombra.
+        g.fillStyle = "rgba(90,10,20,0.18)";
+        g.beginPath();
+        g.moveTo(150, 44);
+        g.bezierCurveTo(186, 36, 214, 52, 222, 74);
+        g.bezierCurveTo(196, 70, 176, 86, 178, 120);
+        g.bezierCurveTo(170, 92, 166, 64, 150, 44);
+        g.fill();
+        // Bordo di pelliccia.
+        const fur = g.createLinearGradient(0, 184, 0, 232);
+        fur.addColorStop(0, "#ffffff");
+        fur.addColorStop(1, "#e4ddd3");
+        g.fillStyle = fur;
+        g.beginPath();
+        g.roundRect(30, 184, 196, 48, 24);
+        g.fill();
+        // Pon pon.
+        const pom = g.createRadialGradient(224, 76, 4, 230, 84, 26);
+        pom.addColorStop(0, "#ffffff");
+        pom.addColorStop(1, "#ddd5ca");
+        g.fillStyle = pom;
+        g.beginPath();
+        g.arc(228, 84, 24, 0, Math.PI * 2);
+        g.fill();
+        const hatTex = new THREE.CanvasTexture(hc);
+        hatTex.colorSpace = THREE.SRGBColorSpace;
+        const hatMat = new THREE.MeshBasicMaterial({ map: hatTex, transparent: true, depthWrite: false });
+        disposables.push(hatTex, hatMat);
+        people.forEach((p, i) => {
+          const k = p.m.height / p.m.h; // metri per pixel del disegno
+          const size = p.m.head.w * 1.38 * k;
+          const geo = new THREE.PlaneGeometry(size, size);
+          // Il bordo di pelliccia (in basso nel disegno) deve stare sulla fronte: perno lì.
+          geo.translate(0, size * 0.32, 0);
+          disposables.push(geo);
+          const hat = new THREE.Mesh(geo, hatMat);
+          const width = (p.m.height * p.m.w) / p.m.h;
+          hat.position.set((p.m.head.cx / p.m.w) * width - width / 2, p.m.height - (p.m.head.top + p.m.head.w * 0.42) * k, 0.004);
+          hat.rotation.z = i % 2 ? -0.12 : 0.1;
+          hat.renderOrder = p.body.renderOrder + 1;
+          hat.name = "hat";
+          p.body.add(hat);
+        });
+      }
+
       // --- Cuoricini (la stessa forma del cuoricino del logo, nei tre colori del marchio) -----------
       const heartShape = new THREE.Shape();
       heartShape.moveTo(0, -0.5);
@@ -432,6 +423,8 @@ export function Group3D() {
           p.group.position.x = p.m.x * (compact ? 0.66 : 1);
           p.group.position.z = p.m.z + (compact && p.m.height < 1.5 && p.m.height > 0.7 ? (i % 2 ? 0.28 : -0.18) : 0);
           p.body.renderOrder = 10 + Math.round(p.group.position.z * 10);
+          const hat = p.body.getObjectByName("hat");
+          if (hat) hat.renderOrder = p.body.renderOrder + 1;
         });
         ranked();
         scene.getObjectByName("ground")?.scale.set(compact ? 0.72 : 1, 1, 1);
@@ -490,8 +483,6 @@ export function Group3D() {
         return null;
       };
       let clock = 0;
-      let danceAmount = 0;
-      let lastBeat = -1;
       const onDown = (e: PointerEvent) => {
         const p = pick(e);
         if (!p) return;
@@ -550,17 +541,6 @@ export function Group3D() {
         camera.position.set(target.x + pointer.x * 0.55 * a, target.y + 0.32 - pointer.y * 0.22 * a, target.z + dist);
         camera.lookAt(target);
 
-        // Ballo: se la canzone suona, i movimenti seguono i suoi battiti.
-        const song = songRef.current;
-        const dancing = !reduce && !!song && !song.paused;
-        const beat = dancing ? beatAt(song.currentTime) : null;
-        danceAmount += ((dancing && beat && beat.index >= 0 ? 1 : 0) - danceAmount) * 0.06;
-        if (beat && beat.index >= 0 && beat.index !== lastBeat) {
-          // Nel ritornello, ogni 8 battiti qualcuno lancia cuoricini.
-          if (beat.index % 8 === 0 && beat.energy > 0.72) burst(people[(beat.index / 8) % people.length | 0], clock);
-          lastBeat = beat.index;
-        }
-
         people.forEach((p, i) => {
           let y = 0;
           let s = 1;
@@ -597,29 +577,6 @@ export function Group3D() {
               if (d < 0.6) y += jump * p.m.height * 0.22;
               else p.body.scale.set(1.04, 0.95, 1); // piccolo atterraggio
               rz += Math.sin(d * 18) * 0.03 * (1 - d / 0.75);
-            }
-          }
-          if (danceAmount > 0.01 && beat && beat.index >= 0) {
-            const e = (0.35 + 0.65 * beat.energy) * danceAmount;
-            const h = p.m.height;
-            const on = beat.phase; // 0 = sul battito
-            const side = beat.index % 2 ? 1 : -1;
-            const seated = p.m.height < 0.7; // il bebè seduto dondola soltanto
-            const style = seated ? 1 : i % 3;
-            if (style === 0) {
-              // Rimbalzo: giù sul battito, su a metà.
-              y += Math.sin(on * Math.PI) * h * 0.075 * e;
-              p.body.scale.set(1 + (1 - on) * 0.04 * e, 1 - (1 - on) * 0.05 * e, 1);
-            } else if (style === 1) {
-              // Dondolio a destra e a sinistra, un lato per battito.
-              const sw = Math.sin((on - 0.5) * Math.PI);
-              rz += side * sw * (seated ? 0.06 : 0.09) * e;
-              y += Math.abs(Math.sin(on * Math.PI)) * h * 0.02 * e;
-            } else {
-              // Saltello in controtempo con piccolo giro.
-              const hop = Math.max(0, Math.sin((on - 0.25) * 2 * Math.PI));
-              y += hop * h * 0.06 * e;
-              rz += side * hop * 0.05 * e;
             }
           }
           p.group.scale.setScalar(s);
@@ -699,8 +656,10 @@ export function Group3D() {
       ref={wrapRef}
       className="group-3d"
       data-ready={ready || undefined}
+      role="img"
+      aria-label="I bambini e i ragazzi di Insieme Oltre, tutti insieme"
     >
-      <div className="group-3d-fallback" role="img" aria-label="I bambini e i ragazzi di Insieme Oltre, tutti insieme">
+      <div className="group-3d-fallback" aria-hidden="true">
         {GROUP.map((m) => (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -716,10 +675,6 @@ export function Group3D() {
         ))}
       </div>
       <canvas ref={canvasRef} className="group-3d-canvas" aria-hidden="true" />
-      <button type="button" className="group-3d-dance" onClick={toggleSong} aria-pressed={playing}>
-        <span aria-hidden="true">{playing ? "❚❚" : "♪"}</span>
-        {playing ? "Ferma la musica" : "Fateli ballare con la nostra canzone"}
-      </button>
     </div>
   );
 }

@@ -197,7 +197,7 @@ export default function MembershipFees({canCancelFees=false}:{canCancelFees?:boo
  return <section className="soci-card fees-workspace" aria-label="Quote associative">
   <div className="fees-heading">
    <div>
-    <p className="soci-kicker">GESTIONE ECONOMICA DEI SOCI</p>
+    <p className="soci-kicker">Gestione economica dei soci</p>
     <h3>Quote associative</h3>
     <p>Una sola registrazione per quota: incasso e movimento contabile vengono creati insieme.</p>
    </div>

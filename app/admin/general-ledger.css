@@ -1,6 +1,6 @@
 .general-ledger-table { width:100%; min-width:900px; border-collapse:collapse; font-size:0.9rem; }
-.general-ledger-table th, .general-ledger-table td { padding:0.7rem 0.6rem; border-bottom:1px solid #e0e8e2; text-align:right; vertical-align:top; }
+.general-ledger-table th, .general-ledger-table td { padding:0.7rem 0.6rem; border-bottom: 1px solid var(--a-border); text-align:right; vertical-align:top; }
 .general-ledger-table th:first-child, .general-ledger-table td:first-child, .general-ledger-table th:nth-child(2), .general-ledger-table td:nth-child(2) { text-align:left; }
-.general-ledger-table th { background:#edf5ef; white-space:nowrap; }
+.general-ledger-table th { background: var(--a-accent-soft); white-space:nowrap; }
 .general-ledger-table td:nth-child(2) { min-width:220px; }
-.general-ledger-table small { color:#53665a; }
+.general-ledger-table small { color: var(--a-accent-ink); }

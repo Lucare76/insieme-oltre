@@ -97,7 +97,7 @@ export default function VolunteersPanel({ api }: { api: Api }) {
 
   return <section className="volunteers-admin">
     <header className="events-admin-head">
-      <div><p className="soci-kicker">VITA ASSOCIATIVA</p>
+      <div><p className="soci-kicker">Vita associativa</p>
         <h2>Candidature volontari</h2>
         <p>Organizza le persone che desiderano aiutare Insieme Oltre. Questa lista non equivale all'iscrizione nel registro ufficiale dei volontari.</p>
       </div>

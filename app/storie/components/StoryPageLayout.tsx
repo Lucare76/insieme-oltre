@@ -1,8 +1,7 @@
-import { SocialLinks } from "../../components/SocialLinks";
 import Image from "next/image";
 import Link from "next/link";
-import { LegalLinks } from "../../components/LegalLinks";
-import { InstitutionalLine } from "../../components/InstitutionalLine";
+import { SiteHeader } from "../../components/SiteHeader";
+import { SiteFooter } from "../../components/SiteFooter";
 import "../aurora/story.css";
 
 type StoryPageLayoutProps = {
@@ -28,11 +27,8 @@ export function StoryPageLayout({ name, subtitle, paragraphs, photos, pause, par
   const hasPause = availablePhotos.length > 1 || Boolean(pause?.lines.some((line) => line.trim()));
 
   return (
-    <main className="aurora-page">
-      <header className="aurora-page-header">
-        <Link href="/" className="aurora-page-brand">Insieme <em>Oltre</em></Link>
-        <Link href="/#storie" className="aurora-page-back">← Torna alle storie</Link>
-      </header>
+    <main className="aurora-page" id="contenuto">
+      <SiteHeader />
 
       <article>
         {availablePhotos[0] && (
@@ -80,17 +76,12 @@ export function StoryPageLayout({ name, subtitle, paragraphs, photos, pause, par
             ))}
           </section>
         )}
+        <p className="aurora-page-back-row">
+          <Link href="/#storie" className="text-link"><span aria-hidden="true">←</span> Torna alle storie</Link>
+        </p>
       </article>
 
-      <footer className="aurora-page-footer">
-        <Link href="/">Insieme Oltre</Link>
-        <div className="aurora-page-footer-end">
-          <span>L’amore non si misura in cromosomi.</span>
-          <SocialLinks />
-          <LegalLinks className="aurora-page-legal" />
-          <InstitutionalLine className="aurora-page-institutional" />
-        </div>
-      </footer>
+      <SiteFooter />
     </main>
   );
 }

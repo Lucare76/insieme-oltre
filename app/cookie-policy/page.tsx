@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LegalLinks } from "../components/LegalLinks";
-import { InstitutionalLine } from "../components/InstitutionalLine";
 import { privacyPolicy } from "../../lib/legal";
 import { socialMetadata } from "../../lib/seo";
+import { SiteHeader } from "../components/SiteHeader";
+import { SiteFooter } from "../components/SiteFooter";
 import "../storie/aurora/story.css";
 import "./legal.css";
 
@@ -32,11 +32,8 @@ const thirdParties = ["YouTube;", "Google Maps;", "Facebook;", "Instagram;", "X/
 
 export default function CookiePolicyPage() {
   return (
-    <main className="aurora-page">
-      <header className="aurora-page-header">
-        <Link href="/" className="aurora-page-brand">Insieme <em>Oltre</em></Link>
-        <Link href="/" className="aurora-page-back">← Torna al sito</Link>
-      </header>
+    <main className="aurora-page" id="contenuto">
+      <SiteHeader />
 
       <article className="legal">
         <header className="legal-intro">
@@ -195,14 +192,7 @@ export default function CookiePolicyPage() {
         </section>
       </article>
 
-      <footer className="aurora-page-footer">
-        <Link href="/">Insieme Oltre</Link>
-        <div className="aurora-page-footer-end">
-          <span>L’amore non si misura in cromosomi.</span>
-          <LegalLinks className="aurora-page-legal" />
-          <InstitutionalLine className="aurora-page-institutional" />
-        </div>
-      </footer>
+      <SiteFooter />
     </main>
   );
 }

@@ -6,7 +6,7 @@
 }
 .event-kicker { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; color: #f1bf78; font-size: 11px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; }
 .event-kicker span { font-size: 20px; }
-.event-copy h2 { margin: 0 0 16px; font: 400 clamp(28px, 3.2vw, 44px)/1.1 Georgia, 'Times New Roman', serif; letter-spacing: -.035em; }
+.event-copy h2 { margin: 0 0 16px; font: 400 clamp(28px, 3.2vw, 44px)/1.1 var(--serif); letter-spacing: -.035em; }
 .event-date { margin: 0 0 6px; font-size: 16px; font-weight: 700; line-height: 1.5; }
 .event-place { margin: 0; font-size: 15px; line-height: 1.5; }
 .event-invitation { margin: 16px 0 0; color: #e2e8de; font-size: 14px; line-height: 1.6; }
@@ -16,7 +16,7 @@
 .event-unit { min-width: 0; padding: 14px 4px; border: 1px solid rgba(255,255,255,.2); border-radius: 14px; background: rgba(255,255,255,.06); }
 .event-unit-value { display: block; font-size: clamp(26px, 3vw, 42px); line-height: 1.1; font-weight: 600; font-variant-numeric: tabular-nums; }
 .event-unit-label { display: block; margin-top: 8px; font-size: 11px; color: #e2e8de; }
-.event-started { margin: 0; color: #f1bf78; font: italic 30px/1.3 Georgia, serif; }
+.event-started { margin: 0; color: #f1bf78; font: italic 30px/1.3 var(--serif); }
 @media (max-width: 760px) {
   .event-announcement { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 24px 20px; border-radius: 20px; }
   .event-countdown { gap: 8px; }

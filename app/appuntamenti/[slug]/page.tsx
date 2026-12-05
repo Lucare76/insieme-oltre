@@ -3,8 +3,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { notFound, permanentRedirect } from "next/navigation";
 import { formatEventDate, formatEventTime, splitEvents } from "../../../lib/events";
-import { LegalLinks } from "../../components/LegalLinks";
-import { InstitutionalLine } from "../../components/InstitutionalLine";
+import { SiteHeader } from "../../components/SiteHeader";
+import { SiteFooter } from "../../components/SiteFooter";
 import { getAssociationEvents } from "../../../lib/events";
 import { eventJsonLd, eventPath, findPublicEvent } from "../../../lib/eventPages";
 import { socialMetadata } from "../../../lib/seo";
@@ -44,15 +44,17 @@ export default async function EventoPage({ params }: Props) {
   const isPast = splitEvents([event]).past.length > 0;
   const paragraphs = event.description.split(/\n\s*\n/).map((line) => line.trim()).filter(Boolean);
   return (
-    <main className="events-page">
+    <>
+    <SiteHeader current="/appuntamenti" />
+    <main className="events-page" id="contenuto">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(eventJsonLd(event)).replace(/</g, "\\u003c") }}
       />
       <div className="events-page-inner">
         <header className="events-page-header">
-          <Link href="/appuntamenti" className="section-kicker">← Tutti gli appuntamenti</Link>
-          {event.topicTitle && <p className="section-kicker">{event.title}</p>}
+          <Link href="/appuntamenti" className="breadcrumb"><span aria-hidden="true">←</span> Tutti gli appuntamenti</Link>
+          {event.topicTitle && <p className="section-kicker" style={{ marginTop: 24 }}>{event.title}</p>}
           <h1>{event.topicTitle || event.title}</h1>
           <p className="events-page-intro">{event.shortDescription}</p>
         </header>
@@ -77,15 +79,8 @@ export default async function EventoPage({ params }: Props) {
         </div>
         <p className="event-detail-back"><Link href="/appuntamenti">← Torna a tutti gli appuntamenti</Link></p>
       </div>
-      <footer>
-        <div className="footer-brand">
-          <span>Insieme <em>Oltre</em></span>
-          <LegalLinks className="footer-legal"/>
-          <InstitutionalLine className="footer-institutional"/>
-        </div>
-        <p>L’amore non si misura in cromosomi.</p>
-        <Link href="/">Torna alla home</Link>
-      </footer>
     </main>
+    <SiteFooter />
+    </>
   );
 }

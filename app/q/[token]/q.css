@@ -1,9 +1,9 @@
 .qs-page .participa-header{justify-content:center}
 .qs-intro{padding-bottom:28px}
-.qs-title{font:normal clamp(36px,6vw,64px)/1.05 Georgia,serif;letter-spacing:-.03em;margin:16px 0;overflow-wrap:anywhere}
-.qs-description{max-width:680px;color:#536456;font-size:18px;line-height:1.65;white-space:pre-line}
+.qs-title{font:normal clamp(36px,6vw,64px)/1.05 var(--serif);letter-spacing:-.03em;margin:16px 0;overflow-wrap:anywhere}
+.qs-description{max-width:680px;color:var(--ink-soft);font-size:18px;line-height:1.65;white-space:pre-line}
 .qs-form legend{line-height:1.4;overflow-wrap:anywhere}
-.qs-required{color:#c95249}
+.qs-required{color:var(--coral-deep)}
 .qs-form fieldset.qs-invalid legend{color:#a12329}
 .qs-form fieldset.qs-invalid textarea,.qs-form fieldset.qs-invalid .qs-choices label{border-color:#d1665c}
 .qs-choices{display:grid;grid-template-columns:1fr;gap:10px}
@@ -20,6 +20,6 @@
 .qs-form .participa-consent input{width:22px;height:22px;margin-top:2px}
 .qs-error{font-weight:700;margin:0 0 14px}
 .qs-hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
-.qs-page .participa-thanks h2{font:normal 40px Georgia,serif}
+.qs-page .participa-thanks h2{font:normal 40px var(--serif)}
 .qs-preview{border:2px dashed #d4ccc1;border-radius:24px;padding:clamp(16px,4vw,36px);background:#fffdf9}
 @media(max-width:620px){.qs-description{font-size:16px}.qs-choices label{font-size:16px}}

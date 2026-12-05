@@ -15,11 +15,14 @@ const display = Newsreader({
   // Senza l'asse "opsz": i file scendono di circa metà e la differenza a schermo è minima.
   variable: "--font-display",
   display: "swap",
+  // Niente preload: su rete lenta il logo dell'hero (LCP) arriva prima; il testo appare subito col font di riserva.
+  preload: false,
 });
 const body = Atkinson_Hyperlegible_Next({
   subsets: ["latin"],
   variable: "--font-body",
   display: "swap",
+  preload: false,
 });
 
 // Il canonical sta nelle singole pagine: qui verrebbe ereditato anche da /admin e dalle 404.

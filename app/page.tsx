@@ -294,6 +294,21 @@ export default async function Home() {
         </div>
       </section>
 
+      <section className="support section" id="cinque-per-mille" aria-labelledby="cinque-title">
+        <div className="support-inner">
+          <div className="support-copy-block">
+            <p className="section-kicker">5 per mille</p>
+            <h2 id="cinque-title">Una firma.<br/><em>Un aiuto per andare oltre.</em></h2>
+            <p>Con il tuo 5 per mille puoi sostenere i progetti di ascolto, partecipazione e inclusione di Insieme Oltre. Non è una spesa in più per te.</p>
+          </div>
+          <div className="support-card">
+            <p>Firma nel riquadro <strong>«Sostegno degli enti del Terzo Settore»</strong> della dichiarazione dei redditi e inserisci il nostro codice fiscale:</p>
+            <div className="support-row"><span>Codice fiscale</span><strong className="support-iban">91019080638</strong></div>
+            <div className="support-actions"><CopyIbanButton value="91019080638" label="codice fiscale" /></div>
+          </div>
+        </div>
+      </section>
+
       <section className="join section" id="unisciti" aria-labelledby="contact-title">
         <div className="join-symbol logo-frame-end" data-reveal="scale">
           <Image

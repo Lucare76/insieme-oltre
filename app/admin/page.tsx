@@ -596,6 +596,11 @@ export default function AreaSoci() {
     setMovementAccount(item.account);
     setEditing(item);
     setDocumentItem(null);
+    requestAnimationFrame(() =>
+      document
+        .getElementById("movement-editor")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+    );
   }
   function cancelMovement(item: Item) {
     if (

@@ -12,7 +12,7 @@ import "./music-experience.css";
 const display = Newsreader({
   subsets: ["latin"],
   style: ["normal", "italic"],
-  axes: ["opsz"],
+  // Senza l'asse "opsz": i file scendono di circa metà e la differenza a schermo è minima.
   variable: "--font-display",
   display: "swap",
 });

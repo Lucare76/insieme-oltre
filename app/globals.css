@@ -215,7 +215,6 @@ img { max-width: 100%; }
   font-size: clamp(56px, 6.8vw, 108px);
   line-height: .94;
   letter-spacing: -.025em;
-  font-variation-settings: "opsz" 72;
 }
 .hero h1 span { display: block; color: var(--coral); font-style: italic; }
 .hero-lead {

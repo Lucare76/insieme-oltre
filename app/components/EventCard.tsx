@@ -23,7 +23,7 @@ export function EventCard({ event, compact = false, variant }: { event: Associat
       <article className="event-card event-card-archive">
         <div className="event-poster">
           {event.imagePath
-            ? <Image src={event.imagePath} alt={event.title + " — locandina"} fill sizes="(max-width: 760px) 90vw, 380px" />
+            ? <Image src={event.imagePath} alt={event.title + " — locandina"} fill sizes="(max-width: 760px) 46vw, (max-width: 1180px) 45vw, 380px" />
             : <span className="event-poster-empty" aria-hidden="true">{date.day}</span>}
         </div>
         <p className="event-meta"><time dateTime={event.eventDate}>{fullDate}</time></p>

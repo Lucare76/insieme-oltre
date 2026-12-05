@@ -101,7 +101,7 @@ export default function QuestionariPage() {
           </div>
           {user && (
             <div className="qs-header-actions">
-              {user.role !== "none" && <Link href="/admin">Menu principale</Link>}
+              {user.role !== "none" && <Link href="/admin">Torna al gestionale</Link>}
               <button onClick={() => void logout()}>Esci</button>
             </div>
           )}
@@ -129,7 +129,7 @@ export default function QuestionariPage() {
           <>
             <section className="soci-card qs-intro-card">
               <div>
-                <h2>Ciao, {user.name}</h2>
+                <h2>Questionari anonimi per gli incontri</h2>
                 <p>Crea un questionario, pubblicalo e mostra il QR code durante l’incontro. I partecipanti rispondono dal telefono, senza registrarsi.</p>
               </div>
               <button className="primary qs-big" onClick={() => go({ kind: "edit" })}>

@@ -1,0 +1,42 @@
+/* Gestionale di Insieme Oltre: token del sistema.
+   Superfici neutre e calde (carta e inchiostro), il verde del logo come unico accento,
+   corallo e oro solo dove portano un significato (uscite, avvisi, la fascia tricolore).
+   Tutto è limitato al gestionale: nessun effetto sul sito pubblico. */
+.soci,
+.admin-page {
+  --a-bg: #f6f5f1;
+  --a-surface: #ffffff;
+  --a-sunken: #f3f2ed;
+  --a-sunken-2: #ebe9e2;
+  --a-border: rgba(31, 42, 35, 0.11);
+  --a-border-strong: rgba(31, 42, 35, 0.22);
+  --a-text: #1f2a23;
+  --a-text-2: #4b564e;
+  --a-muted: #5d6761;
+  --a-accent: #2f5a40;
+  --a-accent-hover: #264a34;
+  --a-accent-ink: #2b5139;
+  --a-accent-soft: #e8f0e9;
+  --a-income: #2b6a44;
+  --a-expense: #a8402f;
+  --a-danger: #a8352b;
+  --a-danger-soft: #fbeceb;
+  --a-danger-line: #e7b9b3;
+  --a-warn: #7d5200;
+  --a-warn-soft: #fdf3dc;
+  --a-warn-line: #ecd29a;
+  --a-info: #31537a;
+  --a-info-soft: #eaf0f7;
+  --a-focus: #b4690e;
+  --a-coral: #f16258;
+  --a-gold: #fbad31;
+  --a-green: #5b7d5a;
+  --a-tricolor: linear-gradient(90deg, var(--a-coral) 0 33.34%, var(--a-gold) 33.34% 66.67%, var(--a-green) 66.67% 100%);
+  --a-r-control: 8px;
+  --a-r-card: 12px;
+  --a-r-panel: 16px;
+  --a-shadow: 0 1px 2px rgba(31, 42, 35, 0.05), 0 4px 16px rgba(31, 42, 35, 0.04);
+  --a-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --a-fast: 140ms;
+  --a-font: var(--font-body), "Segoe UI", Arial, sans-serif;
+}

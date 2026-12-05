@@ -98,7 +98,7 @@ export function FundraisingPanel({ items, loaded, onOpenAccounting, api, canWrit
   }
 
   return <section className="soci-card" aria-label="Raccolte fondi occasionali">
-    <p className="soci-kicker">TRASPARENZA E RENDICONTAZIONE</p>
+    <p className="soci-kicker">Trasparenza e rendicontazione</p>
     <h2>Raccolte fondi</h2>
     <p>Gestisci le consegne direttamente qui: ogni incasso viene registrato una sola volta in Contabilità e compare nel rendiconto.</p>
     <div className="soci-grid">

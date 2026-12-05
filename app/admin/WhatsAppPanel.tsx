@@ -114,7 +114,7 @@ export default function WhatsAppPanel({ api, owner }: { api: Api; owner: boolean
   }
   return <section className={"wa-panel" + (selected ? " wa-chat-active" : "")} aria-label="Casella WhatsApp">
     <header className="wa-heading">
-      <div className="wa-brand"><span className="wa-brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M25 14.5a10 10 0 0 1-14.4 9L5 25l1.5-5.6A10 10 0 1 1 25 14.5Z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"/><path d="M11 15h.1M16 15h.1M21 15h.1" stroke="currentColor" strokeWidth="3" strokeLinecap="round"/></svg></span><div><p className="soci-kicker">INSIEME OLTRE · WHATSAPP</p><h2>Un filo diretto.</h2><p>Ogni conversazione è un piccolo passo, insieme.</p></div></div>
+      <div className="wa-brand"><span className="wa-brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M25 14.5a10 10 0 0 1-14.4 9L5 25l1.5-5.6A10 10 0 1 1 25 14.5Z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"/><path d="M11 15h.1M16 15h.1M21 15h.1" stroke="currentColor" strokeWidth="3" strokeLinecap="round"/></svg></span><div><p className="soci-kicker">Insieme Oltre · WhatsApp</p><h2>Un filo diretto.</h2><p>Ogni conversazione è un piccolo passo, insieme.</p></div></div>
       <button disabled={busy} onClick={() => void load()}>Aggiorna</button>
       {owner && <button aria-expanded={showOperators} onClick={() => void run(async () => { if (!showOperators) await loadOperators(); setShowOperators(!showOperators); })}>Operatori</button>}
     </header>

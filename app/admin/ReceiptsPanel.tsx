@@ -126,7 +126,7 @@ export default function ReceiptsPanel({ api }: { api: Api }) {
     <section className="soci-card" aria-label="Ricevute">
       <div className="soci-toolbar">
         <div>
-          <p className="soci-kicker">DONAZIONI, RACCOLTE FONDI E QUOTE ASSOCIATIVE</p>
+          <p className="soci-kicker">Donazioni, raccolte fondi e quote associative</p>
           <h2>Ricevute</h2>
           <p>
             Scegli il tipo di ricevuta. Per le quote associative puoi registrare il pagamento o scaricare nuovamente la ricevuta già emessa, senza duplicare l’incasso.

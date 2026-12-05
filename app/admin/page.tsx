@@ -30,7 +30,8 @@ const EventEditor = dynamic(() => import("./EventEditor"));
 const VolunteersPanel = dynamic(() => import("./VolunteersPanel"));
 import { AccountingDashboard } from "./AccountingDashboard";
 import { MovementLedger } from "./MovementLedger";
-import { AdminSidebar } from "./AdminSidebar";
+import { AdminSidebar, NavIcon } from "./AdminSidebar";
+import { AdminDashboard } from "./AdminDashboard";
 import { MemberRoleEditor, type MemberAccessRole } from "./MemberRoleEditor";
 import "./admin-workspace.css";
 import {
@@ -265,6 +266,12 @@ export default function AreaSoci() {
     setItems((await res.json()).items);
     setDataLoaded(true);
   }, [api]);
+  // La dashboard legge gli stessi movimenti della Contabilità (una sola richiesta, già esistente).
+  const loadDashboard = useCallback(() => {
+    void load().catch((error) =>
+      setMessage(error instanceof Error ? error.message : "Impossibile caricare i conti."),
+    );
+  }, [load]);
   useEffect(() => {
     let active = true;
     lastActivity.current = Date.now();
@@ -714,7 +721,7 @@ export default function AreaSoci() {
             <div className="admin-mobile-bar">
               <button type="button" className="admin-mobile-toggle" aria-expanded={mobileMenuOpen}
                 aria-controls="admin-site-navigation" onClick={() => setMobileMenuOpen(open => !open)}>
-                <span aria-hidden="true">☰</span> Menu sezioni
+                <NavIcon name="menu" /> Menu sezioni
               </button>
               <span>{({
                 home: "Dashboard", register: "Contabilità", fundraising: "Raccolte fondi",
@@ -737,45 +744,17 @@ export default function AreaSoci() {
               />
               <div className="admin-main-content">
             {tab === "home" && (
-              <section className="admin-home-card" aria-label="Panoramica associazione">
-                <p className="admin-home-kicker">BENVENUTO NELL'AREA RISERVATA</p>
-                <h2>Ciao, {user.name}</h2>
-                <p>
-                  {user.role === "owner"
-                    ? "Tutto ciò che serve per amministrare Insieme Oltre, organizzato in un unico spazio. Seleziona un'area dalla barra laterale."
-                    : user.role === "accountant"
-                      ? "Gestisci conti e registrazioni dell'associazione. Le altre funzioni autorizzate sono nel menu laterale."
-                      : "Consulta le risorse e le attività di Insieme Oltre, con le sezioni autorizzate nel menu laterale."}
-                </p>
-                <h3 className="admin-home-quick-title">ACCESSI RAPIDI</h3>
-                <div className="admin-home-actions">
-                  <button type="button" className="admin-home-action" onClick={() => void openTab("register")}>
-                    <strong>Contabilità</strong>
-                    <span>Entrate, uscite, saldi di cassa e banca</span>
-                  </button>
-                  <button type="button" className="admin-home-action" onClick={() => void openTab("fundraising")}>
-                    <strong>Raccolte fondi</strong>
-                    <span>Consegne, incassi e rendiconti delle iniziative</span>
-                  </button>
-                  {(user.role === "owner" || user.role === "president" || user.role === "accountant") && (
-                    <Link className="admin-home-action" href="/admin/libri-sociali">
-                      <strong>Libri sociali</strong>
-                      <span>Soci, quote associative, volontari e verbali</span>
-                    </Link>
-                  )}
-                  {user.role === "owner" && (
-                    <button type="button" className="admin-home-action" onClick={() => void openTab("volunteers")}>
-                      <strong>Candidature volontari</strong><span>Persone da contattare, disponibilità e note</span>
-                    </button>
-                  )}
-                  {(user.role === "owner" && pending > 0) && (
-                    <button type="button" className="admin-home-action" onClick={() => void openTab("requests")}>
-                      <strong>{pending} richieste da gestire</strong>
-                      <span>Controlla le domande di accesso in attesa</span>
-                    </button>
-                  )}
-                </div>
-              </section>
+              <AdminDashboard
+                user={user}
+                items={items}
+                loaded={dataLoaded}
+                onLoad={loadDashboard}
+                api={api}
+                pending={pending}
+                canWrite={Boolean(write)}
+                onOpen={(next) => void openTab(next)}
+                onNewMovement={(kind) => void openTab("register").then(() => newMovement(kind))}
+              />
             )}
             {contentVisited && user.role === "owner" && <div hidden={tab !== "contents" && tab !== "stories"}><ContentEditor section={tab === "stories" ? "stories" : "contents"} /></div>}
             {tab === "events" && user.role === "owner" && <EventEditor api={api} />}

@@ -56,8 +56,8 @@ export function AccountingDashboard({
     >
       <div className="accounting-heading">
         <div>
-          <p className="soci-kicker">RISORSE DELL’ASSOCIAZIONE</p>
-          <h2>Ogni risorsa, un passo insieme.</h2>
+          <p className="soci-kicker">Risorse dell’associazione</p>
+          <h2>Contabilità</h2>
           <p>
             Cassa e banca sempre in vista. Entrate e spese dell’anno a
             confronto.
@@ -138,7 +138,7 @@ export function AccountingDashboard({
       </div>
       <div className="accounting-panels">
         <section className="soci-card">
-          <h3>Il ritmo dell’anno · {year}</h3>
+          <h3>Andamento mensile · {year}</h3>
           <p className="accounting-muted">
             Entrate e uscite mese per mese, in euro.
           </p>
@@ -194,7 +194,7 @@ export function AccountingDashboard({
           )}
         </section>
         <section className="soci-card">
-          <h3>Dove vanno le risorse</h3>
+          <h3>Uscite per categoria</h3>
           <p className="accounting-muted">Spese per categoria · {year}</p>
           {!loaded ? (
             <p>Caricamento categorie…</p>

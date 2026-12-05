@@ -1,9 +1,9 @@
 .soci {
   min-height: 100vh;
-  background: #f5f3ed;
-  color: #25382c;
+  background: var(--a-sunken);
+  color: var(--a-text);
   padding: 28px 24px 50px;
-  font-family: Arial, sans-serif;
+  font-family: inherit;
 }
 .soci * {
   box-sizing: border-box;
@@ -36,19 +36,19 @@
   line-height: 1.6;
 }
 .soci-kicker {
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: 0;
+  text-transform: none;
   font-size: 12px;
   font-weight: bold;
   margin: 0;
 }
 .soci button,
 .soci-tabs a {
-  border: 1px solid #b9c6b8;
-  border-radius: 10px;
+  border: 1px solid var(--a-border-strong);
+  border-radius: 8px;
   padding: 11px 16px;
   background: #fff;
-  color: #263e2e;
+  color: var(--a-text);
   cursor: pointer;
   font: inherit;
   font-size: 14px;
@@ -56,7 +56,7 @@
   min-height: 44px;
 }
 .soci button:hover {
-  background: #eef3ec;
+  background: var(--a-sunken);
 }
 .soci button:disabled {
   opacity: 0.55;
@@ -64,22 +64,22 @@
 }
 .soci .primary,
 .soci-tabs button[aria-pressed="true"] {
-  background: #345a43;
+  background: var(--a-accent);
   color: #fff;
-  border-color: #345a43;
+  border-color: var(--a-accent);
 }
 .soci button:focus-visible,
 .soci a:focus-visible,
 .soci input:focus-visible,
 .soci select:focus-visible,
 .soci textarea:focus-visible {
-  outline: 3px solid #bc812d;
+  outline: 3px solid var(--a-warn-line);
   outline-offset: 3px;
 }
 .soci-card {
   padding: 25px;
   background: #fff;
-  border: 1px solid #dde1d8;
+  border: 1px solid var(--a-border);
   border-radius: 16px;
   margin: 20px 0;
   box-shadow: 0 5px 22px #24342a04;
@@ -89,8 +89,8 @@
   gap: 20px;
   padding: 24px;
   margin: 24px 0;
-  background: #f6f8f2;
-  border: 1px solid #dce3d4;
+  background: var(--a-accent-soft);
+  border: 1px solid var(--a-border);
   border-radius: 12px;
   max-width: 760px;
 }
@@ -117,9 +117,9 @@
 .soci textarea,
 .soci select {
   font: inherit;
-  color: #263e2e;
+  color: var(--a-text);
   width: 100%;
-  border: 1px solid #adb8ad;
+  border: 1px solid var(--a-border-strong);
   background: #fff;
   border-radius: 8px;
   padding: 12px;
@@ -137,7 +137,7 @@
 }
 .soci-login p {
   font-size: 14px;
-  color: #586458;
+  color: var(--a-accent-ink);
 }
 .soci-tabs {
   display: flex;
@@ -156,8 +156,8 @@
   gap: 18px;
 }
 .soci-stats article {
-  background: #e9eee4;
-  border: 1px solid #dce3d4;
+  background: var(--a-accent-soft);
+  border: 1px solid var(--a-border);
   padding: 25px;
   border-radius: 16px;
   display: flex;
@@ -165,7 +165,7 @@
   gap: 12px;
 }
 .soci-stats article:last-child {
-  background: #345a43;
+  background: var(--a-accent);
   color: white;
 }
 .soci-stats strong {
@@ -185,7 +185,7 @@
 .soci-toolbar p {
   font-size: 14px;
   margin: 0;
-  color: #586458;
+  color: var(--a-accent-ink);
 }
 .soci-grid {
   display: grid;
@@ -232,18 +232,18 @@
 .soci caption {
   text-align: left;
   padding: 12px 0;
-  color: #586458;
+  color: var(--a-accent-ink);
 }
 .soci th {
   font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  background: #f3f5ef;
+  text-transform: none;
+  letter-spacing: 0;
+  background: var(--a-sunken);
 }
 .soci th,
 .soci td {
   padding: 15px 10px;
-  border-bottom: 1px solid #e4e7df;
+  border-bottom: 1px solid var(--a-border);
   vertical-align: top;
 }
 .soci td:first-child {
@@ -251,12 +251,12 @@
 }
 .soci small {
   display: block;
-  color: #586458;
+  color: var(--a-accent-ink);
   line-height: 1.5;
   margin-top: 5px;
 }
 .soci td.expense {
-  color: #a03328;
+  color: var(--a-danger);
 }
 .soci .cancelled {
   opacity: 0.65;
@@ -274,9 +274,9 @@
   padding: 8px;
 }
 .soci-message {
-  background: #fff2d9;
-  border: 1px solid #d6b57e;
-  border-radius: 10px;
+  background: var(--a-warn-soft);
+  border: 1px solid var(--a-warn-line);
+  border-radius: 8px;
   padding: 15px;
 }
 .soci-members {
@@ -290,10 +290,10 @@
   justify-content: space-between;
   gap: 16px;
   padding: 18px 0;
-  border-top: 1px solid #e4e7df;
+  border-top: 1px solid var(--a-border);
 }
 .soci details {
-  border-bottom: 1px solid #e4e7df;
+  border-bottom: 1px solid var(--a-border);
   padding: 15px 0;
 }
 .soci summary {
@@ -304,7 +304,7 @@
   font-size: 12px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  background: #f5f6f2;
+  background: var(--a-sunken);
   padding: 15px;
 }
 .soci footer {
@@ -394,25 +394,25 @@
   gap: 12px;
 }
 .soci-menu-cards .soci-menu-link {
-  border: 1px solid #b9c6b8;
-  border-radius: 10px;
+  border: 1px solid var(--a-border-strong);
+  border-radius: 8px;
   background: #fff;
-  color: #263e2e;
+  color: var(--a-text);
   text-decoration: none;
 }
 .soci-menu-cards .soci-menu-link:hover {
-  background: #eef3ec;
+  background: var(--a-sunken);
 }
 .soci-menu-cards strong {
   font-size: 21px;
 }
 .soci-menu-cards span {
   font-weight: 400;
-  color: #586458;
+  color: var(--a-accent-ink);
 }
 .access-forms {
   margin-top: 25px;
-  border-top: 1px solid #dde1d8;
+  border-top: 1px solid var(--a-border);
   padding-top: 20px;
 }
 .access-forms .soci-card {
@@ -480,15 +480,15 @@
   margin-bottom: 24px;
 }
 .access-inbox-heading .soci-kicker {
-  color: #77836e;
+  color: var(--a-text-2);
   font-size: 11px;
-  letter-spacing: 0.15em;
+  letter-spacing: 0;
   margin: 0 0 8px;
 }
 .access-inbox-heading h2 {
   font-size: clamp(27px, 3vw, 34px);
   font-weight: 600;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.01em;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -496,7 +496,7 @@
 }
 .access-inbox-heading p:last-child {
   font-size: 15px;
-  color: #697566;
+  color: var(--a-text-2);
   margin: 0;
   line-height: 1.65;
 }
@@ -513,21 +513,21 @@
   place-items: center;
   min-width: 31px;
   height: 31px;
-  border-radius: 10px;
-  background: #e9ddc3;
-  color: #725723;
+  border-radius: 8px;
+  background: var(--a-warn-line);
+  color: var(--a-warn);
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0;
 }
 .access-email-banner {
   display: flex;
   align-items: center;
   gap: 16px;
-  background: #e9eee4;
-  border: 1px solid #d9e2d1;
+  background: var(--a-accent-soft);
+  border: 1px solid var(--a-border);
   padding: 19px 22px;
-  border-radius: 14px;
+  border-radius: 12px;
   margin-bottom: 25px;
 }
 .access-email-icon {
@@ -536,8 +536,8 @@
   width: 43px;
   height: 43px;
   border-radius: 12px;
-  background: #dce6d4;
-  color: #496345;
+  background: var(--a-accent-soft);
+  color: var(--a-accent-ink);
   flex-shrink: 0;
 }
 .access-email-banner > div:nth-child(2) {
@@ -549,24 +549,24 @@
 }
 .access-email-banner p {
   font-size: 13px;
-  color: #65735e;
+  color: var(--a-accent-ink);
   margin: 5px 0 0;
   overflow-wrap: anywhere;
 }
 .access-email-banner > button {
   background: transparent;
-  border-color: #bac9ae;
+  border-color: var(--a-border-strong);
   font-size: 13px;
 }
 .access-email-warning {
-  background: #fff1d7;
-  border-color: #ead5ab;
+  background: var(--a-warn-soft);
+  border-color: var(--a-warn-line);
 }
 .access-filters {
   display: flex;
   gap: 5px;
   flex-wrap: wrap;
-  border-bottom: 1px solid #dce1d5;
+  border-bottom: 1px solid var(--a-border);
   margin: 0 0 25px;
   padding-bottom: 13px;
 }
@@ -576,9 +576,9 @@
   gap: 9px;
   border: 0;
   background: transparent;
-  color: #717a6c;
+  color: var(--a-text-2);
   padding: 10px 16px;
-  border-radius: 9px;
+  border-radius: 8px;
   font-size: 13px;
 }
 .soci .access-filters button span {
@@ -586,12 +586,12 @@
   place-items: center;
   min-width: 23px;
   height: 23px;
-  background: #e9ece3;
+  background: var(--a-sunken-2);
   border-radius: 6px;
   font-size: 11px;
 }
 .soci .access-filters button[aria-pressed="true"] {
-  background: #345a43;
+  background: var(--a-accent);
   color: #fff;
 }
 .soci .access-filters button[aria-pressed="true"] span {
@@ -607,8 +607,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 320px;
   background: #fff;
-  border: 1px solid #dce2d6;
-  border-radius: 18px;
+  border: 1px solid var(--a-border);
+  border-radius: 16px;
   overflow: hidden;
   box-shadow: 0 6px 22px #30452a04;
 }
@@ -626,12 +626,12 @@
   flex-shrink: 0;
   width: 57px;
   height: 57px;
-  border: 1px solid #e3dece;
-  background: #f3eee2;
-  color: #8a7549;
+  border: 1px solid var(--a-border);
+  background: var(--a-sunken);
+  color: var(--a-warn);
   border-radius: 16px;
   font-size: 19px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.02em;
 }
 .access-person-heading h3 {
@@ -645,12 +645,12 @@
   align-items: center;
   gap: 7px;
   font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  font-weight: 700;
-  color: #9c732c;
-  background: #fbf1dc;
-  border-radius: 5px;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600;
+  color: var(--a-warn);
+  background: var(--a-warn-soft);
+  border-radius: 6px;
   padding: 5px 8px;
 }
 .access-status > span {
@@ -660,16 +660,16 @@
   border-radius: 50%;
 }
 .access-status-approved {
-  color: #3a6b4e;
-  background: #e8f0e6;
+  color: var(--a-accent-ink);
+  background: var(--a-sunken);
 }
 .access-status-rejected {
-  color: #9c5b51;
-  background: #faeeeb;
+  color: var(--a-danger);
+  background: var(--a-danger-soft);
 }
 .access-status-processing {
-  color: #5f6d90;
-  background: #edf0f7;
+  color: var(--a-text-2);
+  background: var(--a-sunken);
 }
 .access-details {
   display: grid;
@@ -684,7 +684,7 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  color: #7f8778;
+  color: var(--a-text-2);
   font-size: 11px;
   font-weight: 500;
   margin-bottom: 7px;
@@ -695,20 +695,20 @@
 }
 .access-details dd {
   margin: 0;
-  color: #34432e;
+  color: var(--a-text);
   font-size: 14px;
   line-height: 1.5;
   font-weight: 500;
   overflow-wrap: anywhere;
 }
 .access-mail-status {
-  border-top: 1px solid #edf0e9;
+  border-top: 1px solid var(--a-border);
   padding-top: 17px;
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  color: #6f7d65;
+  color: var(--a-text-2);
   font-size: 11px;
 }
 .access-mail-status svg {
@@ -716,7 +716,7 @@
   height: 15px;
 }
 .access-mail-status.is-unsent {
-  color: #9b7537;
+  color: var(--a-warn);
 }
 .soci .access-mail-status button {
   font-size: 11px;
@@ -732,8 +732,8 @@
 }
 .access-decision {
   padding: 27px 25px;
-  background: #f7f8f3;
-  border-left: 1px solid #e4e9dd;
+  background: var(--a-accent-soft);
+  border-left: 1px solid var(--a-border);
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -745,14 +745,14 @@
   font-size: 14px;
 }
 .access-decision-title svg {
-  color: #708566;
+  color: var(--a-text-2);
   width: 17px;
   height: 17px;
 }
 .access-decision > p {
   font-size: 12px;
   line-height: 1.65;
-  color: #7b8572;
+  color: var(--a-text-2);
   margin: 10px 0 19px;
 }
 .soci .access-decision label {
@@ -803,7 +803,7 @@
 .soci .access-decision .access-reject {
   background: transparent;
   border: 0;
-  color: #887267;
+  color: var(--a-text-2);
   font-weight: 500;
   font-size: 11px;
   margin: 7px 0;
@@ -814,13 +814,13 @@
   font-size: 10px;
   line-height: 1.6;
   text-align: center;
-  color: #929b89;
+  color: var(--a-text-2);
   margin-top: 10px;
 }
 .access-completed {
   padding: 30px;
-  background: #f7f8f3;
-  border-left: 1px solid #e4e9dd;
+  background: var(--a-accent-soft);
+  border-left: 1px solid var(--a-border);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -829,32 +829,32 @@
 .access-completed > svg {
   width: 30px;
   height: 30px;
-  color: #6e8560;
+  color: var(--a-text-2);
 }
 .access-completed strong {
   font-size: 15px;
 }
 .access-completed p {
   font-size: 12px;
-  color: #77836e;
+  color: var(--a-text-2);
   margin: 0;
 }
 .access-invite-warning {
   font-size: 12px;
-  color: #9b7537;
+  color: var(--a-warn);
 }
 .access-empty {
-  border: 1px dashed #d6ddce;
+  border: 1px dashed var(--a-border);
   border-radius: 16px;
   min-height: 220px;
   text-align: center;
   padding: 45px 20px;
-  background: #fbfcf8;
+  background: var(--a-accent-soft);
 }
 .access-empty > svg {
   width: 32px;
   height: 32px;
-  color: #819775;
+  color: var(--a-text-2);
   display: block;
   margin: 0 auto 17px;
 }
@@ -864,21 +864,21 @@
 }
 .access-empty p {
   font-size: 13px;
-  color: #7d8774;
+  color: var(--a-text-2);
   margin: 0;
 }
 .access-feedback {
   padding: 14px 18px;
-  border: 1px solid #d6e2cc;
-  background: #edf4e8;
-  color: #48643b;
-  border-radius: 10px;
+  border: 1px solid var(--a-border);
+  background: var(--a-accent-soft);
+  color: var(--a-accent-ink);
+  border-radius: 8px;
   font-size: 13px;
 }
 .access-feedback.is-error {
-  background: #fff0e9;
-  border-color: #edcebe;
-  color: #915a43;
+  background: var(--a-danger-soft);
+  border-color: var(--a-danger-line);
+  color: var(--a-danger);
 }
 .access-load-more {
   margin-top: 20px;
@@ -924,7 +924,7 @@
   .access-decision,
   .access-completed {
     border-left: 0;
-    border-top: 1px solid #e4e9dd;
+    border-top: 1px solid var(--a-border);
     padding: 23px 21px;
   }
   .access-decision > p {
@@ -975,10 +975,10 @@
   }
 }
 .soci .primary:hover {
-  background: #284b35;
+  background: var(--a-accent);
 }
 .soci .access-filters button[aria-pressed="true"]:hover {
-  background: #284b35;
+  background: var(--a-accent);
 }
 .access-feedback {
   margin: 0 0 18px;
@@ -1037,13 +1037,13 @@
 }
 .accounting-heading h2 {
   font-size: clamp(26px, 3vw, 36px);
-  letter-spacing: -0.03em;
+  letter-spacing: -0.01em;
   margin: 8px 0 12px;
   font-weight: 600;
 }
 .accounting-heading p:last-child,
 .accounting-muted {
-  color: #687662;
+  color: var(--a-text-2);
   font-size: 14px;
   line-height: 1.65;
 }
@@ -1056,8 +1056,8 @@
   gap: 16px;
 }
 .accounting-balances article {
-  border: 1px solid #dce3d5;
-  border-radius: 18px;
+  border: 1px solid var(--a-border);
+  border-radius: 16px;
   padding: 26px;
   background: #fff;
   display: flex;
@@ -1068,7 +1068,7 @@
 .accounting-balances article strong {
   font-size: clamp(25px, 3vw, 36px);
   font-weight: 600;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
 .accounting-balances article span {
@@ -1076,16 +1076,16 @@
 }
 .accounting-balances article small {
   font-size: 12px;
-  color: #75816e;
+  color: var(--a-text-2);
   line-height: 1.5;
 }
 .accounting-balances .accounting-total {
-  background: #345a43;
+  background: var(--a-accent);
   color: white;
-  border-color: #345a43;
+  border-color: var(--a-accent);
 }
 .accounting-balances .accounting-total small {
-  color: #d8e5d4;
+  color: var(--a-border);
 }
 .accounting-period {
   display: grid;
@@ -1093,9 +1093,9 @@
   gap: 18px;
   margin: 18px 0 0;
   padding: 24px;
-  border: 1px solid #dce3d5;
+  border: 1px solid var(--a-border);
   border-radius: 16px;
-  background: #f8f9f4;
+  background: var(--a-accent-soft);
 }
 .accounting-period > div {
   display: flex;
@@ -1104,7 +1104,7 @@
 }
 .accounting-period span {
   font-size: 13px;
-  color: #697763;
+  color: var(--a-text-2);
 }
 .accounting-period strong {
   font-size: 24px;
@@ -1114,14 +1114,14 @@
   grid-column: 1/-1;
   margin: 0;
   font-size: 12px;
-  color: #75816e;
+  color: var(--a-text-2);
   line-height: 1.6;
 }
 .accounting-income {
-  color: #345f43;
+  color: var(--a-text);
 }
 .accounting-expense {
-  color: #a04d3c;
+  color: var(--a-danger);
 }
 .accounting-panels {
   display: grid;
@@ -1140,11 +1140,11 @@
   display: flex;
   gap: 18px;
   font-size: 12px;
-  color: #517149;
+  color: var(--a-accent-ink);
   margin: 25px 0 15px;
 }
 .accounting-legend span:last-child {
-  color: #ba8066;
+  color: var(--a-danger);
 }
 .accounting-chart {
   display: grid;
@@ -1161,7 +1161,7 @@
 .accounting-month > span {
   font-size: 10px;
   text-align: center;
-  color: #75816e;
+  color: var(--a-text-2);
 }
 .accounting-bars {
   display: flex;
@@ -1169,16 +1169,16 @@
   justify-content: center;
   gap: 3px;
   height: 120px;
-  border-bottom: 1px solid #dce3d5;
+  border-bottom: 1px solid var(--a-border);
 }
 .accounting-bars i {
-  background: #668263;
+  background: var(--a-border-strong);
   width: 38%;
-  border-radius: 3px 3px 0 0;
+  border-radius: 6px 3px 0 0;
   min-height: 0;
 }
 .accounting-bars i:last-child {
-  background: #c59980;
+  background: var(--a-danger-soft);
 }
 .accounting-categories,
 .accounting-recent ul {
@@ -1203,14 +1203,14 @@
   border: 0;
   border-radius: 8px;
   overflow: hidden;
-  accent-color: #8c9a73;
-  background: #eef1e7;
+  accent-color: var(--a-text-2);
+  background: var(--a-accent-soft);
 }
 .accounting-categories progress::-webkit-progress-bar {
-  background: #eef1e7;
+  background: var(--a-accent-soft);
 }
 .accounting-categories progress::-webkit-progress-value {
-  background: #8c9a73;
+  background: var(--a-border-strong);
   border-radius: 8px;
 }
 .accounting-recent li {
@@ -1218,7 +1218,7 @@
   justify-content: space-between;
   gap: 20px;
   padding: 16px 0;
-  border-top: 1px solid #e5eadf;
+  border-top: 1px solid var(--a-border);
   font-size: 14px;
 }
 .accounting-recent li > span {
@@ -1230,14 +1230,14 @@
 }
 .accounting-empty {
   padding: 24px 0;
-  color: #687662;
+  color: var(--a-text-2);
   font-size: 14px;
   line-height: 1.7;
 }
 .accounting-transfer {
-  background: #edf2e7;
-  border: 1px solid #d8e2cc;
-  border-radius: 10px;
+  background: var(--a-accent-soft);
+  border: 1px solid var(--a-border);
+  border-radius: 8px;
   padding: 16px;
   font-size: 14px;
   margin: 0;
@@ -1309,10 +1309,10 @@
   }
   .accounting-balances .accounting-total {
     background: white;
-    color: #25382c;
+    color: var(--a-text);
   }
   .accounting-balances .accounting-total small {
-    color: #687662;
+    color: var(--a-text-2);
   }
 }
 .accounting-quick-actions {
@@ -1323,4 +1323,249 @@
 }
 #movement-editor {
   scroll-margin-top: 24px;
+}
+
+/* ==========================================================================
+   Sistema del gestionale: base comune a tutte le schermate riservate.
+   Token in app/admin/admin-system.css. Agisce solo dentro .soci.
+   ========================================================================== */
+.soci {
+  background: var(--a-bg);
+  color: var(--a-text);
+  font-family: var(--a-font);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.soci :where(h1, h2, h3, h4) { color: var(--a-text); font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; text-wrap: balance; }
+.soci h2 { font-size: 22px; }
+.soci h3 { font-size: 17px; }
+.soci p { line-height: 1.6; }
+.soci small { color: var(--a-muted); font-size: 13px; }
+.soci :where(td, th, strong, output, .num) { font-variant-numeric: tabular-nums; }
+.soci-kicker {
+  margin: 0;
+  color: var(--a-muted);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Superfici */
+.soci-card {
+  background: var(--a-surface);
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-r-panel);
+  box-shadow: var(--a-shadow);
+  padding: 24px;
+}
+.soci-card .soci-card { box-shadow: none; background: var(--a-sunken); border-radius: var(--a-r-card); }
+
+/* Pulsanti: secondario neutro, primario verde, distruttivo con testo esplicito */
+.soci button,
+.soci-tabs a {
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid var(--a-border-strong);
+  border-radius: var(--a-r-control);
+  background: var(--a-surface);
+  color: var(--a-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color var(--a-fast) var(--a-ease), border-color var(--a-fast) var(--a-ease), color var(--a-fast) var(--a-ease), transform var(--a-fast) var(--a-ease);
+}
+.soci button:hover:not(:disabled) { background: var(--a-sunken); border-color: rgba(31, 42, 35, 0.32); }
+.soci button:active:not(:disabled) { transform: scale(0.98); }
+.soci button:disabled { opacity: 0.5; cursor: not-allowed; }
+.soci .primary,
+.soci-tabs button[aria-pressed="true"] {
+  background: var(--a-accent);
+  border-color: var(--a-accent);
+  color: #fff;
+}
+.soci .primary:hover:not(:disabled),
+.soci-tabs button[aria-pressed="true"]:hover:not(:disabled) { background: var(--a-accent-hover); border-color: var(--a-accent-hover); color: #fff; }
+.soci :where(button.danger, button.is-danger, .soci-danger) { color: var(--a-danger); border-color: var(--a-danger-line); }
+.soci :where(button.danger, button.is-danger, .soci-danger):hover:not(:disabled) { background: var(--a-danger-soft); }
+
+/* Fuoco visibile ovunque, nei colori del logo */
+.soci :is(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--a-focus);
+  outline-offset: 2px;
+}
+
+/* Campi */
+.soci label { gap: 8px; color: var(--a-text); font-size: 14px; font-weight: 500; }
+.soci input,
+.soci textarea,
+.soci select {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--a-border-strong);
+  border-radius: var(--a-r-control);
+  background: var(--a-surface);
+  color: var(--a-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 400;
+  transition: border-color var(--a-fast) var(--a-ease), box-shadow var(--a-fast) var(--a-ease);
+}
+.soci input::placeholder, .soci textarea::placeholder { color: var(--a-muted); opacity: 1; }
+.soci :is(input, textarea, select):hover:not(:disabled) { border-color: rgba(31, 42, 35, 0.36); }
+.soci :is(input, textarea, select):focus { border-color: var(--a-accent); box-shadow: 0 0 0 3px rgba(47, 90, 64, 0.14); }
+.soci :is(input, textarea, select):disabled { background: var(--a-sunken); color: var(--a-muted); }
+.soci :is(input, textarea, select)[aria-invalid="true"] { border-color: var(--a-danger); }
+.soci select {
+  appearance: none;
+  padding-right: 36px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%234b564e' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+}
+.soci input[type="checkbox"],
+.soci input[type="radio"] { width: 20px; height: 20px; min-height: 20px; padding: 0; accent-color: var(--a-accent); box-shadow: none; }
+.soci input[type="file"] { padding: 8px; background: var(--a-sunken); border-style: dashed; }
+.soci input[type="file"]::file-selector-button {
+  margin-right: 12px; padding: 6px 12px; border: 1px solid var(--a-border-strong); border-radius: 6px;
+  background: var(--a-surface); color: var(--a-text); font: inherit; font-size: 14px; cursor: pointer;
+}
+.soci .soci-check { gap: 12px; font-weight: 400; line-height: 1.5; }
+
+/* Messaggi e notifiche: icona testuale implicita nel colore + bordo a sinistra, mai solo colore */
+.soci-message {
+  padding: 12px 16px;
+  border: 1px solid var(--a-warn-line);
+  border-left-width: 4px;
+  border-radius: var(--a-r-control);
+  background: var(--a-warn-soft);
+  color: var(--a-text);
+}
+.soci [role="status"]:not(:empty):not(.soci-message) { color: var(--a-text-2); }
+
+/* Tabelle: intestazioni in chiaro, righe compatte, importi allineati a destra */
+.soci table { font-size: 14px; }
+.soci th {
+  padding: 8px 12px;
+  background: var(--a-sunken);
+  color: var(--a-text-2);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+.soci td { padding: 12px; border-bottom: 1px solid var(--a-border); }
+.soci th { border-bottom: 1px solid var(--a-border); }
+.soci tbody tr:hover > td { background: rgba(243, 242, 237, 0.6); }
+.soci caption { color: var(--a-muted); font-size: 13px; }
+.soci td.expense { color: var(--a-expense); }
+.soci .cancelled { opacity: 1; color: var(--a-muted); }
+.soci .cancelled td { background: repeating-linear-gradient(-45deg, transparent 0 8px, rgba(31, 42, 35, 0.025) 8px 16px); }
+
+/* Dettagli espandibili */
+.soci details { border-bottom: 1px solid var(--a-border); }
+.soci summary { color: var(--a-text); font-weight: 500; }
+.soci summary:hover { color: var(--a-accent-ink); }
+.soci pre { border-radius: var(--a-r-control); background: var(--a-sunken); }
+
+/* Tab di filtro */
+.soci-tabs { gap: 8px; }
+
+/* Piè di pagina del gestionale: una riga discreta */
+.soci footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-top: 40px;
+  padding: 20px 0 0;
+  border-top: 1px solid var(--a-border);
+  background: transparent;
+  color: var(--a-muted);
+  font-size: 13px;
+}
+.soci footer a { color: var(--a-text-2); font-weight: 500; text-decoration: none; }
+.soci footer a:hover { color: var(--a-accent-ink); text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 600px) { .soci footer { flex-direction: column; align-items: flex-start; gap: 8px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .soci *, .soci *::before, .soci *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  .soci button:active:not(:disabled) { transform: none; }
+}
+
+/* ---------- Contabilità: cruscotto in testa al registro ---------- */
+.soci .accounting-heading h2 { font-size: 28px; letter-spacing: -0.02em; }
+.soci .accounting-balances article { padding: 20px; gap: 8px; border-radius: var(--a-r-panel); box-shadow: var(--a-shadow); }
+.soci .accounting-balances article span { color: var(--a-text-2); font-weight: 500; }
+.soci .accounting-balances article strong { font-size: clamp(24px, 2.4vw, 32px); white-space: nowrap; overflow-wrap: normal; }
+.soci .accounting-balances .accounting-total { background: #24442f; border-color: transparent; color: #f3f1e8; }
+.soci .accounting-balances .accounting-total span { color: #d5ddd2; }
+.soci .accounting-balances .accounting-total small { color: #c3ccc0; }
+.soci .accounting-period { background: var(--a-surface); border-radius: var(--a-r-panel); padding: 20px; box-shadow: var(--a-shadow); }
+.soci .accounting-period span { color: var(--a-text-2); font-size: 14px; }
+.soci .accounting-period strong { white-space: nowrap; overflow-wrap: normal; }
+.soci .accounting-period p { color: var(--a-muted); font-size: 13px; }
+.soci .accounting-income { color: var(--a-income); }
+.soci .accounting-expense { color: var(--a-expense); }
+.soci .accounting-dashboard h3 { font-size: 17px; }
+.soci .accounting-legend { color: var(--a-text-2); font-size: 13px; }
+.soci .accounting-legend span:last-child { color: var(--a-text-2); }
+.soci .accounting-chart { height: 180px; background-image: linear-gradient(var(--a-border) 1px, transparent 1px); background-size: 100% 25%; }
+.soci .accounting-bars { height: 150px; border-bottom-color: var(--a-border-strong); }
+.soci .accounting-bars i { background: var(--a-income); width: min(12px, 38%); border-radius: 3px 3px 0 0; }
+.soci .accounting-bars i:last-child { background: #e0806f; }
+.soci .accounting-month > span { font-size: 12px; color: var(--a-muted); }
+.soci .accounting-categories li { margin-bottom: 16px; }
+.soci .accounting-categories li > div { font-size: 14px; }
+.soci .accounting-categories progress { height: 6px; border-radius: 3px; background: var(--a-sunken-2); accent-color: #e0806f; }
+.soci .accounting-categories progress::-webkit-progress-bar { background: var(--a-sunken-2); }
+.soci .accounting-categories progress::-webkit-progress-value { background: #e0806f; border-radius: 3px; }
+.soci .accounting-categories progress::-moz-progress-bar { background: #e0806f; }
+.soci .accounting-recent li { padding: 12px 0; }
+.soci .accounting-transfer { background: var(--a-sunken); border-radius: var(--a-r-card); }
+@media (max-width: 760px) {
+  .soci .accounting-heading h2 { font-size: 24px; }
+  .soci .accounting-balances article strong { font-size: 22px; }
+  .soci .accounting-chart { height: 150px; }
+  .soci .accounting-bars { height: 120px; }
+  .soci .accounting-month > span { font-size: 11px; }
+}
+.soci .accounting-panels { align-items: start; }
+.soci .accounting-legend span:first-child { color: var(--a-income); }
+.soci .accounting-legend span:last-child { color: var(--a-expense); }
+
+/* Barra superiore comune alle pagine riservate (Questionari, Imposta password): stessa misura del gestionale. */
+.soci.qs-admin { padding: 0 24px 40px; }
+.soci.qs-admin::before { content: ""; position: fixed; inset: 0 0 auto; z-index: 50; height: 3px; background: var(--a-tricolor); }
+.soci.qs-admin .soci-header { min-height: 72px; margin: 0 0 24px; padding: 16px 0; gap: 16px; border-bottom: 1px solid var(--a-border); }
+.soci.qs-admin .soci-header img { width: 56px; height: auto; }
+.soci.qs-admin .soci-header h1 { margin: 0; font-size: 24px; }
+.soci.qs-admin .soci-header p:last-child { margin: 2px 0 0; color: var(--a-text-2); font-size: 14px; }
+.soci.qs-admin .qs-header-actions a { min-height: 40px; padding: 8px 16px; font-weight: 500; }
+.soci.qs-admin .qs-big { min-height: 48px; padding: 12px 20px; font-size: 15px; font-weight: 600; }
+@media (max-width: 700px) {
+  .soci.qs-admin { padding: 0 16px 32px; }
+  .soci.qs-admin .soci-header { flex-wrap: wrap; }
+  .soci.qs-admin .soci-header img { width: 44px; }
+  .soci.qs-admin .soci-header h1 { font-size: 20px; }
+}
+
+/* Accesso e impostazione password: una scheda centrata, il logo sopra, nessuna distrazione. */
+.soci .soci-login { max-width: 440px; margin: 32px auto; padding: 32px; }
+.soci .soci-login h2 { margin: 0 0 8px; font-size: 24px; }
+.soci .soci-login label { margin: 16px 0; }
+.soci .soci-login .primary, .soci .soci-login > form > button { width: 100%; min-height: 48px; margin: 8px 0 0; font-size: 15px; font-weight: 600; }
+.soci:not(.admin-area):not(.qs-admin):not(.books-page) { padding-top: 48px; }
+@media (max-width: 600px) { .soci .soci-login { padding: 24px 20px; margin: 16px auto; } }
+.soci .access-decision .access-role-extra { flex-direction: row; text-align: left; font-size: 14px; }
+/* Il menu a tendina conserva la freccia anche dove un componente ridefinisce lo sfondo. */
+.soci select:not([multiple]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%234b564e' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 12px center !important;
+  padding-right: 36px !important;
 }

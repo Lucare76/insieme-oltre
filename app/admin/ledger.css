@@ -32,13 +32,13 @@
   height: 22px;
   padding: 0 6px;
   border-radius: 999px;
-  background: #345a43;
+  background: var(--a-accent);
   color: #fff;
   font-size: 12px;
 }
 .ledger-chevron {
   font-size: 12px;
-  color: #586458;
+  color: var(--a-accent-ink);
 }
 .ledger-chips {
   display: flex;
@@ -52,12 +52,12 @@
   min-height: 36px;
   padding: 6px 12px;
   border-radius: 999px;
-  background: #edf2e7;
-  border-color: #cbd8c2;
+  background: var(--a-accent-soft);
+  border-color: var(--a-border);
   font-size: 13px;
 }
 .soci .ledger-chips button:hover {
-  background: #e1eadb;
+  background: var(--a-accent-soft);
 }
 .soci .ledger-reset {
   margin-left: auto;
@@ -73,8 +73,8 @@
   align-items: end;
   margin-top: 14px;
   padding: 18px;
-  background: #f8f9f4;
-  border: 1px solid #dce3d5;
+  background: var(--a-accent-soft);
+  border: 1px solid var(--a-border);
   border-radius: 12px;
 }
 .ledger-filters-more[hidden] {
@@ -107,14 +107,14 @@
   gap: 8px;
   min-width: 0;
   padding: 18px 20px;
-  background: #f8f9f4;
-  border: 1px solid #dce3d5;
-  border-radius: 14px;
+  background: var(--a-accent-soft);
+  border: 1px solid var(--a-border);
+  border-radius: 12px;
 }
 .ledger-totals article span {
   font-size: 13px;
   font-weight: 600;
-  color: #586458;
+  color: var(--a-accent-ink);
 }
 .ledger-totals i {
   display: inline-grid;
@@ -123,7 +123,7 @@
   height: 20px;
   margin-right: 4px;
   border-radius: 6px;
-  background: #e3eadc;
+  background: var(--a-accent-soft);
   font-size: 12px;
   font-style: normal;
 }
@@ -141,7 +141,7 @@
   gap: 8px 16px;
   margin-top: 26px;
   padding-top: 18px;
-  border-top: 1px solid #e4e7df;
+  border-top: 1px solid var(--a-border);
 }
 .ledger-results-count {
   margin: 0;
@@ -151,7 +151,7 @@
   flex-basis: 100%;
   margin: 0;
   font-size: 13px;
-  color: #687662;
+  color: var(--a-text-2);
 }
 .soci .ledger-info button {
   width: 28px;
@@ -160,7 +160,7 @@
   margin-left: 6px;
   padding: 0;
   border-radius: 50%;
-  font-family: Georgia, serif;
+  font-family: inherit;
   font-style: italic;
   vertical-align: middle;
 }
@@ -169,31 +169,31 @@
   max-width: 640px;
   margin-top: 8px;
   padding: 12px 14px;
-  background: #edf2e7;
-  border: 1px solid #d8e2cc;
-  border-radius: 10px;
-  color: #25382c;
+  background: var(--a-accent-soft);
+  border: 1px solid var(--a-border);
+  border-radius: 8px;
+  color: var(--a-text);
 }
 .ledger-table-wrap {
   margin-top: 12px;
 }
 .ledger-table .ledger-month-row th {
   padding: 13px 12px;
-  background: #eaf1e6;
-  color: #30543b;
-  border-top: 1px solid #cedecc;
+  background: var(--a-accent-soft);
+  color: var(--a-text);
+  border-top: 1px solid var(--a-border);
   font-size: 14px;
-  font-weight: 750;
+  font-weight: 600;
   text-align: left;
 }
 .ledger-cards > li.ledger-month-card-label {
   display: block;
   padding: 11px 14px;
   margin-top: 9px;
-  background: #eaf1e6;
-  color: #30543b;
-  border-color: #cedecc;
-  font-weight: 750;
+  background: var(--a-accent-soft);
+  color: var(--a-text);
+  border-color: var(--a-border);
+  font-weight: 600;
 }
 .soci .ledger-num {
   text-align: right;
@@ -214,10 +214,10 @@
   display: inline-block;
   margin-top: 6px;
   padding: 2px 10px;
-  border: 1px solid #e6d3b0;
+  border: 1px solid var(--a-warn-line);
   border-radius: 999px;
-  background: #f7efe0;
-  color: #6d4f1f;
+  background: var(--a-warn-soft);
+  color: var(--a-warn);
   font-size: 12px;
   font-weight: 600;
 }
@@ -225,21 +225,21 @@
   display: inline-block;
   margin-left: 8px;
   padding: 1px 8px;
-  border: 1px solid #e2b8ae;
+  border: 1px solid var(--a-danger-line);
   border-radius: 6px;
-  background: #f6e3df;
-  color: #8a3427;
+  background: var(--a-danger-soft);
+  color: var(--a-danger);
   font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
 }
 .ledger .is-cancelled td {
-  background: #fbfaf7;
+  background: var(--a-sunken);
 }
 .ledger .is-cancelled .ledger-desc,
 .ledger .is-cancelled .ledger-amount {
-  color: #6d756a;
+  color: var(--a-text-2);
   text-decoration: line-through;
 }
 .ledger-actions {
@@ -267,7 +267,7 @@
   min-width: 200px;
   padding: 6px;
   background: #fff;
-  border: 1px solid #dde1d8;
+  border: 1px solid var(--a-border);
   border-radius: 12px;
   box-shadow: 0 12px 30px #24342a1f;
 }
@@ -295,11 +295,11 @@
   min-width: 0;
   padding: 16px;
   background: #fff;
-  border: 1px solid #dde1d8;
-  border-radius: 14px;
+  border: 1px solid var(--a-border);
+  border-radius: 12px;
 }
 .ledger-cards > li.is-cancelled {
-  background: #fbfaf7;
+  background: var(--a-sunken);
   border-style: dashed;
 }
 .ledger-card-top {
@@ -315,7 +315,7 @@
   display: block;
   margin-bottom: 4px;
   font-size: 13px;
-  color: #586458;
+  color: var(--a-accent-ink);
 }
 .ledger-card-top .ledger-desc {
   font-size: 16px;
@@ -333,14 +333,14 @@
   gap: 8px 16px;
   margin: 0;
   padding-top: 10px;
-  border-top: 1px solid #eef0ea;
+  border-top: 1px solid var(--a-border);
 }
 .ledger-cards dt {
   font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: #687662;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--a-text-2);
 }
 .ledger-cards dd {
   margin: 2px 0 0;
@@ -352,7 +352,7 @@
 }
 .ledger-state {
   padding: 24px 0;
-  color: #687662;
+  color: var(--a-text-2);
   font-size: 14px;
 }
 @media (max-width: 1100px) and (min-width: 861px) {
@@ -401,3 +401,24 @@
     display: block !important;
   }
 }
+
+/* Rifinitura: superfici neutre, il colore resta agli importi; segno e testo distinguono sempre gli stati. */
+.soci .ledger-filters-more { background: var(--a-sunken); }
+.soci .ledger-chips button { background: var(--a-surface); }
+.soci .ledger-chips button:hover { background: var(--a-sunken); }
+.ledger-count { background: var(--a-text); }
+.ledger-totals article { background: var(--a-surface); box-shadow: var(--a-shadow); }
+.ledger-totals article span { color: var(--a-text-2); font-weight: 500; font-size: 14px; }
+.ledger-totals i { background: var(--a-sunken-2); color: var(--a-text-2); }
+.ledger-totals strong { letter-spacing: -0.01em; white-space: nowrap; overflow-wrap: normal; }
+.soci .ledger-table th { position: sticky; top: 0; z-index: 1; }
+.ledger-table .ledger-month-row th { position: static; background: var(--a-sunken); color: var(--a-text); font-weight: 600; border-top: 1px solid var(--a-border); }
+.ledger-cards > li.ledger-month-card-label { background: transparent; border: 0; padding: 16px 4px 0; color: var(--a-text-2); }
+.ledger-project { border-color: var(--a-border); background: var(--a-sunken); color: var(--a-text-2); font-weight: 500; }
+.soci .ledger-amount { color: var(--a-text); }
+.soci .ledger-amount.accounting-expense { color: var(--a-expense); }
+.ledger-badge { font-size: 12px; }
+.ledger .is-cancelled td { background: var(--a-sunken); }
+.ledger-menu [role="menu"] { border-radius: var(--a-r-card); box-shadow: 0 12px 32px rgba(31, 42, 35, 0.14); }
+.ledger-cards dt { font-size: 12px; font-weight: 500; }
+.ledger-cards > li { box-shadow: var(--a-shadow); }

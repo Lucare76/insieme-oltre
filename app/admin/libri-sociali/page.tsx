@@ -312,7 +312,7 @@ export default function Page() {
   <header className="books-header">
    <Link className="books-brand" href="/"><Image src="/insieme-oltre-logo.png" alt="Insieme Oltre" width={140} height={104}/></Link>
    <div className="books-header-copy">
-    <p className="soci-kicker">INSIEME OLTRE ODV · AREA RISERVATA</p>
+    <p className="soci-kicker">Insieme Oltre ODV · Area riservata</p>
     <h1>Libri sociali</h1>
     <p>Uno spazio ordinato per soci, volontari, verbali e documenti ufficiali.</p>
    </div>
@@ -326,7 +326,7 @@ export default function Page() {
     <Link href="/admin">Torna all'area riservata</Link>
    </div> : <>
     <div className="books-intro">
-     <div><p className="soci-kicker">AMMINISTRAZIONE ASSOCIATIVA</p><h2>Scegli l'archivio da gestire</h2></div>
+     <div><p className="soci-kicker">Amministrazione associativa</p><h2>Scegli l'archivio da gestire</h2></div>
      <p>Ogni sezione contiene soltanto gli strumenti di cui hai bisogno.</p>
     </div>
     <nav className="books-topnav" aria-label="Archivi sociali">
@@ -355,7 +355,7 @@ export default function Page() {
        view === "registro" ? <section className="books-panel" aria-label={registry[kind].title}>
         <div className="books-heading">
          <div>
-          <p className="soci-kicker">REGISTRO UFFICIALE</p>
+          <p className="soci-kicker">Registro ufficiale</p>
           <h2>{registry[kind].title}</h2>
           <p>{registry[kind].description}</p>
          </div>
@@ -520,7 +520,7 @@ export default function Page() {
         <p className="books-subtle-note">Il PDF è un'esportazione dei dati del registro. Non sostituisce l'approvazione dei verbali o la vidimazione prevista per i volontari.</p>
        </section> : <section className="books-panel books-embedded-panel" aria-label={currentView.title}>
         <div className="books-heading">
-         <div><p className="soci-kicker">{registry[kind].title.toUpperCase()}</p><h2>{currentView.title}</h2>
+         <div><p className="soci-kicker">{registry[kind].title}</p><h2>{currentView.title}</h2>
           <p>{currentView.caption}. Gli strumenti sottostanti mantengono le procedure e le autorizzazioni attuali.</p>
          </div>
         </div>

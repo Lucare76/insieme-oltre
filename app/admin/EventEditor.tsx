@@ -95,7 +95,7 @@ export default function EventEditor({ api }: { api: Api }) {
     <section className="events-admin">
       <div className="events-admin-head">
         <div>
-          <p className="soci-kicker">VITA ASSOCIATIVA</p>
+          <p className="soci-kicker">Vita associativa</p>
           <h2>Appuntamenti</h2>
           <p>Gestisci gli incontri che compaiono sul sito. I passati vengono archiviati automaticamente.</p>
         </div>
@@ -108,7 +108,7 @@ export default function EventEditor({ api }: { api: Api }) {
         <div className="soci-card events-editor-card">
           <div className="events-editor-title">
             <div>
-              <p className="soci-kicker">{items.some((item) => item.id === editing.id) ? "MODIFICA" : "NUOVO"}</p>
+              <p className="soci-kicker">{items.some((item) => item.id === editing.id) ? "Modifica" : "Nuovo"}</p>
               <h3>{editing.title || "Nuovo appuntamento"}</h3>
             </div>
             <button type="button" onClick={() => setEditing(null)}>Chiudi</button>

@@ -589,34 +589,21 @@ a.story-link:hover { text-decoration-thickness: 2px; }
 .join-copy > p { max-width: 580px; margin: 0 0 32px; color: var(--ink-soft); line-height: 1.7; }
 
 /* ---------- Footer ---------- */
-/* Il footer è la locandina: verde notte, le persone in fila sulla striscia tricolore, lo slogan grande. */
+/* Il footer è la locandina: verde notte, la striscia tricolore in testa, lo slogan grande. */
 .site-footer {
   --fg: #fbf3e6;
   --fg-soft: #d9d2c4;  /* 8.2:1 sul verde notte */
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, .8fr);
   gap: 40px 48px;
-  padding: 0 var(--edge) 40px;
+  padding: 64px var(--edge) 40px;
+  border-top: 6px solid transparent;
+  border-image: var(--tricolor) 1;
   background: var(--forest);
   color: var(--fg);
   font-size: 15px;
 }
 .site-footer :focus-visible { outline-color: var(--logo-gold); }
-.site-footer-people {
-  grid-column: 1 / -1;
-  display: flex; align-items: flex-end; justify-content: center;
-  gap: clamp(4px, 1.4vw, 20px);
-  min-height: 232px;
-  padding-top: 40px;
-  border-bottom: 6px solid transparent;
-  border-image: var(--tricolor) 1;
-}
-.site-footer-people img {
-  width: auto; height: calc(var(--h) * 108px);
-  transform-origin: 50% 100%;
-  transition: transform var(--t-base) var(--ease);
-}
-@media (hover: hover) { .site-footer-people img:hover { transform: translateY(-8px) rotate(-2deg); } }
 .site-footer .brand { font-size: 26px; color: var(--fg); }
 .site-footer .brand em { color: #ff8a7e; }
 .site-footer-slogan { margin: 16px 0 0; max-width: 520px; font-family: var(--serif); font-style: italic; font-size: clamp(28px, 3vw, 40px); line-height: 1.12; color: var(--fg); text-wrap: balance; }
@@ -736,9 +723,7 @@ footer .aurora-page-institutional { display: block; margin: 0; font-size: 14px; 
   .join-symbol { order: 2; }
   .official-logo { width: min(320px, 80vw); }
 
-  .site-footer { grid-template-columns: 1fr; gap: 32px; padding: 0 20px 32px; }
-  .site-footer-people { min-height: 120px; padding-top: 24px; gap: 2px; }
-  .site-footer-people img { height: calc(var(--h) * 56px); }
+  .site-footer { grid-template-columns: 1fr; gap: 32px; padding: 48px 20px 32px; }
   .site-footer-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 24px; }
   .site-footer-nav a { display: block; padding: 8px 0; }
 }

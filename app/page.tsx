@@ -277,19 +277,23 @@ export default async function Home() {
           <div className="support-copy-block" data-reveal="fade-up">
             <p className="section-kicker">Sostienici</p>
             <h2 id="support-title">Un gesto concreto.<br/><em>Per andare oltre.</em></h2>
-            <p>Puoi sostenere le attività di Insieme Oltre con un bonifico. Ogni contributo ci aiuta a costruire occasioni, relazioni e progetti sul territorio.</p>
+            <p>Puoi sostenerci con una donazione oppure scegliendo Insieme Oltre per il tuo 5 per mille. Insieme possiamo costruire occasioni di ascolto, partecipazione e inclusione.</p>
           </div>
-          <div className="support-card" data-reveal="fade-up" style={delay(150)}>
-            <div className="support-row"><span>Intestatario</span><strong>Insieme Oltre ODV</strong></div>
-            <div className="support-row"><span>Banca</span><strong>UniCredit</strong></div>
-            <div className="support-row support-iban-row">
-              <span>IBAN</span>
-              <strong className="support-iban">IT76N0200839932000107493053</strong>
+          <div>
+            <div className="support-card" data-reveal="fade-up" style={delay(150)}>
+              <h3>Con un bonifico</h3>
+              <div className="support-row"><span>Intestatario</span><strong>Insieme Oltre ODV</strong></div>
+              <div className="support-row"><span>Banca</span><strong>UniCredit</strong></div>
+              <div className="support-row support-iban-row"><span>IBAN</span><strong className="support-iban">IT76N0200839932000107493053</strong></div>
+              <div className="support-actions"><CopyIbanButton /></div>
+              <p className="support-causale"><span>Causale consigliata</span><strong>Erogazione liberale – Insieme Oltre ODV</strong></p>
             </div>
-            <div className="support-actions">
-              <CopyIbanButton />
+            <div className="support-card" id="cinque-per-mille" style={{ marginTop: "1.5rem" }}>
+              <h3>Con il 5 per mille</h3>
+              <p>Non è una spesa in più per te. Firma nel riquadro <strong>«Sostegno degli enti del Terzo Settore»</strong> della dichiarazione dei redditi e inserisci il nostro codice fiscale:</p>
+              <div className="support-row"><span>Codice fiscale</span><strong className="support-iban">91019080638</strong></div>
+              <div className="support-actions"><CopyIbanButton value="91019080638" label="codice fiscale" /></div>
             </div>
-            <p className="support-causale"><span>Causale consigliata</span><strong>Erogazione liberale – Insieme Oltre ODV</strong></p>
           </div>
         </div>
       </section>

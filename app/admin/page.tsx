@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { movementText } from "../../lib/movementText";
+import { movementText, titleCase } from "../../lib/movementText";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -1332,7 +1332,7 @@ export default function AreaSoci() {
                   {members.map((m) => (
                     <li key={m.user_id}>
                       <div>
-                        <strong>{m.name}</strong>
+                        <strong>{titleCase(m.name)}</strong>
                         <small>
                           {m.email} · {m.username ?? "Nome utente da assegnare"}{" "}
                           · {accessLabel(m)} ·{" "}

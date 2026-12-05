@@ -72,16 +72,28 @@ export function receiptData(
   body: Record<string, unknown>,
   movement: Pick<Movement, "kind" | "cancelled" | "date" | "account" | "financial">,
 ): ReceiptData {
+  const labels: Record<string, string> = {
+    payment: "metodo di pagamento",
+    email: "email del versante",
+    tax_code: "codice fiscale o partita IVA",
+    name: "nome e cognome / ragione sociale",
+    address: "indirizzo",
+    description: "descrizione dei beni o causale",
+    reference: "riferimento del pagamento",
+  };
   const field = (key: string, max: number, required = true) => {
-    const value = body[key];
-    if (
-      typeof value !== "string" ||
-      value.trim().length > max ||
-      (required && !value.trim()) ||
-      /[\u0000-\u001f\u007f]/u.test(value)
-    )
-      throw new Error("Compila correttamente i dati del versante.");
-    return value.trim();
+    const raw = body[key];
+    const label = labels[key] ?? key;
+    if (typeof raw !== "string")
+      throw new Error(`Verifica il campo ${label}.`);
+    const value = (key === "description" ? raw.replace(/[\r\n\t]+/g, " ") : raw).trim();
+    if (required && !value)
+      throw new Error(`Compila il campo ${label}.`);
+    if (value.length > max)
+      throw new Error(`Il campo ${label} supera ${max} caratteri.`);
+    if (/[\u0000-\u001f\u007f]/u.test(value))
+      throw new Error(`Il campo ${label} contiene caratteri non validi: riscrivilo.`);
+    return value;
   };
   if (
     movement.kind !== "income" ||

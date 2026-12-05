@@ -15,7 +15,7 @@ const sentence = (value: string) => {
   const text = lower(value);
   return text.charAt(0).toLocaleUpperCase("it-IT") + text.slice(1);
 };
-const titleCase = (value: string) =>
+export const titleCase = (value: string) =>
   lower(value).replace(/(^|[\s'’-])(\p{L})/gu, (_, before: string, letter: string) => before + letter.toLocaleUpperCase("it-IT"));
 
 export function movementText(value: string | null | undefined) {

@@ -61,7 +61,7 @@
 .events-page-intro { margin: 0; font-family: var(--serif); font-size: clamp(20px, 1.9vw, 26px); line-height: 1.5; color: var(--ink-soft); }
 .breadcrumb { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--coral-deep); }
 .breadcrumb:hover { text-decoration: underline; text-underline-offset: 4px; }
-.events-group-title { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 0 0 24px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.events-group-title { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 24px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
 .events-group-title h2 { margin: 0; font-size: clamp(32px, 3.4vw, 48px); line-height: 1.1; }
 .events-group-title span { font-size: 15px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
 .events-list { display: grid; gap: 24px; }
@@ -134,3 +134,11 @@
   .event-detail-image { aspect-ratio: 3 / 4; }
 }
 .event-card-archive .event-meta:first-of-type::first-letter { text-transform: uppercase; }
+
+/* Le lucine delle locandine anche sul calendario, appese sotto la barra. */
+.events-page { position: relative; }
+.events-page-garland { position: absolute; top: var(--header-h); left: 0; right: 0; color: rgba(36, 49, 42, .28); }
+.events-page .event-card:not(.event-card-archive) { border: 0; background: var(--cream); box-shadow: inset 0 0 0 1px var(--line); }
+.events-page .event-card:not(.event-card-archive) .event-date-block { color: var(--coral-deep); }
+.event-card-archive .event-poster { transition: transform var(--t-base) var(--ease); }
+@media (hover: hover) { .event-card-archive:hover .event-poster { transform: rotate(-1.2deg) translateY(-4px); } }

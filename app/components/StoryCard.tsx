@@ -1,3 +1,4 @@
+import Image from "next/image";
 import type { CSSProperties } from "react";
 import {
   STORY_LINK_LABEL,
@@ -21,18 +22,25 @@ export function storyRowStyle(children: ChildStory[]): CSSProperties {
 }
 
 // Stessa struttura per tutte le card: cambia solo il contenuto, non l'impaginazione.
-export function StoryCard({ child, accent, duplicate = false, preview = false }: {
+export function StoryCard({ child, accent, duplicate = false, preview = false, photo }: {
   child: ChildStory;
   accent: StoryAccent;
   duplicate?: boolean;
   /** Nell'anteprima dell'admin il link non porta da nessuna parte. */
   preview?: boolean;
+  /** Prima foto della storia, solo se la storia è pubblicata (già visibile nella sua pagina). */
+  photo?: string;
 }) {
   const published = isPublished(child);
+  const portrait = published && photo ? photo : undefined;
 
   return (
-    <article className={`story-card ${accent}`} aria-hidden={duplicate || undefined}>
-      <div className="story-avatar" aria-hidden="true">{childInitial(child)}</div>
+    <article className={`story-card ${accent}${portrait ? " has-photo" : ""}`} aria-hidden={duplicate || undefined}>
+      <div className="story-avatar" aria-hidden="true">
+        {portrait
+          ? <Image src={portrait} alt="" fill sizes="112px" loading="lazy" />
+          : childInitial(child)}
+      </div>
       <h3>{childCardTitle(child)}</h3>
       <p className="story-line">{child.cardSubtitle}</p>
       <p className="story-description">{child.cardText}</p>

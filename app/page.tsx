@@ -6,6 +6,7 @@ import { Group3D } from "./components/Group3D";
 import { SiteHeader, BrandHeart } from "./components/SiteHeader";
 import { SiteFooter } from "./components/SiteFooter";
 import { StoryCarouselToggle } from "./components/StoryCarouselToggle";
+import { Garland } from "./components/Garland";
 
 import "./group-3d.css";
 import { contactNotice } from "../lib/legal";
@@ -43,6 +44,12 @@ function musicPhotos(children: ChildStory[]) {
     .map((child) => child.photos.find((photo) => PHOTO_PATTERN.test(photo) && existsSync(join(process.cwd(), "public", photo.slice(1)))))
     .filter((photo): photo is string => Boolean(photo))
     .slice(0, photoMoments.length);
+}
+
+/** Foto della card: la prima foto valida di una storia, caricata dall'admin o presente in /public. */
+function storyPhoto(child: ChildStory) {
+  return child.photos.find((photo) => PHOTO_PATTERN.test(photo)
+    && (photo.startsWith("/api/storie/foto/") || existsSync(join(process.cwd(), "public", photo.slice(1)))));
 }
 
 /** Ritardo dell'animazione d'ingresso (vedi ScrollReveal). */
@@ -97,6 +104,14 @@ export default async function Home() {
         </div>
 
         <div className="hero-art">
+          {/* Il sole d'Ischia dietro il logo, un cerchio tracciato a mano e tre cuori nei colori del logo. */}
+          <div className="hero-sun" aria-hidden="true" />
+          <svg className="hero-ring" viewBox="0 0 400 400" aria-hidden="true" focusable="false">
+            <path pathLength={1} d="M206 22c96 2 176 78 174 178-2 98-84 178-184 176C98 374 22 296 24 198 26 108 92 30 186 24" />
+          </svg>
+          <BrandHeart className="hero-heart hero-heart-1" />
+          <BrandHeart className="hero-heart hero-heart-2" />
+          <BrandHeart className="hero-heart hero-heart-3" />
           <div className="logo-frame" aria-hidden="true">
             <Logo3D>
               <Image
@@ -113,6 +128,9 @@ export default async function Home() {
           </div>
           <p className="hero-whisper">
             {content.hero.whisperLine1}<br/>{content.hero.whisperLine2}<br/><strong>{content.hero.whisperStrong}</strong>
+            <svg className="hero-whisper-arrow" viewBox="0 0 80 60" aria-hidden="true" focusable="false">
+              <path d="M74 6C56 8 30 18 20 44M20 44l-2-14M20 44l13-6" />
+            </svg>
           </p>
         </div>
 
@@ -178,6 +196,7 @@ export default async function Home() {
       </section>
 
       {nextEvent && <section className="events-section section" id="appuntamenti" aria-labelledby="events-home-title">
+        <Garland className="events-garland" />
         <div className="events-section-inner">
           <div className="events-heading" data-reveal="fade-up">
             <div>
@@ -206,7 +225,7 @@ export default async function Home() {
             {[false, true].map((duplicate) => (
               <div className="story-row" key={String(duplicate)} aria-hidden={duplicate || undefined}>
                 {children.map((child, index) => (
-                  <StoryCard key={child.id} child={child} accent={childAccent(index)} duplicate={duplicate} />
+                  <StoryCard key={child.id} child={child} accent={childAccent(index)} duplicate={duplicate} photo={storyPhoto(child)} />
                 ))}
               </div>
             ))}

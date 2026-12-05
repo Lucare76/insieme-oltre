@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Garland } from "../components/Garland";
 import { EventCard } from "../components/EventCard";
 import { SiteHeader } from "../components/SiteHeader";
 import { SiteFooter } from "../components/SiteFooter";
@@ -37,6 +38,7 @@ export default async function AppuntamentiPage() {
           }}
         />
       )}
+      <Garland className="events-page-garland" bulbs={20} />
       <div className="events-page-inner">
         <header className="events-page-header">
           <p className="section-kicker">Calendario</p>

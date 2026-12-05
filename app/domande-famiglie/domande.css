@@ -1,6 +1,42 @@
-.family-questions .events-page-header h1 { font-size: clamp(2.8rem, 6vw, 5.5rem); line-height: 1.05; }
-.family-questions-list { max-width: 860px; display: grid; gap: 1rem; }
-.family-questions-list section { padding: clamp(1.35rem, 3vw, 2rem); border: 1px solid var(--line); border-radius: 22px; background: #fffdf9; }
-.family-questions-list h2 { margin: 0 0 .8rem; font-family: Georgia, serif; font-size: clamp(1.45rem, 2.5vw, 2rem); font-weight: 500; line-height: 1.2; }
-.family-questions-list p { margin: .7rem 0 0; color: var(--ink-soft); font-size: 1rem; line-height: 1.7; }
-.family-questions-list a { color: var(--coral-deep); font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }
+/* Domande delle famiglie: introduzione ferma a sinistra, domande numerate a destra. */
+.family-questions .events-page-inner {
+  display: grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  gap: clamp(40px, 7vw, 112px);
+  align-items: start;
+}
+.family-questions .events-page-header { position: sticky; top: calc(var(--header-h) + 40px); margin: 0; }
+.family-questions .events-page-header h1 { font-size: clamp(48px, 5.6vw, 88px); line-height: 1; }
+.family-questions-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; margin-top: 32px; }
+
+.family-questions-list { counter-reset: question; display: grid; }
+.family-questions-list section {
+  counter-increment: question;
+  position: relative;
+  padding: 32px 0 32px 64px;
+  border-top: 1px solid var(--line);
+}
+.family-questions-list section:last-child { border-bottom: 1px solid var(--line); }
+.family-questions-list section::before {
+  content: counter(question, decimal-leading-zero);
+  position: absolute; left: 0; top: 36px;
+  font-family: var(--serif);
+  font-size: 24px;
+  line-height: 1;
+  color: var(--coral);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.family-questions-list h2 { margin: 0 0 12px; font-size: clamp(26px, 2.4vw, 34px); line-height: 1.15; letter-spacing: -.01em; }
+.family-questions-list p { margin: 12px 0 0; max-width: 62ch; color: var(--ink-soft); line-height: 1.7; }
+.family-questions-list a { color: var(--coral-deep); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.family-questions-list a:hover { text-decoration-thickness: 2px; }
+
+@media (max-width: 980px) {
+  .family-questions .events-page-inner { grid-template-columns: 1fr; gap: 48px; }
+  .family-questions .events-page-header { position: static; }
+}
+@media (max-width: 760px) {
+  .family-questions-list section { padding: 24px 0 24px 44px; }
+  .family-questions-list section::before { top: 28px; font-size: 20px; }
+  .family-questions-actions .button { width: 100%; }
+}

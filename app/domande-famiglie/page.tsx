@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LegalLinks } from "../components/LegalLinks";
-import { InstitutionalLine } from "../components/InstitutionalLine";
+import { SiteHeader } from "../components/SiteHeader";
+import { SiteFooter } from "../components/SiteFooter";
 import { socialMetadata } from "../../lib/seo";
 import "../events.css";
 import "./domande.css";
@@ -18,12 +18,18 @@ export const metadata: Metadata = {
 
 export default function DomandeFamigliePage() {
   return (
-    <main className="events-page family-questions">
+    <>
+    <SiteHeader current="/domande-famiglie" />
+    <main className="events-page family-questions" id="contenuto">
       <div className="events-page-inner">
         <header className="events-page-header">
-          <Link href="/" className="section-kicker">← Insieme Oltre</Link>
+          <p className="section-kicker">Per le famiglie</p>
           <h1>Uno spazio per le famiglie</h1>
           <p className="events-page-intro">Hai domande su Insieme Oltre? Cominciamo da qui. Se vuoi raccontarci la tua situazione o conoscerci, siamo felici di ascoltarti.</p>
+          <div className="family-questions-actions">
+            <Link className="button button-primary" href="/#unisciti">Parla con noi</Link>
+            <a className="text-link" href="mailto:info@insiemeoltreischia.it">info@insiemeoltreischia.it</a>
+          </div>
         </header>
 
         <div className="family-questions-list">
@@ -35,11 +41,8 @@ export default function DomandeFamigliePage() {
           <section><h2>Come posso contattarvi o dare una mano?</h2><p>Se sei una famiglia, vuoi collaborare o hai un’idea, puoi scriverci a <a href="mailto:info@insiemeoltreischia.it">info@insiemeoltreischia.it</a>. Puoi anche usare i contatti disponibili sul sito: ti ricontatteremo per conoscerci e capire insieme il prossimo passo.</p><p><Link href="/#unisciti">Tutti i contatti</Link></p></section>
         </div>
       </div>
-      <footer>
-        <div className="footer-brand"><span>Insieme <em>Oltre</em></span><LegalLinks className="footer-legal" /><InstitutionalLine className="footer-institutional" /></div>
-        <p>L’amore non si misura in cromosomi.</p>
-        <Link href="/">Torna alla home</Link>
-      </footer>
     </main>
+    <SiteFooter />
+    </>
   );
 }

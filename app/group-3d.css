@@ -13,10 +13,11 @@
 
 .group-photo h2 {
   margin: 14px 0 10px;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--serif);
   font-size: clamp(40px, 4.6vw, 72px);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.05;
+  letter-spacing: -.02em;
   color: var(--ink);
 }
 
@@ -28,7 +29,7 @@
 .group-photo-hint {
   margin: 0;
   color: var(--ink-soft);
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .group-3d {

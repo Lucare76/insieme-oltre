@@ -1,18 +1,17 @@
-import { SocialLinks } from "./components/SocialLinks";
 import { WhatsAppCta } from "./components/WhatsAppCta";
 import { CopyIbanButton } from "./components/CopyIbanButton";
 import { LazyContactForm } from "./components/LazyContactForm";
 import { Logo3D } from "./components/Logo3D";
 import { Group3D } from "./components/Group3D";
-import { MobileMenu, type MenuLink } from "./components/MobileMenu";
-import "./mobile-menu.css";
+import { SiteHeader, BrandHeart } from "./components/SiteHeader";
+import { SiteFooter } from "./components/SiteFooter";
+import { StoryCarouselToggle } from "./components/StoryCarouselToggle";
+import { Garland } from "./components/Garland";
 
 import "./group-3d.css";
 import { contactNotice } from "../lib/legal";
 import { contactMailConfig } from "../lib/contactMail";
 import "./contact-form.css";
-import { LegalLinks } from "./components/LegalLinks";
-import { InstitutionalLine } from "./components/InstitutionalLine";
 import { REVEAL_BOOT_SCRIPT, ScrollReveal } from "./components/ScrollReveal";
 import { StoryCard, storyRowStyle } from "./components/StoryCard";
 import { EventCard } from "./components/EventCard";
@@ -30,16 +29,6 @@ import Image, { getImageProps } from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 
-const NAV_LINKS: MenuLink[] = [
-  { href: "#siamo-noi", label: "Siamo noi" },
-  { href: "#manifesto", label: "Chi siamo" },
-  { href: "#cosa-facciamo", label: "Cosa facciamo" },
-  { href: "/appuntamenti", label: "Appuntamenti" },
-  { href: "/domande-famiglie", label: "Per le famiglie" },
-  { href: "#storie", label: "Storie" },
-  { href: "#futuro", label: "Il futuro" },
-  { href: "#sostienici", label: "Sostienici" },
-];
 import "./home-motion.css";
 
 const logoTopSrc = "/insieme-oltre-logo-top.png";
@@ -55,6 +44,12 @@ function musicPhotos(children: ChildStory[]) {
     .map((child) => child.photos.find((photo) => PHOTO_PATTERN.test(photo) && existsSync(join(process.cwd(), "public", photo.slice(1)))))
     .filter((photo): photo is string => Boolean(photo))
     .slice(0, photoMoments.length);
+}
+
+/** Foto della card: la prima foto valida di una storia, caricata dall'admin o presente in /public. */
+function storyPhoto(child: ChildStory) {
+  return child.photos.find((photo) => PHOTO_PATTERN.test(photo)
+    && (photo.startsWith("/api/storie/foto/") || existsSync(join(process.cwd(), "public", photo.slice(1)))));
 }
 
 /** Ritardo dell'animazione d'ingresso (vedi ScrollReveal). */
@@ -90,22 +85,10 @@ export default async function Home() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd).replace(/</g, "\\u003c") }}
       />
       <ScrollReveal />
-      <header className="site-header">
-        <a className="brand" href="#top" aria-label="Insieme Oltre, torna all'inizio">
-          <span className="brand-dot" aria-hidden="true">♥</span>
-          <span>Insieme <em>Oltre</em></span>
-        </a>
-        <nav aria-label="Navigazione principale">
-          {NAV_LINKS.map((l) => (
-            <a key={l.href} href={l.href}>{l.label}</a>
-          ))}
-        </nav>
-        <a className="header-cta" href="#unisciti">{content.nav.cta}</a>
-        <MobileMenu links={NAV_LINKS} cta={{ href: "#unisciti", label: content.nav.cta }} />
-      </header>
+      <a className="skip-link" href="#top">Vai al contenuto</a>
+      <SiteHeader onHome cta={content.nav.cta} />
 
       <section className="hero" id="top">
-        <div className="hero-noise" aria-hidden="true" />
         <div className="hero-copy">
           <p className="eyebrow" data-reveal="fade-up">{content.hero.eyebrow}</p>
           <h1 data-reveal="title" style={delay(120)}>
@@ -120,10 +103,16 @@ export default async function Home() {
           <div className="hand-note" data-reveal="fade-up" style={delay(600)}>{content.hero.note}</div>
         </div>
 
-        <div className="hero-art" aria-hidden="true">
-          <div className="sun-orbit orbit-one" />
-          <div className="sun-orbit orbit-two" />
-          <div className="portrait-halo logo-frame">
+        <div className="hero-art">
+          {/* Il sole d'Ischia dietro il logo, un cerchio tracciato a mano e tre cuori nei colori del logo. */}
+          <div className="hero-sun" aria-hidden="true" />
+          <svg className="hero-ring" viewBox="0 0 400 400" aria-hidden="true" focusable="false">
+            <path pathLength={1} d="M206 22c96 2 176 78 174 178-2 98-84 178-184 176C98 374 22 296 24 198 26 108 92 30 186 24" />
+          </svg>
+          <BrandHeart className="hero-heart hero-heart-1" />
+          <BrandHeart className="hero-heart hero-heart-2" />
+          <BrandHeart className="hero-heart hero-heart-3" />
+          <div className="logo-frame" aria-hidden="true">
             <Logo3D>
               <Image
                 className="hero-logo-img"
@@ -137,13 +126,16 @@ export default async function Home() {
               />
             </Logo3D>
           </div>
-          <div className="hero-whisper">
+          <p className="hero-whisper">
             {content.hero.whisperLine1}<br/>{content.hero.whisperLine2}<br/><strong>{content.hero.whisperStrong}</strong>
-          </div>
+            <svg className="hero-whisper-arrow" viewBox="0 0 80 60" aria-hidden="true" focusable="false">
+              <path d="M74 6C56 8 30 18 20 44M20 44l-2-14M20 44l13-6" />
+            </svg>
+          </p>
         </div>
 
         <a className="scroll-cue" href="#manifesto" aria-label="Scorri alla sezione successiva">
-          <span>scorri</span><i>↓</i>
+          <span>Scorri</span><i aria-hidden="true">↓</i>
         </a>
       </section>
 
@@ -189,22 +181,22 @@ export default async function Home() {
           </div>
           <p className="section-intro" data-reveal="fade-up" style={delay(150)}>{content.pillars.intro}</p>
         </div>
-        <div className="pillar-grid" data-reveal-stagger>
-          {content.pillars.items.map((pillar) => (
-            <article className="pillar-card" key={pillar.title} data-reveal="scale">
-              <span className="pillar-number">{pillar.number}</span>
+        <ol className="pillar-list" data-reveal-stagger>
+          {content.pillars.items.map((pillar, index) => (
+            <li className="pillar" key={pillar.title} data-reveal="fade-up" style={delay(index * 80)}>
+              <span className="pillar-number" aria-hidden="true">{pillar.number}</span>
               <h3>{pillar.title}</h3>
               <p>{pillar.text}</p>
-              <span className="card-arrow" aria-hidden="true">↗</span>
-            </article>
+            </li>
           ))}
-        </div>
-        <p style={{ textAlign: "center", marginTop: 38 }}>
+        </ol>
+        <div className="pillars-cta" data-reveal="fade-up">
           <a className="button button-primary" href="/partecipa">Scopri le proposte e scegli con noi <span aria-hidden="true">→</span></a>
-        </p>
+        </div>
       </section>
 
       {nextEvent && <section className="events-section section" id="appuntamenti" aria-labelledby="events-home-title">
+        <Garland className="events-garland" />
         <div className="events-section-inner">
           <div className="events-heading" data-reveal="fade-up">
             <div>
@@ -221,16 +213,19 @@ export default async function Home() {
 
       <section className="stories section" id="storie" aria-labelledby="stories-title">
         <div className="stories-title-wrap" data-reveal="fade-up">
-          <p className="section-kicker">{content.stories.kicker}</p>
-          <h2 id="stories-title">{content.stories.titleLine1}<br/>{content.stories.titleLine2}</h2>
+          <div>
+            <p className="section-kicker">{content.stories.kicker}</p>
+            <h2 id="stories-title">{content.stories.titleLine1}<br/>{content.stories.titleLine2}</h2>
+          </div>
+          <StoryCarouselToggle targetId="story-window" />
         </div>
-        <div className="story-window" aria-label="Storie delle persone dell’associazione"
+        <div className="story-window" id="story-window" role="region" aria-label="Storie delle persone dell’associazione"
           style={{ ...storyRowStyle(children), ...delay(200) }} data-reveal="fade-up">
           <div className="story-track" style={{ animationDuration: `${Math.max(45, children.length * 8)}s` }}>
             {[false, true].map((duplicate) => (
               <div className="story-row" key={String(duplicate)} aria-hidden={duplicate || undefined}>
                 {children.map((child, index) => (
-                  <StoryCard key={child.id} child={child} accent={childAccent(index)} duplicate={duplicate} />
+                  <StoryCard key={child.id} child={child} accent={childAccent(index)} duplicate={duplicate} photo={storyPhoto(child)} />
                 ))}
               </div>
             ))}
@@ -240,7 +235,7 @@ export default async function Home() {
 
       <div className="music-threshold" aria-hidden="true" data-reveal="fade">
         <span className="music-threshold-line" />
-        <span className="music-threshold-star">✦</span>
+        <BrandHeart className="music-threshold-star" />
       </div>
 
       <LazyMusicExperience
@@ -326,18 +321,7 @@ export default async function Home() {
       </section>
 
       <WhatsAppCta />
-      <footer>
-        <div className="footer-brand">
-          <span>Insieme <em>Oltre</em></span>
-          <small>{content.footer.slogan}</small>
-          <SocialLinks />
-          <LegalLinks className="footer-legal" />
-          <InstitutionalLine className="footer-institutional" />
-          <a href="/admin">Area soci</a>
-        </div>
-        <p>{content.footer.note}</p>
-        <a href="#top">{content.footer.backTop}</a>
-      </footer>
+      <SiteFooter onHome slogan={content.footer.slogan} note={content.footer.note} backTop={content.footer.backTop} />
     </main>
   );
 }

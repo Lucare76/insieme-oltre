@@ -27,7 +27,7 @@ export default function Page() {
     return () => controller.abort();
   }, []);
 
-  return <main style={{ minHeight: "100vh", background: "#f5f6f0", padding: "32px 16px", color: "#173b53", fontFamily: "Arial, sans-serif" }}>
+  return <main className="tessera-page" style={{ minHeight: "100vh", background: "#f5f6f0", padding: "32px 16px", color: "#173b53", fontFamily: "Arial, sans-serif" }}>
     <section style={{ background: "#fff", maxWidth: 480, margin: "20px auto", padding: 28, borderRadius: 20, textAlign: "center", boxShadow: "0 4px 26px #1234" }}>
       <Image src="/insieme-oltre-logo.png" alt="Logo ufficiale Insieme Oltre" width={220} height={165} style={{ objectFit: "contain", maxWidth: "100%", height: "auto" }} />
       <h1>Verifica tessera associativa</h1>

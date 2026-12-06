@@ -3,7 +3,10 @@
 import { useState } from "react";
 
 export default function AnteprimaNumeri() {
-  const [numero, setNumero] = useState<number | null>(null);
+  const [numeri, setNumeri] = useState<number[]>([]);
+  function toggleNumero(n: number) {
+    setNumeri(current => current.includes(n) ? current.filter(x => x !== n) : [...current, n].sort((a, b) => a - b));
+  }
   return (
     <main className="lottery">
       <div className="preview">ANTEPRIMA · Simulazione: nessun numero viene prenotato, nessun pagamento o email viene inviato.</div>
@@ -12,8 +15,8 @@ export default function AnteprimaNumeri() {
         <div className="hero-copy">
           <div className="eyebrow"><span>✦</span> UN PICCOLO GESTO, UNA GRANDE STORIA</div>
           <h1>Un numero.<br /><em>Un sorriso in più.</em></h1>
-          <p>Questo Natale scegli un numero e aiutaci a costruire nuove occasioni di inclusione, insieme.</p>
-          <a className="cta" href="#numeri">Scegli il tuo numero <span>↓</span></a>
+          <p>Questo Natale scegli uno o più numeri e aiutaci a costruire nuove occasioni di inclusione, insieme.</p>
+          <a className="cta" href="#numeri">Scegli i tuoi numeri <span>↓</span></a>
           <div className="hero-note">✦ &nbsp; 90 numeri · Un solo grande cuore</div>
         </div>
         <div className="prize" aria-label="Il premio in palio è un panettone">
@@ -31,15 +34,15 @@ export default function AnteprimaNumeri() {
         <div><span className="detail-icon">✧</span><p><small>NUMERO PROPOSTO</small><strong>Primo estratto · Napoli</strong></p></div>
       </section>
       <section className="choose" id="numeri">
-        <div className="choose-head"><div><p className="eyebrow">IL TUO NUMERO FORTUNATO</p><h2>Scegli quello <em>che ti chiama.</em></h2><p>Tocca un numero per vedere come funzionerà la partecipazione.</p></div><div className="count"><strong>90</strong><span>numeri<br />da scoprire</span></div></div>
+        <div className="choose-head"><div><p className="eyebrow">IL TUO NUMERO FORTUNATO</p><h2>Scegli quello <em>che ti chiama.</em></h2><p>Seleziona uno o più numeri; toccali di nuovo per deselezionarli.</p></div><div className="count"><strong>90</strong><span>numeri<br />da scoprire</span></div></div>
         <div className="grid">
           {Array.from({ length: 90 }, (_, i) => i + 1).map(n => (
-            <button key={n} type="button" aria-label={`Numero ${n}`} aria-pressed={numero === n} onClick={() => setNumero(n)} className={numero === n ? "number selected" : "number"}>{String(n).padStart(2, "0")}</button>
+            <button key={n} type="button" aria-label={`Numero ${n}`} aria-pressed={numeri.includes(n)} onClick={() => toggleNumero(n)} className={numeri.includes(n) ? "number selected" : "number"}>{String(n).padStart(2, "0")}</button>
           ))}
         </div>
         <p className="legend"><span /> Numeri dimostrativi · disponibilità non reale</p>
-        {numero !== null && <section className="form-card" aria-live="polite">
-          <div><p className="eyebrow">LA TUA SCELTA</p><h3>Hai scelto il numero <em>{String(numero).padStart(2, "0")}</em></h3><p>Un piccolo gesto che può fare spazio a qualcosa di grande.</p></div>
+        {numeri.length > 0 && <section className="form-card" aria-live="polite">
+          <div><p className="eyebrow">LE TUE SCELTE</p><h3>I tuoi numeri: <em>{numeri.map(n => String(n).padStart(2, "0")).join(", ")}</em></h3><p>{numeri.length} {numeri.length === 1 ? "numero selezionato" : "numeri selezionati"} · Totale previsto: <strong>{numeri.length},00 €</strong></p><p>È prevista una sola email riepilogativa con tutti i numeri selezionati.</p></div>
           <form onSubmit={e => e.preventDefault()}>
             <div className="fields"><label>Nome<input placeholder="Il tuo nome" disabled /></label><label>Cognome<input placeholder="Il tuo cognome" disabled /></label></div>
             <label>Email<input type="email" placeholder="La tua email" disabled /></label>

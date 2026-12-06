@@ -17,9 +17,10 @@ export default function NumeriSolidaliAdmin() {
   setPending(draft);sessionStorage.setItem(DRAFT,JSON.stringify(draft));setBusy(true);setNotice('');
   try {const r=await fetch('/api/numeri-solidali',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},body:JSON.stringify(draft)}); const d=await r.json();
    if(!r.ok) {
-    if ([400, 401, 403, 409, 415].includes(r.status)) { sessionStorage.removeItem(DRAFT); setPending(null); if (r.status===409) await refresh(); }
+    if ([400, 401, 403, 409, 415].includes(r.status)) { sessionStorage.removeItem(DRAFT); setPending(null); if (r.status===409) {setSelected([]); await refresh();} }
     setNotice(`${d.error || 'Operazione non riuscita.'} ${r.status>=500?'Se l’esito è incerto riprova senza modificare i dati.':''}`);return;
    }
+   if (d.mail_status==='pending') {setNotice(`Ricevuta n. ${d.number} registrata, ma l’email non è stata accettata. Riprova la stessa operazione.`);await refresh();return;}
    sessionStorage.removeItem(DRAFT);setPending(null);setSelected([]);setName('');setEmail('');setConfirmed(false);await refresh();
    setNotice(`Ricevuta n. ${d.number} registrata. ${d.mail_status==='sent'?'Email accettata dal servizio.':d.message || 'Email non confermata: verifica la ricevuta nell’archivio prima di reinviare.'}`);
   } catch {setNotice('Risposta non ricevuta. Riprova la stessa operazione: non modificare i dati e non registrarla una seconda volta.');} finally {setBusy(false);}

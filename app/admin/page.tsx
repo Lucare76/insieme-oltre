@@ -748,6 +748,7 @@ export default function AreaSoci() {
                 onDismiss={() => setMobileMenuOpen(false)}
               />
               <div className="admin-main-content">
+            {write && tab === "fundraising" && <p><a href="/admin/numeri-solidali">Gestisci i numeri solidali →</a></p>}
             {tab === "home" && (
               <AdminDashboard
                 user={user}

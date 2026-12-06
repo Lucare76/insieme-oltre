@@ -7,7 +7,7 @@ test('assegnazioni, incasso e ricevuta sono atomici e il retry non duplica', asy
  const db = new PGlite();
  try {
   await db.exec(`create role anon; create role authenticated; create role service_role bypassrls; create schema auth; create schema storage; create table auth.users(id uuid primary key); create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]); insert into auth.users values ('00000000-0000-0000-0000-000000000001'); grant usage on schema public,auth to service_role;`);
-  for (const file of ['20261020095949_association_accounting.sql','20261023142050_association_receipts.sql','20261023162320_receipt_with_income.sql','20261206190000_solidarity_numbers.sql']) await db.exec(await readFile(new URL('../supabase/migrations/'+file,import.meta.url),'utf8'));
+  for (const file of ['20261020095949_association_accounting.sql','20261023142050_association_receipts.sql','20261023162320_receipt_with_income.sql','20261206183228_solidarity_numbers.sql']) await db.exec(await readFile(new URL('../supabase/migrations/'+file,import.meta.url),'utf8'));
   const actor='00000000-0000-0000-0000-000000000001', a='00000000-0000-0000-0000-000000000002', b='00000000-0000-0000-0000-000000000003';
   await db.exec('set role service_role');
   const issue=(id,numbers)=>db.query('select * from public.association_solidarity_confirm_cash($1,$2,$3,$4::jsonb,$5::jsonb)',[id,actor,numbers,JSON.stringify({type:'fundraising',payment:'cash'}),JSON.stringify({name:'Associazione'})]);

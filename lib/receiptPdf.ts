@@ -118,27 +118,20 @@ export async function receiptPdf(receipt: Receipt, preview = false) {
   if (receipt.cancelled)
     line(`Motivo annullamento: ${receipt.cancellation_reason ?? ""}`);
   y -= 24;
-  // Embed a vector illustration: the complete thank-you stays sharp in print.
   const [thanks] = await pdf.embedPdf(thanksBytes);
-  const cardWidth = 487;
+  const isSolidarity = receipt.data.type === "fundraising" && receipt.data.description.startsWith("Numeri solidali:");
+  const cardWidth = isSolidarity ? 238 : 487;
   const cardHeight = cardWidth * thanks.height / thanks.width;
-  if (y - cardHeight < 54) {
+  const photo = isSolidarity ? await pdf.embedJpg(await asset("numeri-solidali-natale.jpg")) : null;
+  const photoWidth = 235;
+  const photoHeight = photo ? photoWidth * photo.height / photo.width : 0;
+  const blockHeight = Math.max(cardHeight, photoHeight);
+  if (y - blockHeight < 54) {
     page = pdf.addPage([595.28, 841.89]);
     y = 785;
   }
   page.drawPage(thanks, { x: 54, y: y - cardHeight, width: cardWidth, height: cardHeight });
-  // Add the campaign photo only to receipts for solidarity numbers.
-  if (receipt.data.type === "fundraising" && receipt.data.description.startsWith("Numeri solidali:")) {
-    const photo = await pdf.embedJpg(await asset("numeri-solidali-natale.jpg"));
-    const photoWidth = 487;
-    const photoHeight = photoWidth * photo.height / photo.width;
-    y -= cardHeight + 20;
-    if (y - photoHeight < 54) {
-      page = pdf.addPage([595.28, 841.89]);
-      y = 785;
-    }
-    page.drawImage(photo, { x: 54, y: y - photoHeight, width: photoWidth, height: photoHeight });
-  }
+  if (photo) page.drawImage(photo, { x: 306, y: y - photoHeight, width: photoWidth, height: photoHeight });
   pdf.setTitle(
     preview
       ? "Anteprima ricevuta"

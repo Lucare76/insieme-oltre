@@ -48,7 +48,7 @@ export default function NumeriSolidaliAdmin() {
       aria-label={`Numero ${n}, ${label}`}
       onClick={() => setSelected(s => s.includes(n) ? s.filter(x => x !== n) : [...s, n].sort((a, b) => a - b))}>
       {String(n).padStart(2, '0')}
-      {state !== 'free' && <span aria-hidden="true">{taken ? '−' : '✓'}</span>}
+      {state !== 'free' && <span aria-hidden="true">{taken ? '🔒︎' : '✓'}</span>}
      </button>;
     })}
    </div>
@@ -76,7 +76,8 @@ export default function NumeriSolidaliAdmin() {
    .numbers button:focus-visible { outline: 3px solid #174c36; outline-offset: 2px; z-index: 1; }
    .selected { background: #a8433f; color: #fff; }
    .numbers .selected:not(:disabled) { cursor: pointer; border-color: #792d2a; }
-   .assigned { background: repeating-linear-gradient(135deg, #e1e7e0 0 5px, #e8ede7 5px 10px); color: #4b5c4d; }
+   .assigned { background: #8c2826; color: #fff; } 
+   .numbers button.assigned { border-color: #8c2826; opacity: 1; cursor: default; }
    .selection-summary { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-top: 16px; padding: 10px 14px; border-radius: 12px; background: #e4eee2; color: #173d2b; }
    .selection-summary strong { font-size: 1.3rem; }
    @media (min-width: 640px) { .numbers { grid-template-columns: repeat(10, minmax(0, 1fr)); } }

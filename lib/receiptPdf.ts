@@ -127,6 +127,18 @@ export async function receiptPdf(receipt: Receipt, preview = false) {
     y = 785;
   }
   page.drawPage(thanks, { x: 54, y: y - cardHeight, width: cardWidth, height: cardHeight });
+  // Add the campaign photo only to receipts for solidarity numbers.
+  if (receipt.data.type === "fundraising" && receipt.data.description.startsWith("Numeri solidali:")) {
+    const photo = await pdf.embedJpg(await asset("numeri-solidali-natale.jpg"));
+    const photoWidth = 487;
+    const photoHeight = photoWidth * photo.height / photo.width;
+    y -= cardHeight + 20;
+    if (y - photoHeight < 54) {
+      page = pdf.addPage([595.28, 841.89]);
+      y = 785;
+    }
+    page.drawImage(photo, { x: 54, y: y - photoHeight, width: photoWidth, height: photoHeight });
+  }
   pdf.setTitle(
     preview
       ? "Anteprima ricevuta"

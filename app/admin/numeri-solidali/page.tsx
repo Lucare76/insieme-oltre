@@ -7,6 +7,21 @@ export default function NumeriSolidaliAdmin() {
  const [assigned,setAssigned]=useState<number[]>([]), [selected,setSelected]=useState<number[]>([]);
  const [name,setName]=useState(''), [email,setEmail]=useState(''), [confirmed,setConfirmed]=useState(false);
  const [pending,setPending]=useState<Draft|null>(null), [busy,setBusy]=useState(false), [notice,setNotice]=useState(''), [available,setAvailable]=useState(false);
+ const [lookupNumber,setLookupNumber]=useState(''), [lookupResult,setLookupResult]=useState<{assigned:boolean; number:number; name?:string; email?:string; receipt?:number; issued_on?:string}|null>(null), [lookupError,setLookupError]=useState(''), [looking,setLooking]=useState(false);
+ async function lookup(event: React.FormEvent) {
+  event.preventDefault(); setLookupResult(null); setLookupError('');
+  if (!/^\d{1,2}$/.test(lookupNumber) || Number(lookupNumber)<1 || Number(lookupNumber)>90) { setLookupError('Inserisci un numero da 1 a 90.'); return; }
+  let token=''; try {token=JSON.parse(localStorage.getItem('insieme_oltre_admin_session')||'null')?.access_token||'';}catch{}
+  if (!token) { setLookupError('Accedi prima dall’area amministrativa.'); return; }
+  setLooking(true);
+  try {
+   const response=await fetch('/api/numeri-solidali/ricerca?numero='+Number(lookupNumber),{headers:{Authorization:`Bearer ${token}`},cache:'no-store'});
+   const data=await response.json();
+   if (!response.ok) throw new Error(data.error || 'Ricerca non disponibile.');
+   setLookupResult(data);
+  } catch (error) { setLookupError(error instanceof Error ? error.message : 'Ricerca non disponibile.'); }
+  finally { setLooking(false); }
+ }
  async function refresh() { try { const r=await fetch('/api/numeri-solidali',{cache:'no-store'}); const d=await r.json(); if(!r.ok) throw new Error(d.error); setAssigned(d.assigned); setAvailable(true); } catch {setAvailable(false);setNotice('Disponibilità non disponibile. Riprova.');} }
  useEffect(()=>{ void refresh(); try {const d=JSON.parse(sessionStorage.getItem(DRAFT)||'null') as Draft|null; if(d) {setPending(d);setSelected(d.numbers);setName(d.name);setEmail(d.email);setConfirmed(d.confirmed);}}catch{} },[]);
  async function submit() {
@@ -27,6 +42,18 @@ export default function NumeriSolidaliAdmin() {
  }
  return <main style={{maxWidth:960,margin:'40px auto',padding:'0 20px',fontFamily:'Arial,sans-serif',color:'#263d30'}}>
   <a href="/admin">← Area amministrativa</a><h1>Numeri solidali · incasso in contanti</h1><p>Registra i numeri solo dopo aver ricevuto il contante. L’operazione crea una ricevuta e invia una sola email con il riepilogo.</p>
+  <section className="lookup" aria-labelledby="lookup-title">
+   <h2 id="lookup-title">Cerca il numero estratto</h2>
+   <p>Inserisci il numero per vedere a chi è assegnato.</p>
+   <form onSubmit={lookup}>
+    <label htmlFor="lookup-number">Numero da 1 a 90</label>
+    <div><input id="lookup-number" type="number" min="1" max="90" required value={lookupNumber} onChange={e=>{setLookupNumber(e.target.value);setLookupResult(null);setLookupError('');}} /><button disabled={looking} type="submit">{looking ? 'Ricerca…' : 'Cerca'}</button></div>
+   </form>
+   <div role="status" aria-live="polite">
+    {lookupError && <p>{lookupError}</p>}
+    {lookupResult && (lookupResult.assigned ? <p>Numero <strong>{lookupResult.number}</strong> assegnato a <strong>{lookupResult.name}</strong><br />Email: {lookupResult.email}<br />Ricevuta n. {lookupResult.receipt}/{lookupResult.issued_on?.slice(0,4)}</p> : <p>Il numero <strong>{lookupResult.number}</strong> non è assegnato.</p>)}
+   </div>
+  </section>
   <section className="board" aria-labelledby="board-title">
    <header className="board-header">
     <div><h2 id="board-title">Il tabellone solidale</h2><p>Scegli uno o più numeri · 1 € a numero</p></div>
@@ -60,6 +87,13 @@ export default function NumeriSolidaliAdmin() {
   <style jsx>{`
    main :global(h1) { font-size: clamp(1.5rem, 3vw, 2.2rem); font-weight: 750; margin: 18px 0 8px; color: #173d2b; }
    main > a { color: #376b50; font-weight: 700; }
+   .lookup { margin: 24px 0; padding: 22px; background: #f5f8f2; border: 1px solid #d5dfd5; border-radius: 18px; }
+   .lookup h2 { color: #173d2b; font-size: 1.3rem; margin: 0; }
+   .lookup p { margin: 10px 0; }
+   .lookup form label { display: block; font-weight: 700; margin-bottom: 6px; }
+   .lookup form div { display: flex; gap: 8px; }
+   .lookup input { width: 110px; padding: 10px; background: white; color: #173d2b; border: 1px solid #718477; border-radius: 8px; }
+   .lookup button { padding: 10px 20px; color: white; background: #176f50; border: 0; border-radius: 8px; cursor: pointer; }
    .board { margin: 24px 0; padding: clamp(12px, 3vw, 28px); border: 1px solid #d5dfd5; border-radius: 24px; background: #f5f8f2; box-shadow: 0 12px 32px #24493416; }
    .board-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding: clamp(16px, 3vw, 26px); border-radius: 17px; color: #fff; background: radial-gradient(ellipse at top right, #477758, transparent 70%), #173d2b; }
    .board-header h2 { color: #fff; font-weight: 750; margin: 0; font-size: clamp(1.45rem, 4vw, 2.25rem); }

@@ -58,31 +58,34 @@ export default function NumeriSolidaliAdmin() {
    </div>
   </section>
   <style jsx>{`
+   main :global(h1) { font-size: clamp(1.5rem, 3vw, 2.2rem); font-weight: 750; margin: 18px 0 8px; color: #173d2b; }
+   main > a { color: #376b50; font-weight: 700; }
    .board { margin: 24px 0; padding: clamp(12px, 3vw, 28px); border: 1px solid #d5dfd5; border-radius: 24px; background: #f5f8f2; box-shadow: 0 12px 32px #24493416; }
    .board-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding: clamp(16px, 3vw, 26px); border-radius: 17px; color: #fff; background: radial-gradient(ellipse at top right, #477758, transparent 70%), #173d2b; }
-   h2 { margin: 0; font-size: clamp(1.45rem, 4vw, 2.25rem); }
+   .board-header h2 { color: #fff; font-weight: 750; margin: 0; font-size: clamp(1.45rem, 4vw, 2.25rem); }
    .board-header p { margin: 6px 0 0; color: #e5efe5; }
    .availability { padding: 8px 13px; border-radius: 12px; background: #eff7eb; color: #173d2b; font-size: .875rem; }
    .availability strong { font-size: 1.3rem; }
    .legend { display: flex; flex-wrap: wrap; gap: 9px 16px; padding: 16px 0; font-size: .875rem; }
    .legend span { display: inline-flex; gap: 6px; align-items: center; }
    .dot { width: 12px; height: 12px; border: 1px solid #869c89; border-radius: 50%; }
-   .numbers { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(4px, 1vw, 9px); }
+   .numbers { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(6px, 1vw, 10px); padding: clamp(14px, 3vw, 24px); border: 1px solid #d5e4d8; border-radius: 18px; background: #eaf2e9; }
    .numbers button { position: relative; min-height: 44px; padding: 4px; border: 1px solid #becdbf; border-radius: 11px; font-size: clamp(.95rem, 2vw, 1.2rem); font-weight: 750; font-variant-numeric: tabular-nums; }
    .numbers button span { position: absolute; top: 2px; right: 4px; font-size: .65em; }
    .free { background: #fff; color: #173d2b; }
    .numbers .free:not(:disabled) { cursor: pointer; box-shadow: 0 2px 0 #d9e3d8; }
    .numbers .free:not(:disabled):hover { background: #e0efe0; border-color: #507b59; }
    .numbers button:focus-visible { outline: 3px solid #174c36; outline-offset: 2px; z-index: 1; }
-   .selected { background: #a8433f; color: #fff; }
-   .numbers .selected:not(:disabled) { cursor: pointer; border-color: #792d2a; }
+   .selected { background: #176f50; color: #fff; }
+   .numbers .selected:not(:disabled) { cursor: pointer; border-color: #10513c; }
    .assigned { background: #8c2826; color: #fff; } 
    .numbers button.assigned { border-color: #8c2826; opacity: 1; cursor: default; }
+   .payment-form { padding: 22px; background: #f5f8f2; border: 1px solid #d5dfd5; border-radius: 18px; }
    .selection-summary { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-top: 16px; padding: 10px 14px; border-radius: 12px; background: #e4eee2; color: #173d2b; }
    .selection-summary strong { font-size: 1.3rem; }
    @media (min-width: 640px) { .numbers { grid-template-columns: repeat(10, minmax(0, 1fr)); } }
   `}</style>
-  <div style={{display:'grid',gap:12,maxWidth:440}}><label>Nome e cognome <input value={name} disabled={busy||!!pending} onChange={e=>setName(e.target.value)} style={{display:'block',width:'100%',padding:'12px',marginTop:6,backgroundColor:'#fff',color:'#263d30',border:'1px solid #718477',borderRadius:6,fontSize:16}} /></label><label>Email <input type="email" value={email} disabled={busy||!!pending} onChange={e=>setEmail(e.target.value)} style={{display:'block',width:'100%',padding:'12px',marginTop:6,backgroundColor:'#fff',color:'#263d30',border:'1px solid #718477',borderRadius:6,fontSize:16}} /></label><label><input type="checkbox" checked={confirmed} disabled={busy||!!pending} onChange={e=>setConfirmed(e.target.checked)} /> Confermo di aver ricevuto il pagamento in contanti</label><button type="button" onClick={submit} disabled={busy || (!available && !pending)} style={{padding:14,background:'#a8433f',color:'white',border:0,borderRadius:8}}>{busy?'Registrazione in corso…':pending?'Riprova la stessa operazione':'Conferma incasso e assegna numeri'}</button></div>
+  <div className="payment-form" style={{display:'grid',gap:12,maxWidth:440}}><label>Nome e cognome <input value={name} disabled={busy||!!pending} onChange={e=>setName(e.target.value)} style={{display:'block',width:'100%',padding:'12px',marginTop:6,backgroundColor:'#fff',color:'#263d30',border:'1px solid #718477',borderRadius:6,fontSize:16}} /></label><label>Email <input type="email" value={email} disabled={busy||!!pending} onChange={e=>setEmail(e.target.value)} style={{display:'block',width:'100%',padding:'12px',marginTop:6,backgroundColor:'#fff',color:'#263d30',border:'1px solid #718477',borderRadius:6,fontSize:16}} /></label><label><input type="checkbox" checked={confirmed} disabled={busy||!!pending} onChange={e=>setConfirmed(e.target.checked)} /> Confermo di aver ricevuto il pagamento in contanti</label><button type="button" onClick={submit} disabled={busy || (!available && !pending)} style={{padding:14,background:'#a8433f',color:'white',border:0,borderRadius:8}}>{busy?'Registrazione in corso…':pending?'Riprova la stessa operazione':'Conferma incasso e assegna numeri'}</button></div>
   <p role="status">{notice}</p>{pending && <p>La richiesta è conservata per consentire un nuovo tentativo sicuro. Controlla le ricevute prima di chiudere questa scheda.</p>}
  </main>;
 }

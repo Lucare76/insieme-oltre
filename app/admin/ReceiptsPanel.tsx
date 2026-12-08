@@ -36,6 +36,9 @@ function download(blob: Blob, name: string) {
 export default function ReceiptsPanel({ api }: { api: Api }) {
   const [items, setItems] = useState<ArchivedReceipt[]>([]);
   const [movements, setMovements] = useState<Movement[]>([]);
+  // null significa che il controllo completo non è disponibile: non
+  // proporre alcun incasso finché la verifica non è riuscita.
+  const [issuedMovementIds, setIssuedMovementIds] = useState<Set<string> | null>(null);
   const [configured, setConfigured] = useState(false);
   const [mailReady, setMailReady] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -64,10 +67,20 @@ export default function ReceiptsPanel({ api }: { api: Api }) {
       r,
       m,
     }: {
-      r: { items: ArchivedReceipt[]; configured: boolean; mail_ready: boolean };
+      r: {
+        items: ArchivedReceipt[];
+        configured: boolean;
+        mail_ready: boolean;
+        issued_movement_ids?: string[];
+      };
       m: { items: Movement[] };
     }) => {
       setItems(r.items);
+      setIssuedMovementIds(
+        Array.isArray(r.issued_movement_ids)
+          ? new Set(r.issued_movement_ids)
+          : null,
+      );
       setConfigured(r.configured);
       setMailReady(r.mail_ready);
       setMovements(m.items);
@@ -120,6 +133,8 @@ export default function ReceiptsPanel({ api }: { api: Api }) {
       !m.cancelled &&
       m.category !== "Quote associative" &&
       m.date <= today &&
+      issuedMovementIds !== null &&
+      !issuedMovementIds.has(m.id) &&
       !items.some((r) => r.movement_id === m.id && !r.cancelled),
   );
   return (

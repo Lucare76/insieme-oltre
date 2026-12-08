@@ -77,6 +77,26 @@ async function pdfBytes(
     throw new AssociationError("PDF non archiviato. Riprova il download.", 503);
   return Buffer.from(saved.pdf_base64, "base64");
 }
+// L'archivio visibile è paginato (50 ricevute), ma il menu degli incassi
+// deve escludere tutte le entrate con una ricevuta attiva, anche storiche.
+// La query viene paginata per non dipendere dal limite di PostgREST.
+async function issuedMovementIds(): Promise<string[]> {
+  const ids = new Set<string>();
+  const pageSize = 500;
+  for (let offset = 0; ; offset += pageSize) {
+    const page = (await (
+      await service(
+        `/rest/v1/association_receipts?select=movement_id&cancelled=eq.false&order=number.asc&offset=${offset}&limit=${pageSize}`,
+      )
+    ).json()) as { movement_id: string }[];
+    for (const receipt of page) {
+      if (uuid(receipt.movement_id)) ids.add(receipt.movement_id);
+    }
+    if (page.length < pageSize) break;
+  }
+  return [...ids];
+}
+
 async function handle(request: Request) {
   const user = await authorize(request, true);
   if (request.method === "GET") {
@@ -98,11 +118,13 @@ async function handle(request: Request) {
       0,
       Math.min(1000000, Math.floor(Number(params.get("offset")) || 0)),
     );
-    const items = await (
-      await service(
+    const [items, issued_movement_ids] = await Promise.all([
+      service(
         `/rest/v1/association_receipts?select=${fields}&order=number.desc&offset=${offset}&limit=50`,
-      )
-    ).json();
+      ).then((response) => response.json()),
+      // Le pagine successive servono solo allo storico, non al selettore.
+      offset === 0 ? issuedMovementIds() : Promise.resolve([] as string[]),
+    ]);
     // Storico dei reinvii delle ricevute mostrate nella pagina corrente.
     // Se la migrazione non è ancora attiva (es. preview), gli elenchi esistenti
     // continuano a funzionare: l'endpoint di reinvio resta protetto.
@@ -133,6 +155,7 @@ async function handle(request: Request) {
     }
     return reply({
       items: enriched,
+      issued_movement_ids,
       configured,
       mail_ready: Boolean(contactMailConfig()),
     });

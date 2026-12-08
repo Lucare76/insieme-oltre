@@ -358,3 +358,44 @@ test("email obbligatoria; codice fiscale e indirizzo del donatore facoltativi", 
   for (const email of ["", "   ", "nonvalida"])
     assert.throws(() => receiptData({ ...data, email }, movement));
 });
+
+test("elenco incassi: ricevute attive oltre la prima pagina non sono nuovamente selezionabili", async () => {
+  mock();
+  const baseFetch = global.fetch;
+  const makeId = (n) => `00000000-0000-0000-0000-${n.toString(16).padStart(12, "0")}`;
+  // 501 ricevute attive: più delle 50 visibili e della pagina API di 500.
+  const active = Array.from({ length: 501 }, (_, i) => ({
+    ...state,
+    id: makeId(i + 1),
+    number: i + 1,
+    movement_id: makeId(i + 1),
+  }));
+  const pages = [];
+  global.fetch = async (url, init = {}) => {
+    const path = String(url);
+    if (path.includes("association_receipts?select=movement_id&cancelled=eq.false")) {
+      const params = new URL(path).searchParams;
+      const offset = Number(params.get("offset") || 0);
+      const limit = Number(params.get("limit") || 500);
+      pages.push(offset);
+      return Response.json(active.slice(offset, offset + limit).map((receipt) => ({
+        movement_id: receipt.movement_id,
+      })));
+    }
+    if (path.includes("association_receipts?select=id,number")) {
+      return Response.json(active.slice(-50).reverse());
+    }
+    if (path.includes("association_receipt_resend_attempts?")) {
+      return Response.json([]);
+    }
+    return baseFetch(url, init);
+  };
+  const res = await GET(request());
+  assert.equal(res.status, 200);
+  const payload = await res.json();
+  assert.equal(payload.items.length, 50);
+  assert.equal(payload.issued_movement_ids.length, 501);
+  assert.ok(payload.issued_movement_ids.includes(active[0].movement_id));
+  assert.ok(payload.issued_movement_ids.includes(active[500].movement_id));
+  assert.deepEqual(pages, [0, 500]);
+});

@@ -74,7 +74,14 @@ try {
       else if (url.pathname.endsWith("/movements")) body = { items: incomes };
       else if (url.pathname.endsWith("/ricevute")) {
         if (req.method() === "GET")
-          body = { items: receipts, configured: true, mail_ready: true };
+          body = {
+            items: receipts,
+            issued_movement_ids: receipts
+              .filter((r) => !r.cancelled)
+              .map((r) => r.movement_id),
+            configured: true,
+            mail_ready: true,
+          };
         else {
           const input = req.postDataJSON();
           if (input.action === "preview")

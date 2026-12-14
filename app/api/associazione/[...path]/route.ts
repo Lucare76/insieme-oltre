@@ -220,6 +220,10 @@ async function handle(request: Request, path: string[]) {
         !["cash", "bank"].includes(String(body.account))
       )
         throw new AssociationError("Verifica data, importo e conto.");
+      if (typeof body.category === "string" && body.category.trim() === "Offerte anonime" &&
+          (body.kind !== "income" || body.account !== "cash" ||
+           typeof body.project !== "string" || !body.project.trim()))
+        throw new AssociationError("Le offerte anonime richiedono un’entrata in contanti e l’occasione della raccolta.");
       data = {
         date: body.date,
         amount_cents: cents,

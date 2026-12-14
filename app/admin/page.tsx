@@ -104,6 +104,7 @@ export default function AreaSoci() {
   const [editing, setEditing] = useState<Item | null | undefined>(undefined);
   const [filters, setFilters] = useState(defaultMovementFilters);
   const [reportYear, setReportYear] = useState(() => today().slice(0, 4));
+  const [anonymousOffer, setAnonymousOffer] = useState(false);
   const [movementKind, setMovementKind] = useState("income");
   const [movementAccount, setMovementAccount] = useState("bank");
   const [members, setMembers] = useState<Member[]>([]);
@@ -476,10 +477,11 @@ export default function AreaSoci() {
   const years = [...new Set(items.map((x) => x.date.slice(0, 4)))]
     .sort()
     .reverse();
-  function newMovement(kind: "income" | "expense" = "income") {
+  function newMovement(kind: "income" | "expense" = "income", anonymous = false) {
+    setAnonymousOffer(anonymous);
     setNewDate(today());
     setMovementKind(kind);
-    setMovementAccount("bank");
+    setMovementAccount(anonymous ? "cash" : "bank");
     setEditing(null);
     setDocumentItem(null);
     requestAnimationFrame(() =>
@@ -592,6 +594,7 @@ export default function AreaSoci() {
     );
   }
   function editMovement(item: Item) {
+    setAnonymousOffer(item.category === "Offerte anonime");
     setMovementKind(item.kind);
     setMovementAccount(item.account);
     setEditing(item);
@@ -804,9 +807,10 @@ export default function AreaSoci() {
                     </button>
                   )}
                 </div>
+                {write && <div className="soci-actions"><button disabled={busy} onClick={() => newMovement("income", true)}>+ Offerte anonime</button></div>}
                 {editing !== undefined && write && (
                   <form
-                    key={editing?.id ?? "new"}
+                    key={editing?.id ?? (anonymousOffer ? "anonymous" : "new")}
                     id="movement-editor"
                     className="soci-card"
                     onSubmit={(e) => {
@@ -851,8 +855,9 @@ export default function AreaSoci() {
                     }}
                   >
                     <h3>
-                      {editing ? "Correggi movimento" : "Nuovo movimento"}
+                      {anonymousOffer ? "Offerte anonime" : editing ? "Correggi movimento" : "Nuovo movimento"}
                     </h3>
+                    {anonymousOffer && <p>Registra il totale delle offerte libere in contanti, senza dati dei donatori. Indica l’occasione e conserva il foglio di conteggio con data, totale e firme di chi ha contato. Usa “Salva e allega documento” per caricarlo. Panettoni e candele vanno registrati nella loro raccolta fondi.</p>}
                     <div className="soci-grid">
                       <label>
                         Data
@@ -873,7 +878,7 @@ export default function AreaSoci() {
                           onChange={(e) => setMovementKind(e.target.value)}
                         >
                           {Object.entries(kindLabels).map(([v, l]) => (
-                            <option key={v} value={v}>
+                            <option key={v} value={v} disabled={anonymousOffer && v !== "income"}>
                               {l}
                             </option>
                           ))}
@@ -900,7 +905,7 @@ export default function AreaSoci() {
                           value={movementAccount}
                           onChange={(e) => setMovementAccount(e.target.value)}
                         >
-                          <option value="bank">Conto bancario</option>
+                          <option value="bank" disabled={anonymousOffer}>Conto bancario</option>
                           <option value="cash">Cassa contanti</option>
                         </select>
                       </label>
@@ -922,7 +927,8 @@ export default function AreaSoci() {
                         <input
                           name="category"
                           list="categories"
-                          defaultValue={editing?.category ?? ""}
+                          defaultValue={editing?.category ?? (anonymousOffer ? "Offerte anonime" : "")}
+                          readOnly={anonymousOffer}
                           placeholder="Scegli o scrivi una categoria"
                           required
                           maxLength={100}
@@ -934,9 +940,10 @@ export default function AreaSoci() {
                         </datalist>
                       </label>
                       <label>
-                        Iniziativa (facoltativa)
+                        {anonymousOffer ? "Occasione della raccolta" : "Iniziativa (facoltativa)"}
                         <input
                           name="project"
+                          required={anonymousOffer}
                           list="projects"
                           maxLength={120}
                           defaultValue={editing?.project ?? ""}
@@ -951,7 +958,7 @@ export default function AreaSoci() {
                         Causale visibile ai soci
                         <input
                           name="description"
-                          defaultValue={movementText(editing?.description)}
+                          defaultValue={movementText(editing?.description ?? (anonymousOffer ? "Offerte anonime - salvadanaio" : ""))}
                           maxLength={500}
                           required
                         />
@@ -965,11 +972,11 @@ export default function AreaSoci() {
                         />
                       </label>
                     </div>
-                    <p>
+                    {!anonymousOffer && <p>
                       Per un trasferimento indica il conto di provenienza: la
                       destinazione è l’altro conto. Il saldo iniziale non viene
                       conteggiato come entrata.
-                    </p>
+                    </p>}
                     <div className="soci-actions">
                       <button className="primary" disabled={busy}>
                         Salva movimento

@@ -70,7 +70,7 @@ export default function SchermoNumeriSolidali() {
   return <main className="screen">
     {animationQueue.length > 0 && <div className="celebration" role="status" aria-live="polite"><div className="celebration-card" key={animationQueue[0]}><span>NUMERO SCELTO</span><strong>{String(animationQueue[0]).padStart(2, "0")}</strong><small>Grazie per il tuo sostegno!</small></div></div>}
     <header>
-      <div><p className="eyebrow">INSIEME OLTRE ODV</p><h1>Un numero, un sorriso in più.</h1><p className="subtitle">Scegli un numero e sostieni le attività dell’associazione</p></div>
+      <div><p className="eyebrow">INSIEME OLTRE ODV · Estrazione panettone</p><h1>Un numero, un sorriso in più.</h1><p className="subtitle">Scegli un numero e sostieni le attività dell’associazione</p></div>
       <div className="price"><strong>1 €</strong><span>per numero</span></div>
     </header>
     <div className="layout">
@@ -83,7 +83,7 @@ export default function SchermoNumeriSolidali() {
           {visible.map(number => <div key={number} className={numbers === null || connection !== 'ok' ? 'unknown' : assigned.has(number) ? 'taken' : 'free'} aria-label={`Numero ${number}, ${numbers === null || connection !== 'ok' ? 'disponibilità da verificare' : assigned.has(number) ? 'assegnato' : 'libero'}`}>{String(number).padStart(2, '0')}{connection === 'ok' && assigned.has(number) && <span aria-hidden="true">×</span>}</div>)}
         </div>
         <div className="legend"><span><i className="free-dot" /> Libero</span><span><i className="taken-dot" /> Assegnato</span><span className={connection === 'error' ? 'error' : ''} role="status">{status}</span></div>
-        <div className="controls">
+        <div className="controls"><a href="/numeri-solidali/schermo-cesta">Passa alla cesta</a>
           <button type="button" onClick={() => setShowAll(value => !value)}>{showAll ? 'Mostra numeri grandi' : 'Mostra tutti i numeri'}</button>
           {!showAll && [0,1,2].map(value => <button key={value} type="button" onClick={() => setGroup(value)} aria-pressed={group === value}>{value*30+1}–{value*30+30}</button>)}
           <button type="button" onClick={() => { if (!document.fullscreenElement) void document.documentElement.requestFullscreen().catch(() => {}); else void document.exitFullscreen().catch(() => {}); }}>Schermo intero</button>
@@ -108,7 +108,7 @@ export default function SchermoNumeriSolidali() {
       .remaining{background:#dcebdd;padding:8px 14px;border-radius:14px;display:grid;text-align:center;min-width:95px}.remaining strong{font-size:clamp(28px,3vw,44px);line-height:1}.remaining span{font-size:14px}
       .grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:7px}.grid div{position:relative;text-align:center;border-radius:10px;padding:10px 0;font-weight:800;font-size:clamp(19px,2.6vw,42px);border:2px solid #c9dbca}.grid div span{position:absolute;right:5px;top:2px;font-size:.45em}.grid .free{background:white;color:#173d2b}.grid .taken{background:#a33138;color:white;border-color:#a33138}.grid .unknown{background:#d8dfd8;color:#48574c}.grid.all{gap:4px}.grid.all div{font-size:clamp(12px,1.25vw,20px);padding:4px 0;border-radius:6px}
       .legend{display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin-top:14px;font-weight:700;font-size:14px}.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:13px;height:13px;border-radius:50%;display:inline-block}.free-dot{background:#fff;border:1px solid #9cac9d}.taken-dot{background:#a33138}.error{color:#a12727}
-      .controls{display:flex;gap:6px;flex-wrap:wrap;margin-top:16px}.controls button{padding:8px 10px;border:1px solid #96ad9a;border-radius:8px;background:#fff;color:#173d2b;cursor:pointer}.controls button[aria-pressed=true]{background:#173d2b;color:#fff}
+      .controls{display:flex;gap:6px;flex-wrap:wrap;margin-top:16px}.controls a{padding:8px 10px;border:1px solid #96ad9a;border-radius:8px;background:#fff;color:#173d2b;text-decoration:none}.controls button{padding:8px 10px;border:1px solid #96ad9a;border-radius:8px;background:#fff;color:#173d2b;cursor:pointer}.controls button[aria-pressed=true]{background:#173d2b;color:#fff}
       aside{align-self:start}aside img{display:block;width:100%;height:auto;border-radius:16px}aside h2{color:#173d2b;margin:18px 0 8px;font-size:clamp(21px,2.3vw,36px)}aside p{font-size:clamp(15px,1.5vw,23px);line-height:1.35;margin:8px 0}.details{color:#496759;font-size:clamp(13px,1.1vw,17px)}
       @media(max-width:800px){.layout{grid-template-columns:1fr}aside{display:none}.grid{gap:4px}.grid div{font-size:clamp(14px,3.5vw,25px);padding:9px 0}.price{min-width:70px;padding:10px}.board-header p{font-size:13px}}
     `}</style>

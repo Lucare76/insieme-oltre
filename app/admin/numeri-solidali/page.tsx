@@ -54,6 +54,7 @@ export default function NumeriSolidaliAdmin() {
     {lookupResult && (lookupResult.assigned ? <p>Numero <strong>{lookupResult.number}</strong> assegnato a <strong>{lookupResult.name}</strong><br />Email: {lookupResult.email}<br />Ricevuta n. {lookupResult.receipt}/{lookupResult.issued_on?.slice(0,4)}</p> : <p>Il numero <strong>{lookupResult.number}</strong> non è assegnato.</p>)}
    </div>
   </section>
+  <p><a href="/numeri-solidali/schermo" target="_blank" rel="noopener noreferrer">Apri il tabellone per lo schermo del gazebo ↗</a></p>
   <section className="board" aria-labelledby="board-title">
    <header className="board-header">
     <div><h2 id="board-title">Il tabellone solidale</h2><p>Scegli uno o più numeri · 1 € a numero</p></div>

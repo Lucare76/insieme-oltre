@@ -78,7 +78,7 @@ export default function NumeriSolidaliAdmin() {
       aria-label={`Numero ${n}, ${label}`}
       onClick={() => {
        if (!selected.includes(n)) {
-        publishNumberChoice('panettone', n);
+        void publishNumberChoice('panettone', n).then(sent => { if (!sent) setNotice('Animazione non inviata ai dispositivi remoti: verifica la connessione e l’accesso.'); });
        }
        setSelected(s => s.includes(n) ? s.filter(x => x !== n) : [...s, n].sort((a, b) => a - b));
       }}>

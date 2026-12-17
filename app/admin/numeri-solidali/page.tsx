@@ -42,6 +42,7 @@ export default function NumeriSolidaliAdmin() {
  }
  return <main style={{maxWidth:960,margin:'40px auto',padding:'0 20px',fontFamily:'Arial,sans-serif',color:'#263d30'}}>
   <a href="/admin">← Area amministrativa</a><h1>Numeri solidali · incasso in contanti</h1><p>Registra i numeri solo dopo aver ricevuto il contante. L’operazione crea una ricevuta e invia una sola email con il riepilogo.</p>
+  <p><a href="/admin/cesta-solidale">Gestisci i numeri della cesta →</a></p>
   <section className="lookup" aria-labelledby="lookup-title">
    <h2 id="lookup-title">Cerca il numero estratto</h2>
    <p>Inserisci il numero per vedere a chi è assegnato.</p>
@@ -54,6 +55,7 @@ export default function NumeriSolidaliAdmin() {
     {lookupResult && (lookupResult.assigned ? <p>Numero <strong>{lookupResult.number}</strong> assegnato a <strong>{lookupResult.name}</strong><br />Email: {lookupResult.email}<br />Ricevuta n. {lookupResult.receipt}/{lookupResult.issued_on?.slice(0,4)}</p> : <p>Il numero <strong>{lookupResult.number}</strong> non è assegnato.</p>)}
    </div>
   </section>
+  <p><a href="/numeri-solidali/schermo" target="_blank" rel="noopener noreferrer">Apri il tabellone per lo schermo del gazebo ↗</a></p>
   <section className="board" aria-labelledby="board-title">
    <header className="board-header">
     <div><h2 id="board-title">Il tabellone solidale</h2><p>Scegli uno o più numeri · 1 € a numero</p></div>
@@ -73,7 +75,12 @@ export default function NumeriSolidaliAdmin() {
      return <button type="button" key={n} className={state}
       disabled={!available || busy || !!pending || taken} aria-pressed={picked && !taken}
       aria-label={`Numero ${n}, ${label}`}
-      onClick={() => setSelected(s => s.includes(n) ? s.filter(x => x !== n) : [...s, n].sort((a, b) => a - b))}>
+      onClick={() => {
+       if (!selected.includes(n)) {
+        try { const channel = new BroadcastChannel('insieme-oltre-numeri-scelti'); channel.postMessage({ campaign: 'panettone', number: n }); channel.close(); } catch {}
+       }
+       setSelected(s => s.includes(n) ? s.filter(x => x !== n) : [...s, n].sort((a, b) => a - b));
+      }}>
       {String(n).padStart(2, '0')}
       {state !== 'free' && <span aria-hidden="true">{taken ? '🔒︎' : '✓'}</span>}
      </button>;

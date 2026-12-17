@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { subscribeToNumberChoices } from '../../../lib/numberDisplayChannel';
 
 const REFRESH_MS = 15000;
 
@@ -11,16 +12,10 @@ export default function SchermoNumeriSolidali() {
   const previous = useRef<number[] | null>(null);
   const recentlyShown = useRef(new Map<number, number>());
   const [animationQueue, setAnimationQueue] = useState<number[]>([]);
-  useEffect(() => {
-    if (typeof BroadcastChannel === 'undefined') return;
-    const channel = new BroadcastChannel('insieme-oltre-numeri-scelti');
-    channel.onmessage = event => {
-      const data = event.data as { campaign?: unknown; number?: unknown };
-      if (data?.campaign === 'cesta' && Number.isInteger(data.number) && Number(data.number) >= 1 && Number(data.number) <= 90)
-        { recentlyShown.current.set(Number(data.number), Date.now()); setAnimationQueue(queue => [...queue, Number(data.number)]); }
-    };
-    return () => channel.close();
-  }, []);
+  useEffect(() => subscribeToNumberChoices('cesta', number => {
+    recentlyShown.current.set(number, Date.now());
+    setAnimationQueue(queue => [...queue, number]);
+  }), []);
 
   useEffect(() => {
     let active = true;

@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { publishNumberChoice } from '../../../lib/numberDisplayChannel';
 
 const DRAFT = 'insieme_oltre_numeri_cash_draft';
 type Draft = { id: string; numbers: number[]; name: string; email: string; confirmed: boolean };
@@ -77,7 +78,7 @@ export default function NumeriSolidaliAdmin() {
       aria-label={`Numero ${n}, ${label}`}
       onClick={() => {
        if (!selected.includes(n)) {
-        try { const channel = new BroadcastChannel('insieme-oltre-numeri-scelti'); channel.postMessage({ campaign: 'panettone', number: n }); channel.close(); } catch {}
+        publishNumberChoice('panettone', n);
        }
        setSelected(s => s.includes(n) ? s.filter(x => x !== n) : [...s, n].sort((a, b) => a - b));
       }}>

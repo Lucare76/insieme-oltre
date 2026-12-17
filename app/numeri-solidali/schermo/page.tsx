@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const REFRESH_MS = 15000;
 
@@ -8,6 +8,8 @@ export default function SchermoNumeriSolidali() {
   const [connection, setConnection] = useState<'loading' | 'ok' | 'error'>('loading');
   const [group, setGroup] = useState(0);
   const [showAll, setShowAll] = useState(false);
+  const previous = useRef<number[] | null>(null);
+  const [animationQueue, setAnimationQueue] = useState<number[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -18,7 +20,17 @@ export default function SchermoNumeriSolidali() {
         if (!response.ok) throw new Error('Disponibilità non raggiungibile');
         const result = await response.json();
         if (!Array.isArray(result.assigned) || result.assigned.some((n: unknown) => !Number.isInteger(n) || Number(n) < 1 || Number(n) > 90) || new Set(result.assigned).size !== result.assigned.length) throw new Error('Dati non validi');
-        if (active) { setNumbers(result.assigned); setConnection('ok'); }
+        if (active) {
+          const next = result.assigned as number[];
+          if (previous.current !== null) {
+            const old = new Set(previous.current);
+            const added = next.filter(number => !old.has(number));
+            if (added.length) setAnimationQueue(queue => [...queue, ...added]);
+          }
+          previous.current = next;
+          setNumbers(next);
+          setConnection('ok');
+        }
       } catch {
         if (active) setConnection('error');
       }
@@ -34,10 +46,17 @@ export default function SchermoNumeriSolidali() {
     return () => window.clearInterval(timer);
   }, [showAll]);
 
+  useEffect(() => {
+    if (!animationQueue.length) return;
+    const timer = window.setTimeout(() => setAnimationQueue(queue => queue.slice(1)), 3500);
+    return () => window.clearTimeout(timer);
+  }, [animationQueue]);
+
   const assigned = new Set(numbers ?? []);
   const visible = Array.from({ length: showAll ? 90 : 30 }, (_, index) => index + 1 + (showAll ? 0 : group * 30));
   const status = connection === 'ok' ? 'Disponibilità aggiornata' : connection === 'loading' ? 'Caricamento disponibilità…' : 'Connessione assente: disponibilità da verificare';
   return <main className="screen">
+    {animationQueue.length > 0 && <div className="celebration" role="status" aria-live="polite"><div className="celebration-card" key={animationQueue[0]}><span>NUMERO ASSEGNATO</span><strong>{String(animationQueue[0]).padStart(2, "0")}</strong><small>Grazie per il tuo sostegno!</small></div></div>}
     <header>
       <div><p className="eyebrow">INSIEME OLTRE ODV</p><h1>Un numero, un sorriso in più.</h1><p className="subtitle">Scegli un numero e sostieni le attività dell’associazione</p></div>
       <div className="price"><strong>1 €</strong><span>per numero</span></div>
@@ -61,6 +80,11 @@ export default function SchermoNumeriSolidali() {
       <aside><img src="/immagini/numeri-solidali-natale.webp" alt="Il gruppo di Insieme Oltre a Natale" /><h2>Un piccolo gesto, insieme.</h2><p>Il premio è un panettone solidale.</p><p className="details">Estrazione il 22 dicembre 2026 sulla ruota di Napoli. Vince il primo numero assegnato nell’ordine dei numeri estratti.</p></aside>
     </div>
     <style jsx>{`
+      .celebration{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:rgba(4,23,20,.78);perspective:1000px;pointer-events:none}
+      .celebration-card{display:grid;place-items:center;gap:12px;padding:32px 55px;border-radius:32px;background:linear-gradient(145deg,#ffe897,#e9a932);color:#173b2c;box-shadow:0 24px 80px #0008,0 0 70px #ffc94a99;animation:reveal 3.5s ease both}
+      .celebration-card span,.celebration-card small{font-weight:800;letter-spacing:.08em;font-size:clamp(16px,2vw,26px)}.celebration-card strong{font-size:clamp(110px,22vw,280px);line-height:1;text-shadow:0 8px 0 #b77525}
+      @keyframes reveal{0%{opacity:0;transform:rotateY(-120deg) scale(.25) translateZ(-300px)}22%{opacity:1;transform:rotateY(15deg) scale(1.08)}38%,80%{opacity:1;transform:rotateY(0) scale(1)}100%{opacity:0;transform:scale(.75)}}
+      @media(prefers-reduced-motion:reduce){.celebration-card{animation:none}}
       .screen{min-height:100vh;background:#092d27;color:#fff;padding:clamp(16px,2.2vw,32px);font-family:Arial,sans-serif;box-sizing:border-box}
       header{display:flex;justify-content:space-between;align-items:center;gap:20px;margin:0 auto 20px;max-width:1600px}
       .eyebrow{letter-spacing:.15em;font-weight:700;color:#f5ce70;margin:0 0 8px;font-size:clamp(13px,1.3vw,20px)}

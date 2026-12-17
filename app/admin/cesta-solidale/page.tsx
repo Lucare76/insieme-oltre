@@ -74,7 +74,12 @@ export default function NumeriSolidaliAdmin() {
      return <button type="button" key={n} className={state}
       disabled={!available || busy || !!pending || taken} aria-pressed={picked && !taken}
       aria-label={`Numero ${n}, ${label}`}
-      onClick={() => setSelected(s => s.includes(n) ? s.filter(x => x !== n) : [...s, n].sort((a, b) => a - b))}>
+      onClick={() => {
+       if (!selected.includes(n)) {
+        try { const channel = new BroadcastChannel('insieme-oltre-numeri-scelti'); channel.postMessage({ campaign: 'cesta', number: n }); channel.close(); } catch {}
+       }
+       setSelected(s => s.includes(n) ? s.filter(x => x !== n) : [...s, n].sort((a, b) => a - b));
+      }}>
       {String(n).padStart(2, '0')}
       {state !== 'free' && <span aria-hidden="true">{taken ? '🔒︎' : '✓'}</span>}
      </button>;

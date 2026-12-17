@@ -11,9 +11,12 @@ const issuer = (): Issuer => {
   if (Object.values(data).some(x => !x || x.length > 240 || /[\u0000-\u001f]/.test(x)) || !/^\d{11}$/.test(data.tax_code)) throw new AssociationError('Dati della ricevuta non configurati.', 503);
   return data;
 };
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const rows = await (await service('/rest/v1/association_solidarity_numbers?select=number&order=number')).json() as { number: number }[];
+    const campaign = new URL(request.url).searchParams.get('campaign') || 'panettone';
+    if (!['panettone', 'cesta'].includes(campaign)) return reply({ error: 'Iniziativa non valida.' }, 400);
+    const table = campaign === 'cesta' ? 'association_basket_numbers' : 'association_solidarity_numbers';
+    const rows = await (await service(`/rest/v1/${table}?select=number&order=number`)).json() as { number: number }[];
     return reply({ assigned: rows.map(row => row.number) });
   } catch { return reply({ error: 'Disponibilità temporaneamente non disponibile.' }, 503); }
 }
@@ -22,17 +25,19 @@ export async function POST(request: Request) {
     const actor = await authorize(request, true);
     const body = await jsonBody(request);
     if (!uuid(body.id) || !Array.isArray(body.numbers) || body.confirmed !== true) throw new AssociationError('Conferma l’incasso in contanti e seleziona i numeri.');
+    const campaign = body.campaign ?? 'panettone';
+    if (campaign !== 'panettone' && campaign !== 'cesta') throw new AssociationError('Iniziativa non valida.');
     const numbers = body.numbers as number[];
     if (!numbers.length || numbers.length > 90 || numbers.some(x => !Number.isInteger(x) || x < 1 || x > 90) || new Set(numbers).size !== numbers.length) throw new AssociationError('Seleziona numeri distinti tra 1 e 90.');
-    const message = solidarityTicketMessage({ name: String(body.name ?? ''), numbers, confirmedPaid: true });
+    const message = solidarityTicketMessage({ name: String(body.name ?? ''), numbers, confirmedPaid: true, campaign });
     let data;
-    try { data = receiptData({ type: 'fundraising', payment: 'cash', name: body.name, email: body.email, tax_code: '', address: '', reference: '', description: `Numeri solidali: ${[...numbers].sort((a,b) => a-b).join(', ')}` }, { kind: 'income', cancelled: false, date: new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(new Date()), account: 'cash', financial: false }); }
+    try { data = receiptData({ type: 'fundraising', payment: 'cash', name: body.name, email: body.email, tax_code: '', address: '', reference: '', description: `${campaign === 'cesta' ? 'Numeri cesta solidale' : 'Numeri solidali'}: ${[...numbers].sort((a,b) => a-b).join(', ')}` }, { kind: 'income', cancelled: false, date: new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(new Date()), account: 'cash', financial: false }); }
     catch (e) { throw new AssociationError((e as Error).message); }
     const issuerData = issuer();
     if (!contactMailConfig()) throw new AssociationError('Invio email non configurato.', 503);
     // Fail before creating any financial record if PDF generation is unavailable.
     await receiptPdf({ id: '', number: 0, issued_on: new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(new Date()), movement_id: '', data, issuer: issuerData, amount_cents: numbers.length * 100, payment_date: new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(new Date()), cancelled: false, cancellation_reason: null, mail_status: 'pending', sent_at: null }, true);
-    const result = await (await service('/rest/v1/rpc/association_solidarity_confirm_cash', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p_id: body.id, p_actor: actor.id, p_numbers: numbers, p_data: data, p_issuer: issuerData }) })).json();
+    const result = await (await service(campaign === 'cesta' ? '/rest/v1/rpc/association_basket_confirm_cash' : '/rest/v1/rpc/association_solidarity_confirm_cash', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p_id: body.id, p_actor: actor.id, p_numbers: numbers, p_data: data, p_issuer: issuerData }) })).json();
     const receipt = (Array.isArray(result) ? result[0] : result) as Receipt & { pdf_base64: string | null };
     let pdf = receipt.pdf_base64 ? Buffer.from(receipt.pdf_base64, 'base64') : await receiptPdf(receipt);
     if (!receipt.pdf_base64) {

@@ -10,6 +10,16 @@ export default function SchermoNumeriSolidali() {
   const [showAll, setShowAll] = useState(false);
   const previous = useRef<number[] | null>(null);
   const [animationQueue, setAnimationQueue] = useState<number[]>([]);
+  useEffect(() => {
+    if (typeof BroadcastChannel === 'undefined') return;
+    const channel = new BroadcastChannel('insieme-oltre-numeri-scelti');
+    channel.onmessage = event => {
+      const data = event.data as { campaign?: unknown; number?: unknown };
+      if (data?.campaign === 'panettone' && Number.isInteger(data.number) && Number(data.number) >= 1 && Number(data.number) <= 90)
+        setAnimationQueue(queue => [...queue, Number(data.number)]);
+    };
+    return () => channel.close();
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -56,7 +66,7 @@ export default function SchermoNumeriSolidali() {
   const visible = Array.from({ length: showAll ? 90 : 30 }, (_, index) => index + 1 + (showAll ? 0 : group * 30));
   const status = connection === 'ok' ? 'Disponibilità aggiornata' : connection === 'loading' ? 'Caricamento disponibilità…' : 'Connessione assente: disponibilità da verificare';
   return <main className="screen">
-    {animationQueue.length > 0 && <div className="celebration" role="status" aria-live="polite"><div className="celebration-card" key={animationQueue[0]}><span>NUMERO ASSEGNATO</span><strong>{String(animationQueue[0]).padStart(2, "0")}</strong><small>Grazie per il tuo sostegno!</small></div></div>}
+    {animationQueue.length > 0 && <div className="celebration" role="status" aria-live="polite"><div className="celebration-card" key={animationQueue[0]}><span>NUMERO SCELTO</span><strong>{String(animationQueue[0]).padStart(2, "0")}</strong><small>Grazie per il tuo sostegno!</small></div></div>}
     <header>
       <div><p className="eyebrow">INSIEME OLTRE ODV</p><h1>Un numero, un sorriso in più.</h1><p className="subtitle">Scegli un numero e sostieni le attività dell’associazione</p></div>
       <div className="price"><strong>1 €</strong><span>per numero</span></div>
@@ -64,7 +74,7 @@ export default function SchermoNumeriSolidali() {
     <div className="layout">
       <section className="board" aria-label="Disponibilità dei numeri">
         <div className="board-header">
-          <div><h2>{showAll ? 'Tutti i numeri' : `Numeri da ${group * 30 + 1} a ${group * 30 + 30}`}</h2><p>Chiedi al volontario il numero che preferisci</p></div>
+          <div><h2>{showAll ? 'Tutti i numeri' : `Numeri da ${group * 30 + 1} a ${group * 30 + 30}`}</h2><p>La scelta è confermata dopo il pagamento</p></div>
           <div className="remaining"><strong>{numbers === null || connection !== 'ok' ? '—' : 90 - numbers.length}</strong><span>numeri liberi</span></div>
         </div>
         <div className={`grid ${showAll ? 'all' : ''}`}>

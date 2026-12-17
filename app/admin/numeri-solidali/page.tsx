@@ -42,6 +42,7 @@ export default function NumeriSolidaliAdmin() {
  }
  return <main style={{maxWidth:960,margin:'40px auto',padding:'0 20px',fontFamily:'Arial,sans-serif',color:'#263d30'}}>
   <a href="/admin">← Area amministrativa</a><h1>Numeri solidali · incasso in contanti</h1><p>Registra i numeri solo dopo aver ricevuto il contante. L’operazione crea una ricevuta e invia una sola email con il riepilogo.</p>
+  <p><a href="/admin/cesta-solidale">Gestisci i numeri della cesta →</a></p>
   <section className="lookup" aria-labelledby="lookup-title">
    <h2 id="lookup-title">Cerca il numero estratto</h2>
    <p>Inserisci il numero per vedere a chi è assegnato.</p>

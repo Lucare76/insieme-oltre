@@ -9,6 +9,7 @@ export default function SchermoNumeriSolidali() {
   const [group, setGroup] = useState(0);
   const [showAll, setShowAll] = useState(false);
   const previous = useRef<number[] | null>(null);
+  const recentlyShown = useRef(new Map<number, number>());
   const [animationQueue, setAnimationQueue] = useState<number[]>([]);
   useEffect(() => {
     if (typeof BroadcastChannel === 'undefined') return;
@@ -16,7 +17,7 @@ export default function SchermoNumeriSolidali() {
     channel.onmessage = event => {
       const data = event.data as { campaign?: unknown; number?: unknown };
       if (data?.campaign === 'cesta' && Number.isInteger(data.number) && Number(data.number) >= 1 && Number(data.number) <= 90)
-        setAnimationQueue(queue => [...queue, Number(data.number)]);
+        { recentlyShown.current.set(Number(data.number), Date.now()); setAnimationQueue(queue => [...queue, Number(data.number)]); }
     };
     return () => channel.close();
   }, []);
@@ -34,7 +35,8 @@ export default function SchermoNumeriSolidali() {
           const next = result.assigned as number[];
           if (previous.current !== null) {
             const old = new Set(previous.current);
-            const added = next.filter(number => !old.has(number));
+            const added = next.filter(number => !old.has(number) && Date.now() - (recentlyShown.current.get(number) ?? 0) > 120000);
+            for (const number of next) recentlyShown.current.delete(number);
             if (added.length) setAnimationQueue(queue => [...queue, ...added]);
           }
           previous.current = next;

@@ -12,6 +12,13 @@ export default function SchermoNumeriSolidali() {
   const previous = useRef<number[] | null>(null);
   const recentlyShown = useRef(new Map<number, number>());
   const [animationQueue, setAnimationQueue] = useState<number[]>([]);
+  const [displayVisible, setDisplayVisible] = useState(true);
+  useEffect(() => {
+    const update = () => setDisplayVisible(document.visibilityState === 'visible');
+    update();
+    document.addEventListener('visibilitychange', update);
+    return () => document.removeEventListener('visibilitychange', update);
+  }, []);
   useEffect(() => subscribeToNumberChoices('panettone', number => {
     recentlyShown.current.set(number, Date.now());
     setAnimationQueue(queue => [...queue, number]);
@@ -54,16 +61,16 @@ export default function SchermoNumeriSolidali() {
   }, [showAll]);
 
   useEffect(() => {
-    if (!animationQueue.length) return;
-    const timer = window.setTimeout(() => setAnimationQueue(queue => queue.slice(1)), 3500);
+    if (!animationQueue.length || !displayVisible) return;
+    const timer = window.setTimeout(() => setAnimationQueue(queue => queue.slice(1)), 10000);
     return () => window.clearTimeout(timer);
-  }, [animationQueue]);
+  }, [animationQueue, displayVisible]);
 
   const assigned = new Set(numbers ?? []);
   const visible = Array.from({ length: showAll ? 90 : 30 }, (_, index) => index + 1 + (showAll ? 0 : group * 30));
   const status = connection === 'ok' ? 'Disponibilità aggiornata' : connection === 'loading' ? 'Caricamento disponibilità…' : 'Connessione assente: disponibilità da verificare';
   return <main className="screen">
-    {animationQueue.length > 0 && <div className="celebration" role="status" aria-live="polite"><div className="celebration-card" key={animationQueue[0]}><span>NUMERO SCELTO</span><strong>{String(animationQueue[0]).padStart(2, "0")}</strong><small>Grazie per il tuo sostegno!</small></div></div>}
+    {animationQueue.length > 0 && <div className={`celebration ${displayVisible ? "" : "paused"}`} role="status" aria-live="polite"><div className="rays" aria-hidden="true" />{Array.from({ length: 18 }, (_, i) => <i key={i} className="spark" style={{ left: `${5 + (i * 37) % 90}%`, top: `${8 + (i * 53) % 80}%`, animationDelay: `${(i % 6) * .2}s` }} aria-hidden="true" />)}<div className="celebration-card" key={animationQueue[0]}><span>✦ NUMERO SCELTO ✦</span><strong>{String(animationQueue[0]).padStart(2, "0")}</strong><small>Un numero, un sorriso in più!</small><em>Grazie per il tuo sostegno</em></div></div>}
     <header>
       <div><p className="eyebrow">INSIEME OLTRE ODV · Estrazione panettone</p><h1>Un numero, un sorriso in più.</h1><p className="subtitle">Scegli un numero e sostieni le attività dell’associazione</p></div>
       <div className="price"><strong>1 €</strong><span>per numero</span></div>
@@ -87,11 +94,14 @@ export default function SchermoNumeriSolidali() {
       <aside><img src="/immagini/numeri-solidali-natale.webp" alt="Il gruppo di Insieme Oltre a Natale" /><h2>Un piccolo gesto, insieme.</h2><p>Il premio è un panettone solidale.</p><p className="details">Estrazione il 22 dicembre 2026 sulla ruota di Napoli. Vince il primo numero assegnato nell’ordine dei numeri estratti.</p></aside>
     </div>
     <style jsx>{`
-      .celebration{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:rgba(4,23,20,.78);perspective:1000px;pointer-events:none}
-      .celebration-card{display:grid;place-items:center;gap:12px;padding:32px 55px;border-radius:32px;background:linear-gradient(145deg,#ffe897,#e9a932);color:#173b2c;box-shadow:0 24px 80px #0008,0 0 70px #ffc94a99;animation:reveal 3.5s ease both}
-      .celebration-card span,.celebration-card small{font-weight:800;letter-spacing:.08em;font-size:clamp(16px,2vw,26px)}.celebration-card strong{font-size:clamp(110px,22vw,280px);line-height:1;text-shadow:0 8px 0 #b77525}
-      @keyframes reveal{0%{opacity:0;transform:rotateY(-120deg) scale(.25) translateZ(-300px)}22%{opacity:1;transform:rotateY(15deg) scale(1.08)}38%,80%{opacity:1;transform:rotateY(0) scale(1)}100%{opacity:0;transform:scale(.75)}}
-      @media(prefers-reduced-motion:reduce){.celebration-card{animation:none}}
+      .celebration{position:fixed;inset:0;z-index:100;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle,#28654c 0%,#082a22 72%);perspective:1200px;pointer-events:none}
+      .rays{position:absolute;width:160vmax;height:160vmax;background:repeating-conic-gradient(from 0deg,transparent 0deg 12deg,#fbd57b18 13deg 22deg,transparent 23deg 30deg);animation:spin 24s linear infinite}
+      .spark{position:absolute;width:clamp(7px,1vw,16px);aspect-ratio:1;background:#ffe69a;transform:rotate(45deg);box-shadow:0 0 18px 5px #f4c252aa;animation:twinkle 1.4s ease-in-out infinite alternate}
+      .celebration-card{position:relative;display:grid;place-items:center;gap:12px;padding:clamp(24px,4vw,60px) clamp(36px,7vw,100px);border:4px solid #fff1bd;border-radius:36px;background:linear-gradient(145deg,#fff1ad,#eebd4c 55%,#c98323);color:#173b2c;box-shadow:0 30px 0 #9e671d,0 45px 90px #0009,0 0 100px #ffd364aa;animation:reveal 10s ease both}
+      .celebration-card span,.celebration-card small{font-weight:800;letter-spacing:.08em;font-size:clamp(17px,2.1vw,30px);text-align:center}.celebration-card em{font-size:clamp(14px,1.5vw,22px);font-style:normal;font-weight:700}.celebration-card strong{font-size:clamp(120px,24vw,310px);line-height:1;text-shadow:0 5px 0 #e7b048,0 10px 0 #b77525,0 16px 16px #85571588;animation:float 3s ease-in-out infinite}
+      @keyframes reveal{0%{opacity:0;transform:rotateY(-140deg) rotateX(18deg) scale(.15) translateZ(-350px)}8%{opacity:1;transform:rotateY(18deg) rotateX(-4deg) scale(1.08)}14%{transform:rotateY(-8deg) scale(.98)}20%,88%{opacity:1;transform:rotateY(0) scale(1)}100%{opacity:0;transform:scale(1.15)}}
+      @keyframes float{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-8px) scale(1.04)}}@keyframes spin{to{transform:rotate(360deg)}}@keyframes twinkle{from{opacity:.2;transform:rotate(45deg) scale(.6)}to{opacity:1;transform:rotate(135deg) scale(1.3)}}
+      .paused *{animation-play-state:paused!important}@media(prefers-reduced-motion:reduce){.celebration-card,.celebration-card strong,.rays,.spark{animation:none}}
       .screen{min-height:100vh;background:#092d27;color:#fff;padding:clamp(16px,2.2vw,32px);font-family:Arial,sans-serif;box-sizing:border-box}
       header{display:flex;justify-content:space-between;align-items:center;gap:20px;margin:0 auto 20px;max-width:1600px}
       .eyebrow{letter-spacing:.15em;font-weight:700;color:#f5ce70;margin:0 0 8px;font-size:clamp(13px,1.3vw,20px)}

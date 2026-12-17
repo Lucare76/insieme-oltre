@@ -2,6 +2,7 @@ export type SolidarityTicket = {
   name: string;
   numbers: number[];
   confirmedPaid: boolean;
+  campaign?: 'panettone' | 'cesta';
 };
 
 /** Prepare one message only after an operator has confirmed the cash payment. */
@@ -18,7 +19,7 @@ export function solidarityTicketMessage(ticket: SolidarityTicket) {
       `Ciao ${name},`, "",
       `Numeri assegnati: ${numbers.map(n => String(n).padStart(2, "0")).join(", ")}`,
       `Importo ricevuto in contanti: ${numbers.length},00 €`, "",
-      "Premio: un panettone.",
+      ticket.campaign === 'cesta' ? "Premio: una cesta solidale." : "Premio: un panettone.",
       "Il ricavato è destinato alle attività di Insieme Oltre ODV.",
       "È vincente il primo numero assegnato nell'ordine dei numeri estratti sulla ruota di Napoli il 22 dicembre 2026.",
       "Se il primo numero estratto non è assegnato, si passa al successivo, seguendo l'ordine ufficiale di estrazione.",

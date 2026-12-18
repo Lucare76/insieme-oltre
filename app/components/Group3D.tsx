@@ -482,6 +482,64 @@ export function Group3D() {
         }
       };
 
+      // --- Luce calda dietro al gruppo e lucciole a profondità diverse -------------------------
+      // Quando la sezione entra si accende un alone dorato alle spalle dei ragazzi e intorno
+      // compaiono piccole luci sospese: davanti, in mezzo e dietro, così la camera che si muove
+      // fa sentire la profondità. Non intercettano il tocco (non sono nel raycast).
+      const glowCanvas = document.createElement("canvas");
+      glowCanvas.width = glowCanvas.height = 256;
+      const gctx2 = glowCanvas.getContext("2d")!;
+      const glowGrad = gctx2.createRadialGradient(128, 128, 0, 128, 128, 128);
+      glowGrad.addColorStop(0, "rgba(255,214,140,0.85)");
+      glowGrad.addColorStop(0.35, "rgba(255,190,110,0.36)");
+      glowGrad.addColorStop(0.92, "rgba(255,190,110,0)");
+      gctx2.fillStyle = glowGrad;
+      gctx2.fillRect(0, 0, 256, 256);
+      const glowTex = new THREE.CanvasTexture(glowCanvas);
+      glowTex.colorSpace = THREE.SRGBColorSpace;
+      const glowMat = new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false, opacity: 0 });
+      const glowGeo = new THREE.PlaneGeometry(5, 2.7);
+      const glow = new THREE.Mesh(glowGeo, glowMat);
+      glow.position.set(0, xmasSet ? 1.05 : 0.95, -1.7);
+      glow.renderOrder = -1;
+      scene.add(glow);
+      disposables.push(glowTex, glowMat, glowGeo);
+
+      const moteCanvas = document.createElement("canvas");
+      moteCanvas.width = moteCanvas.height = 64;
+      const mctx = moteCanvas.getContext("2d")!;
+      const moteGrad = mctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+      moteGrad.addColorStop(0, "rgba(255,236,180,1)");
+      moteGrad.addColorStop(0.22, "rgba(255,196,100,0.75)");
+      moteGrad.addColorStop(1, "rgba(255,206,120,0)");
+      mctx.fillStyle = moteGrad;
+      mctx.fillRect(0, 0, 64, 64);
+      const moteTex = new THREE.CanvasTexture(moteCanvas);
+      disposables.push(moteTex);
+      // Due nuvole di luci: una dietro al gruppo e una davanti. I ragazzi non scrivono la profondità,
+      // quindi l'ordine di disegno decide chi sta davanti: dietro prima di loro, davanti dopo.
+      type Motes = { points: InstanceType<typeof THREE.Points>; mat: InstanceType<typeof THREE.PointsMaterial>; base: Float32Array; phase: Float32Array; n: number };
+      const few = window.innerWidth < 620;
+      const makeMotes = (n: number, zMin: number, zMax: number, order: number, size: number): Motes => {
+        const base = new Float32Array(n * 3);
+        const phase = new Float32Array(n);
+        for (let i = 0; i < n; i++) {
+          base[i * 3] = (Math.random() - 0.5) * 5.4;
+          base[i * 3 + 1] = 0.15 + Math.random() * 2.3;
+          base[i * 3 + 2] = zMin + Math.random() * (zMax - zMin);
+          phase[i] = Math.random() * Math.PI * 2;
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute("position", new THREE.BufferAttribute(base.slice(), 3));
+        const mat = new THREE.PointsMaterial({ map: moteTex, size, transparent: true, depthWrite: false, opacity: 0 });
+        const points = new THREE.Points(geo, mat);
+        points.renderOrder = order;
+        scene.add(points);
+        disposables.push(geo, mat);
+        return { points, mat, base, phase, n };
+      };
+      const moteSets = [makeMotes(few ? 20 : 40, -1.7, -0.75, 2, 0.22), makeMotes(few ? 8 : 16, 0.85, 1.5, 45, 0.16)];
+
       // L'ordine da sinistra a destra, per l'onda di saluto.
       const rank = new Map(people.map((p) => [p, 0]));
       const ranked = () => [...people].sort((a, b) => a.group.position.x - b.group.position.x).forEach((p, i) => rank.set(p, i));
@@ -639,8 +697,34 @@ export function Group3D() {
         pointer.x += (pointer.tx - pointer.x) * 0.05;
         pointer.y += (pointer.ty - pointer.y) * 0.05;
         const a = reduce ? 0 : amp();
-        camera.position.set(target.x + pointer.x * 0.55 * a, target.y + 0.32 - pointer.y * 0.22 * a, target.z + dist);
+        // Ingresso: la camera arriva da più lontano e un po' più in alto, poi si posa.
+        const come = reduce ? 1 : clamp01(t / 2.6);
+        const settle = 1 - Math.pow(1 - come, 3);
+        camera.position.set(
+          target.x + pointer.x * 0.55 * a,
+          target.y + 0.32 + 0.16 * (1 - settle) - pointer.y * 0.22 * a,
+          target.z + dist * (1 + 0.24 * (1 - settle)),
+        );
         camera.lookAt(target);
+
+        // La luce dietro al gruppo si accende, le lucciole compaiono e salgono piano.
+        const lightUp = reduce ? 1 : clamp01((t - 0.3) / 1.8);
+        glowMat.opacity = (xmas ? 0.5 : 0.42) * lightUp * lightUp * (3 - 2 * lightUp);
+        for (const set of moteSets) {
+          set.mat.opacity = 0.85 * lightUp;
+          const pos = set.points.geometry.getAttribute("position") as InstanceType<typeof THREE.BufferAttribute>;
+          const arr = pos.array as Float32Array;
+          for (let i = 0; i < set.n; i++) {
+            const ph = set.phase[i];
+            const rise = reduce ? 0 : clock * 0.05 * (0.6 + (i % 5) * 0.12);
+            let y = set.base[i * 3 + 1] + rise;
+            y = 0.15 + ((((y - 0.15) % 2.3) + 2.3) % 2.3);
+            arr[i * 3] = set.base[i * 3] + (reduce ? 0 : Math.sin(clock * 0.5 + ph) * 0.06);
+            arr[i * 3 + 1] = y;
+            arr[i * 3 + 2] = set.base[i * 3 + 2] + (reduce ? 0 : Math.cos(clock * 0.4 + ph) * 0.05);
+          }
+          pos.needsUpdate = true;
+        }
 
         people.forEach((p, i) => {
           let y = 0;

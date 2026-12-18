@@ -7,6 +7,7 @@ import { SiteHeader, BrandHeart } from "./components/SiteHeader";
 import { SiteFooter } from "./components/SiteFooter";
 import { StoryCarouselToggle } from "./components/StoryCarouselToggle";
 import { Garland } from "./components/Garland";
+import { HeroLight } from "./components/HeroLight";
 
 import "./group-3d.css";
 import { contactNotice } from "../lib/legal";
@@ -30,6 +31,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 
 import "./home-motion.css";
+import "./home-cinema.css";
 
 const logoTopSrc = "/insieme-oltre-logo-top.png";
 const logoFullSrc = "/insieme-oltre-logo.png";
@@ -74,7 +76,7 @@ export default async function Home() {
   const nextEvent = splitEvents(events).upcoming[0];
 
   return (
-    <main>
+    <main className="home-story">
       {/* On mobile the LCP is the title; reserve logo preload priority for the desktop hero. */}
       <link rel="preload" as="image" media="(min-width: 761px)"
         imageSrcSet={heroLogoProps.srcSet} imageSizes={heroLogoProps.sizes} fetchPriority="high" />
@@ -87,8 +89,13 @@ export default async function Home() {
       <ScrollReveal />
       <a className="skip-link" href="#top">Vai al contenuto</a>
       <SiteHeader onHome cta={content.nav.cta} />
+      {/* Il filo dorato della storia: avanza con lo scorrimento (solo dove il browser lo supporta). */}
+      <div className="story-progress" aria-hidden="true" />
 
       <section className="hero" id="top">
+        {/* L'alba: luce calda che entra dal sole del logo, con il suo pulviscolo. */}
+        <div className="hero-dawn" aria-hidden="true" />
+        <HeroLight />
         <div className="hero-copy">
           <p className="eyebrow" data-reveal="fade-up">{content.hero.eyebrow}</p>
           <h1 data-reveal="title" style={delay(120)}>
@@ -105,6 +112,7 @@ export default async function Home() {
 
         <div className="hero-art">
           {/* Il sole d'Ischia dietro il logo, un cerchio tracciato a mano e tre cuori nei colori del logo. */}
+          <div className="hero-rays" aria-hidden="true" />
           <div className="hero-sun" aria-hidden="true" />
           <svg className="hero-ring" viewBox="0 0 400 400" aria-hidden="true" focusable="false">
             <path pathLength={1} d="M206 22c96 2 176 78 174 178-2 98-84 178-184 176C98 374 22 296 24 198 26 108 92 30 186 24" />

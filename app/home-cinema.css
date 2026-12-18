@@ -1,0 +1,162 @@
+/* Homepage "cinematografica": l'apertura come un'alba e lo scorrimento come una storia.
+   Tutto è decorazione sopra la pagina esistente: testi, pulsanti e link non cambiano posto né colore.
+   - Alba, raggi e pulviscolo (HeroLight) partono una volta all'arrivo e poi si fermano.
+   - Le transizioni seguono lo scorrimento (animation-timeline): dove il browser non le supporta,
+     o con "riduci movimento", la pagina resta esattamente quella di prima.
+   Si usano `transform` e `opacity` (mai `translate`/`scale`, che appartengono a home-motion.css):
+   così si sommano agli ingressi esistenti senza sovrascriverli. */
+
+/* ---------- Apertura: l'alba ---------- */
+
+.hero-dawn {
+  position: absolute; z-index: 0; inset: 0;
+  pointer-events: none;
+  /* Luce calda che entra dal sole del logo e si spande sul crema. */
+  background:
+    radial-gradient(42% 58% at 74% 42%, rgba(255, 214, 140, .55), rgba(255, 214, 140, 0) 70%),
+    radial-gradient(70% 60% at 70% 100%, rgba(251, 173, 49, .16), rgba(251, 173, 49, 0) 70%),
+    linear-gradient(180deg, rgba(255, 250, 240, 0) 40%, rgba(255, 236, 205, .45) 100%);
+  transform-origin: 74% 42%;
+  animation: dawn-in 2.6s cubic-bezier(.2, .7, .2, 1) both;
+}
+@keyframes dawn-in { from { opacity: 0; transform: scale(.92); } }
+
+.hero-light {
+  position: absolute; z-index: 1; inset: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+}
+
+/* Raggi di luce dietro al sole: si aprono all'arrivo, ruotano appena e si fermano. */
+.hero-rays {
+  position: absolute; z-index: -3; left: 50%; top: 40%;
+  width: min(150%, 900px); aspect-ratio: 1;
+  translate: -50% -50%;
+  pointer-events: none;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 210, 130, .5) 0deg 5deg, rgba(255, 210, 130, 0) 5deg 15deg);
+  -webkit-mask: radial-gradient(circle, #000 18%, rgba(0, 0, 0, .45) 38%, transparent 66%);
+  mask: radial-gradient(circle, #000 18%, rgba(0, 0, 0, .45) 38%, transparent 66%);
+  opacity: .55;
+  animation: rays-in 4.8s cubic-bezier(.2, .7, .2, 1) .3s both;
+}
+@keyframes rays-in { from { opacity: 0; transform: rotate(-14deg) scale(.7); } }
+
+@media (max-width: 980px) {
+  .hero-dawn {
+    background:
+      radial-gradient(70% 40% at 50% 66%, rgba(255, 214, 140, .5), rgba(255, 214, 140, 0) 70%),
+      linear-gradient(180deg, rgba(255, 250, 240, 0) 50%, rgba(255, 236, 205, .4) 100%);
+    transform-origin: 50% 66%;
+  }
+  .hero-rays { width: min(130%, 640px); }
+}
+
+/* Il filo della storia: una linea di luce sopra il tricolore dell'intestazione.
+   Visibile solo dove può seguire lo scorrimento. */
+.story-progress { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-dawn, .hero-rays { animation: none; }
+}
+
+/* ---------- Scorrimento: si attraversa la storia ---------- */
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* Hero, gruppo e numeri tagliano ciò che sborda (overflow: hidden) e quindi sono contenitori
+       di scorrimento: i loro figli seguono la sezione intera, con una linea temporale con nome. */
+    .home-story .hero { view-timeline: --hero block; }
+    .home-story .group-photo { view-timeline: --group block; }
+    .home-story .numbers { view-timeline: --numbers block; }
+
+    .story-progress {
+      display: block;
+      position: fixed; z-index: 51; left: 0; right: 0;
+      top: calc(var(--header-h) - 3px);
+      height: 3px;
+      pointer-events: none;
+      background: linear-gradient(90deg, rgba(255, 246, 223, 0), rgba(255, 246, 223, .95) 92%, #fff);
+      box-shadow: 0 0 10px 1px rgba(251, 173, 49, .65);
+      transform-origin: 0 50%;
+      animation: story-progress linear both;
+      animation-timeline: scroll(root block);
+    }
+    @keyframes story-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+    /* Uscendo dall'apertura: il logo resta indietro, il testo sale e lascia spazio alla storia. */
+    .home-story .hero-art {
+      animation: hero-art-away linear both;
+      animation-timeline: --hero;
+      animation-range: exit 0% exit 100%;
+    }
+    @keyframes hero-art-away { to { transform: translateY(14%) scale(1.05); } }
+    .home-story .hero-copy {
+      animation: hero-copy-away linear both;
+      animation-timeline: --hero;
+      animation-range: exit 25% exit 100%;
+    }
+    @keyframes hero-copy-away { to { transform: translateY(-8%); opacity: .35; } }
+
+    /* "Siamo noi": il gruppo arriva da lontano, come la camera che si avvicina. */
+    .home-story .group-3d {
+      animation: come-closer linear both;
+      animation-timeline: --group;
+      animation-range: entry 0% cover 40%;
+    }
+    @keyframes come-closer { from { transform: translateY(48px) scale(.92); } }
+
+    /* Capitoli: ogni blocco sale dalla profondità mentre entra. */
+    .home-story .emotional-opening-inner,
+    .home-story .manifesto-grid,
+    .home-story .pillars .section-heading,
+    .home-story .stories-title-wrap,
+    .home-story .support-inner {
+      animation: from-depth linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 34%;
+    }
+    @keyframes from-depth { from { transform: perspective(1200px) translateZ(-90px) translateY(36px); } }
+
+    /* Le quattro cose che facciamo si alzano una dopo l'altra. */
+    .home-story .pillar {
+      animation: card-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 30%;
+      transform-origin: 50% 100%;
+    }
+    .home-story .pillar:nth-child(2) { animation-range: entry 0% cover 36%; }
+    .home-story .pillar:nth-child(3) { animation-range: entry 0% cover 42%; }
+    .home-story .pillar:nth-child(4) { animation-range: entry 0% cover 48%; }
+    @keyframes card-rise { from { transform: perspective(900px) rotateX(14deg) translateY(56px); } }
+
+    /* Le storie: il nastro si raddrizza come una pagina che si apre. */
+    .home-story .story-window {
+      animation: story-open linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 46%;
+      transform-origin: 50% 100%;
+    }
+    @keyframes story-open { from { transform: perspective(1100px) rotateX(16deg) translateY(64px) scale(.95); } }
+
+    /* "46 o 47": i numeri crescono mentre li attraversi, il testo sale dalla profondità. */
+    .home-story .numbers-big {
+      animation: numbers-grow linear both;
+      animation-timeline: --numbers;
+      animation-range: cover 0% cover 100%;
+    }
+    .home-story .numbers-copy {
+      animation: from-depth linear both;
+      animation-timeline: --numbers;
+      animation-range: entry 0% cover 34%;
+    }
+    @keyframes numbers-grow { from { transform: scale(.9); } to { transform: scale(1.06); } }
+
+    /* Il logo finale arriva girando appena, come una firma. */
+    .home-story .join-symbol {
+      animation: logo-arrive linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 45%;
+    }
+    @keyframes logo-arrive { from { transform: rotate(-5deg) scale(.88); } }
+  }
+}

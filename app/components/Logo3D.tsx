@@ -80,6 +80,10 @@ export function Logo3D({ children, className }: { children: ReactNode; className
       const rim = new THREE.DirectionalLight(0xffe2b8, 0.9);
       rim.position.set(1.2, 0.4, -0.8);
       scene.add(key, rim, new THREE.AmbientLight(0xffffff, 0.45));
+      // All'ingresso una luce dorata attraversa il logo da sinistra a destra (riflesso sulle smussature),
+      // mentre la luce principale si accende come un'alba. Poi resta solo l'illuminazione normale.
+      const glint = new THREE.DirectionalLight(0xffd58a, 0);
+      scene.add(glint);
 
       const camera = new THREE.PerspectiveCamera(28, 1, 1, 6000);
 
@@ -324,6 +328,13 @@ export function Logo3D({ children, className }: { children: ReactNode; className
         pointer.x += (pointer.tx - pointer.x) * 0.08;
         pointer.y += (pointer.ty - pointer.y) * 0.08;
         for (const p of pieces) pose(p, t);
+        if (!reduce) {
+          const dawn = clamp01((t + 0.4) / 1.6);
+          key.intensity = 1.5 * (0.4 + 0.6 * dawn * dawn * (3 - 2 * dawn));
+          const g = clamp01((t - 1.2) / 2.2);
+          glint.intensity = g > 0 && g < 1 ? 1.7 * Math.sin(g * Math.PI) : 0;
+          glint.position.set(-1.3 + 2.6 * g, 0.55, 0.9);
+        }
         if (reduce) {
           root.rotation.set(0.06, -0.22, 0);
         } else {

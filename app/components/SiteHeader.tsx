@@ -37,6 +37,8 @@ export function SiteHeader({ onHome = false, current, cta = "Unisciti a noi" }: 
 
   return (
     <header className="site-header">
+      {/* Il filo della storia: una linea di luce che avanza con la lettura (vedi site-cinema.css). */}
+      <div className="story-progress" aria-hidden="true" />
       <a className="brand" href={onHome ? "#top" : "/"} aria-label={onHome ? "Insieme Oltre, torna all'inizio" : "Insieme Oltre, vai alla homepage"}>
         <BrandHeart className="brand-heart" />
         <span>Insieme <em>Oltre</em></span>

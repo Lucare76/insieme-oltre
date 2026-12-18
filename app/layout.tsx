@@ -5,6 +5,8 @@ import { siteUrl } from "../lib/siteUrl";
 import "./globals.css";
 import "./logo-fix.css";
 import "./music-experience.css";
+import "./site-cinema.css";
+import { PageTransition } from "./components/PageTransition";
 
 // Font self-hosted da next/font: nessuna richiesta a servizi esterni durante la navigazione.
 // Newsreader per i titoli (editoriale, caldo, con un corsivo vero); Atkinson Hyperlegible Next per i testi,
@@ -37,7 +39,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     // La homepage aggiunge a <html> la classe delle animazioni d'ingresso prima che React parta (vedi ScrollReveal).
     <html lang="it" className={`${display.variable} ${body.variable}`} suppressHydrationWarning>
-      <body>{children}</body>
+      <body><PageTransition>{children}</PageTransition></body>
     </html>
   );
 }

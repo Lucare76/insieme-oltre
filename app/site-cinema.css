@@ -1,0 +1,148 @@
+/* Il linguaggio cinematografico della homepage, portato su tutto il sito pubblico
+   (appuntamenti, "Per le famiglie", partecipa, storie, pagine legali).
+   Più breve che in homepage: nessuna attesa, solo luce e movimento che accompagnano la lettura.
+   - Arrivo su una pagina: una luce calda si dissolve, il titolo va a fuoco, l'introduzione sale.
+   - Cambio pagina: la pagina che lasci sfuma nella luce, la nuova ne emerge (PageTransition).
+   - Scorrimento: titoli che si accendono, blocchi che salgono, foto che "si sviluppano".
+   - Il filo della storia sopra l'intestazione avanza con la lettura.
+   Amministrazione, area soci e schermi della lotteria non sono toccati (selettori limitati alle pagine
+   pubbliche). Con "riduci movimento", o dove il browser non supporta qualcosa, la pagina resta quella di sempre.
+   Testi, colori e posizioni a riposo non cambiano: si animano solo transform, filter, opacity e text-shadow. */
+
+/* ---------- Cambio pagina ---------- */
+
+::view-transition-old(.page-light),
+::view-transition-old(root) { animation: page-light-out .42s cubic-bezier(.4, 0, 1, 1) both; }
+::view-transition-new(.page-light),
+::view-transition-new(root) { animation: page-light-in .75s cubic-bezier(0, 0, .2, 1) both; }
+/* Durante il passaggio, dietro le due pagine c'è luce calda (non il nero o il bianco del browser). */
+::view-transition { background: #fff6e6; }
+@keyframes page-light-out {
+  to { opacity: 0; transform: scale(1.03); filter: blur(10px) brightness(1.25) sepia(.3); }
+}
+@keyframes page-light-in {
+  from { opacity: 0; transform: scale(.985); filter: blur(12px) brightness(1.35) sepia(.35); }
+}
+
+/* ---------- Il filo della storia ---------- */
+
+.story-progress { display: none; }
+
+/* ---------- Arrivo su una pagina ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Luce calda che copre per un attimo la pagina e si dissolve (non blocca né tocchi né lettura). */
+  :is(.events-page, .aurora-page, .participa-page)::before {
+    content: "";
+    position: fixed; z-index: 70; inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(70% 60% at 50% 35%, rgba(255, 236, 196, .95), rgba(255, 214, 140, .55) 55%, rgba(251, 173, 49, 0) 85%),
+      rgba(255, 248, 236, .6);
+    animation: page-arrive 1.25s cubic-bezier(.3, 0, .2, 1) forwards;
+  }
+  @keyframes page-arrive {
+    from { opacity: 1; transform: scale(1); }
+    to { opacity: 0; transform: scale(1.25); visibility: hidden; }
+  }
+
+  /* Il titolo va a fuoco salendo e si accende di luce calda; l'introduzione lo segue. */
+  :is(.events-page-header, .aurora-page-intro, .participa-intro, .legal-intro) h1 {
+    animation: site-title-arrive 1.5s cubic-bezier(.16, 1, .3, 1) .15s both;
+  }
+  @keyframes site-title-arrive {
+    from { transform: translateY(46px); filter: blur(12px); text-shadow: 0 0 44px rgba(251, 173, 49, .95); }
+    60% { text-shadow: 0 0 30px rgba(251, 173, 49, .5); }
+    to { text-shadow: 0 0 0 rgba(251, 173, 49, 0); }
+  }
+  :is(.events-page-header, .aurora-page-intro, .participa-intro, .legal-intro) > :not(h1) {
+    animation: site-copy-arrive 1.2s cubic-bezier(.16, 1, .3, 1) .35s both;
+  }
+  :is(.events-page-header, .aurora-page-intro, .participa-intro, .legal-intro) > :not(h1) ~ :not(h1) { animation-delay: .5s; }
+  @keyframes site-copy-arrive { from { transform: translateY(30px); filter: blur(8px); } }
+
+  /* La prima foto di una storia entra come una scena: dalla luce, un po' più vicina. */
+  .aurora-page-photo-opening {
+    animation: site-photo-open 1.8s cubic-bezier(.16, 1, .3, 1) both;
+  }
+  @keyframes site-photo-open {
+    from { transform: scale(1.06); filter: brightness(1.45) saturate(.4) blur(6px); }
+  }
+}
+
+/* ---------- Scorrimento ---------- */
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .story-progress {
+      display: block;
+      position: fixed; z-index: 51; left: 0; right: 0;
+      top: calc(var(--header-h) - 3px);
+      height: 3px;
+      pointer-events: none;
+      background: linear-gradient(90deg, rgba(255, 246, 223, 0), rgba(255, 246, 223, .95) 94%, #fff);
+      box-shadow: 0 0 14px 2px rgba(251, 173, 49, .8);
+      transform-origin: 0 50%;
+      animation: story-progress linear both;
+      animation-timeline: scroll(root block);
+    }
+    @keyframes story-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+    /* Ogni titolo di sezione arriva a fuoco e si accende di luce calda. */
+    :is(.events-page, .aurora-page, .participa-page) h2 {
+      animation: site-title-light linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 30%;
+    }
+    @keyframes site-title-light {
+      from { transform: translateY(50px) scale(.95); filter: blur(9px); text-shadow: 0 0 40px rgba(251, 173, 49, .95); }
+      70% { text-shadow: 0 0 24px rgba(251, 173, 49, .4); }
+      to { text-shadow: 0 0 0 rgba(251, 173, 49, 0); }
+    }
+
+    /* I blocchi di testo e le schede salgono dalla profondità. */
+    .events-page .event-card,
+    .family-questions section,
+    .legal-section,
+    .aurora-page-prose > p,
+    .aurora-page-parents,
+    .participa-form-wrap {
+      animation: site-from-depth linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 28%;
+    }
+    @keyframes site-from-depth {
+      from { opacity: .2; transform: perspective(1000px) translateZ(-120px) translateY(60px); }
+    }
+
+    /* Le frasi più importanti di una storia si illuminano quando arrivano. */
+    .aurora-page-declaration {
+      animation: site-declaration linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 40%;
+    }
+    @keyframes site-declaration {
+      from { opacity: .2; transform: translateY(40px) scale(.96); filter: blur(6px); text-shadow: 0 0 36px rgba(251, 173, 49, .9); }
+      70% { text-shadow: 0 0 20px rgba(251, 173, 49, .35); }
+      to { text-shadow: 0 0 0 rgba(251, 173, 49, 0); }
+    }
+
+    /* Le foto "si sviluppano": dalla luce calda e sfocata ai colori veri. */
+    .aurora-page-photo-pause,
+    .event-poster,
+    .event-detail-image {
+      animation: site-photo-develop linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 40%;
+    }
+    @keyframes site-photo-develop {
+      from { transform: translateY(50px) scale(.94); filter: brightness(1.5) sepia(.5) saturate(.5) blur(6px); }
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { introCovering } from "./CinematicIntro";
 
 /**
@@ -17,8 +17,17 @@ const COLORS = ["251, 186, 82", "241, 120, 98", "255, 226, 160"] as const;
 /** Secondi di salita all'arrivo, poi il pulviscolo si posa. */
 const DRIFT = 6;
 
+/** L'apertura vale solo per il primo caricamento: tornando in homepage dal sito, niente attese. */
+let mountedOnce = false;
+
 export function HeroLight() {
   const ref = useRef<HTMLCanvasElement>(null);
+  const returning = useRef(mountedOnce); // letto al primo render: regge anche il doppio effetto di React in sviluppo
+
+  useLayoutEffect(() => {
+    if (returning.current) document.documentElement.classList.remove("intro-play", "intro-open", "intro-skip", "intro-gone");
+    mountedOnce = true;
+  }, []);
 
   useEffect(() => {
     const canvas = ref.current;

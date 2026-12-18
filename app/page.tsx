@@ -93,8 +93,6 @@ export default async function Home() {
       <ScrollReveal />
       <a className="skip-link" href="#top">Vai al contenuto</a>
       <SiteHeader onHome cta={content.nav.cta} />
-      {/* Il filo dorato della storia: avanza con lo scorrimento (solo dove il browser lo supporta). */}
-      <div className="story-progress" aria-hidden="true" />
 
       <section className="hero" id="top">
         {/* L'alba: luce calda che entra dal sole del logo, con il suo pulviscolo. */}

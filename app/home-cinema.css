@@ -172,9 +172,7 @@ html.intro-play .hero h1 { animation-name: title-arrive; animation-duration: 1.8
   .hero-rays { width: min(150%, 720px); }
 }
 
-/* Il filo della storia: una linea di luce sopra il tricolore dell'intestazione.
-   Visibile solo dove può seguire lo scorrimento. */
-.story-progress { display: none; }
+
 
 @media (prefers-reduced-motion: reduce) {
   .hero-dawn, .hero-rays { animation: none; }
@@ -192,19 +190,7 @@ html.intro-play .hero h1 { animation-name: title-arrive; animation-duration: 1.8
     .home-story .group-photo { view-timeline: --group block; }
     .home-story .numbers { view-timeline: --numbers block; }
 
-    .story-progress {
-      display: block;
-      position: fixed; z-index: 51; left: 0; right: 0;
-      top: calc(var(--header-h) - 3px);
-      height: 3px;
-      pointer-events: none;
-      background: linear-gradient(90deg, rgba(255, 246, 223, 0), rgba(255, 246, 223, .95) 94%, #fff);
-      box-shadow: 0 0 14px 2px rgba(251, 173, 49, .8);
-      transform-origin: 0 50%;
-      animation: story-progress linear both;
-      animation-timeline: scroll(root block);
-    }
-    @keyframes story-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
 
     /* Uscendo dall'apertura: il logo si allontana ingrandendosi, i raggi girano, il testo sale e sfuma. */
     .home-story .hero-art {

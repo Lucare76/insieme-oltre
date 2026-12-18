@@ -17,7 +17,7 @@ import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 import { DIGIT_FONT, DIGIT_GLYPHS } from './digitGlyphs';
 import {
   SHOW, cameraTrauma, countdownAt, easeInOutCubic, easeOutBack, easeOutCubic, easeOutExpo, lerp,
-  lightLevel, needsUnderline, numberDigits, progress, rng, smooth, spring, vortexAngle, vortexSpeed, window4,
+  atlasCell, lightLevel, needsUnderline, numberAtCell, numberDigits, progress, rng, smooth, spring, vortexAngle, vortexSpeed, window4,
 } from './timeline';
 
 export type Quality = 'high' | 'lite';
@@ -25,6 +25,11 @@ export type Quality = 'high' | 'lite';
 export type ShowEngine = {
   readonly quality: Quality;
   setNumber(n: number): void;
+  /**
+   * Rilegge dalla scena ciò che verrà disegnato: le cifre costruite in 3D e il numero stampato
+   * sulla pallina protagonista. Serve a controllare che coincidano con il numero ricevuto.
+   */
+  shown(): { digits: string; ball: number } | null;
   render(t: number): void;
   resize(): void;
   /** Rinuncia a bloom e risoluzione piena se il dispositivo non regge i 30 fotogrammi al secondo. */
@@ -382,7 +387,7 @@ export async function createShowEngine(canvas: HTMLCanvasElement, quality: Quali
     digitGeos.set(ch, geo);
     return geo;
   };
-  const numberFace = sweep.apply(keep(new THREE.MeshPhysicalMaterial({ color: new THREE.Color('#ffc94d'), metalness: 0.92, roughness: 0.26, clearcoat: 0.25, clearcoatRoughness: 0.2, emissive: new THREE.Color('#e08a10'), emissiveIntensity: 0.18 })));
+  const numberFace = sweep.apply(keep(new THREE.MeshPhysicalMaterial({ color: new THREE.Color('#ffc94d'), metalness: 0.9, roughness: 0.4, envMapIntensity: 0.6, clearcoat: 0.15, clearcoatRoughness: 0.35, emissive: new THREE.Color('#e08a10'), emissiveIntensity: 0.18 })));
   const numberSide = sweep.apply(keep(new THREE.MeshPhysicalMaterial({ color: new THREE.Color('#b36a12'), metalness: 1, roughness: 0.32, emissive: new THREE.Color('#6a3a05'), emissiveIntensity: 0.2 })));
   const countFace = keep(new THREE.MeshPhysicalMaterial({ color: new THREE.Color('#e9f7ec'), metalness: 0.2, roughness: 0.3, clearcoat: 1, emissive: C.green, emissiveIntensity: 0.2, envMapIntensity: 0.7, transparent: true }));
   const countSide = keep(new THREE.MeshPhysicalMaterial({ color: C.greenDeep, metalness: 0.8, roughness: 0.3, emissive: C.greenDeep, emissiveIntensity: 0.4, transparent: true }));
@@ -399,6 +404,10 @@ export async function createShowEngine(canvas: HTMLCanvasElement, quality: Quali
   const numberGlow = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: glowTex, color: C.gold, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })));
   numberGlow.position.z = -1.2;
   numberRoot.add(numberGlow);
+  // Ombra morbida dietro le cifre: stacca il numero dallo sfondo luminoso, anche sui proiettori.
+  const numberShade = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: glowTex, color: 0x000000, transparent: true, opacity: 0, depthWrite: false })));
+  numberShade.position.z = -0.7;
+  numberRoot.add(numberShade);
   let numberWidth = NUMBER_HEIGHT * 1.9;
   let digitMeshes: THREE.Mesh[] = [];
 
@@ -437,8 +446,9 @@ export async function createShowEngine(canvas: HTMLCanvasElement, quality: Quali
   ballMat.customProgramCacheKey = () => 'ball-atlas';
   const cells = new Float32Array(180);
   for (let i = 0; i < 90; i++) {
-    cells[i * 2] = (i % 10) / 10;
-    cells[i * 2 + 1] = 1 - (Math.floor(i / 10) + 1) / 9;
+    const cell = atlasCell(i + 1);
+    cells[i * 2] = cell.u;
+    cells[i * 2 + 1] = cell.v;
   }
   ballGeo.setAttribute('aCell', new THREE.InstancedBufferAttribute(cells, 2));
   const balls = new THREE.InstancedMesh(ballGeo, ballMat, 90);
@@ -687,16 +697,23 @@ export async function createShowEngine(canvas: HTMLCanvasElement, quality: Quali
     const adv = DIGIT_GLYPHS['0'].advance * GLYPH_SCALE * 0.94;
     [...digits].forEach((ch, i) => {
       const m = new THREE.Mesh(digitGeo(ch), [numberFace, numberSide]);
+      m.userData.digit = ch;
       m.position.x = (i - (digits.length - 1) / 2) * adv;
       numberGroup.add(m);
       digitMeshes.push(m);
     });
     numberWidth = adv * digits.length + 0.2;
     numberGlow.scale.set(numberWidth * 1.9, NUMBER_HEIGHT * 2.6, 1);
+    numberShade.scale.set(numberWidth * 1.75, NUMBER_HEIGHT * 2.3, 1);
     heroIndex = n - 1;
-    heroTex.offset.set((heroIndex % 10) / 10, 1 - (Math.floor(heroIndex / 10) + 1) / 9);
+    const cell = atlasCell(n);
+    heroTex.offset.set(cell.u, cell.v);
     layout();
   };
+
+  const shown = () => (digitMeshes.length
+    ? { digits: digitMeshes.map(m => String(m.userData.digit)).join(''), ball: numberAtCell(heroTex.offset.x, heroTex.offset.y) }
+    : null);
 
   // --- Fotogramma -------------------------------------------------------------------------
   const m4 = new THREE.Matrix4();
@@ -726,7 +743,7 @@ export async function createShowEngine(canvas: HTMLCanvasElement, quality: Quali
     // Fondale e luci
     backdropMat.uniforms.uLight.value = L;
     backdropMat.uniforms.uTime.value = t;
-    backdropMat.uniforms.uWarm.value = smooth(progress(t, SHOW.reveal, SHOW.reveal + 1)) * 0.45;
+    backdropMat.uniforms.uWarm.value = smooth(progress(t, SHOW.reveal, SHOW.reveal + 1)) * 0.45 * (1 - 0.65 * smooth(progress(t, SHOW.reveal + 0.8, SHOW.numberSettled + 0.4)));
     hemi.intensity = 0.75 * L;
     key.intensity = 2.0 * L;
     rim.intensity = 1.6 * L;
@@ -921,7 +938,8 @@ export async function createShowEngine(canvas: HTMLCanvasElement, quality: Quali
         m.position.y = 0.35 * Math.exp(-Math.max(0, d) * 5) * Math.sin(Math.max(0, d) * 14);
       });
       numberFace.emissiveIntensity = 0.18 + 1.2 * Math.exp(-r * 3.5);
-      (numberGlow.material as THREE.SpriteMaterial).opacity = (0.14 + 0.5 * Math.exp(-r * 2)) * (1 - 0.2 * toFinale);
+      (numberGlow.material as THREE.SpriteMaterial).opacity = (0.1 + 0.4 * Math.exp(-r * 2)) * (1 - 0.2 * toFinale);
+      (numberShade.material as THREE.SpriteMaterial).opacity = 0.72 * smooth(progress(r, 0.25, 1.1));
     }
     const shockAt = heroEnd;
     ringOn(shock1, r, 0.4 + 17 * easeOutCubic(progress(r, 0, 1.05)), r >= 0 ? 0.9 * Math.pow(1 - progress(r, 0, 1.05), 1.6) : 0, shockAt);
@@ -1027,7 +1045,9 @@ export async function createShowEngine(canvas: HTMLCanvasElement, quality: Quali
     }
 
     if (composer && bloom) {
-      bloom.strength = 0.42 + 0.9 * Math.exp(-Math.max(0, r) * 3) * (r >= 0 ? 1 : 0) + 0.35 * countPulse;
+      // Dopo l'esplosione il bagliore si ritira: il numero resta netto, oro su fondo scuro.
+      const settle = r >= 0 ? smooth(progress(r, 0.5, 1.6)) : 0;
+      bloom.strength = lerp(0.42 + 0.9 * Math.exp(-Math.max(0, r) * 3) * (r >= 0 ? 1 : 0), 0.08, settle) + 0.35 * countPulse;
       composer.render();
     } else renderer.render(scene, camera);
   };
@@ -1062,6 +1082,7 @@ export async function createShowEngine(canvas: HTMLCanvasElement, quality: Quali
   return {
     quality,
     setNumber,
+    shown,
     render,
     resize,
     downgrade,

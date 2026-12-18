@@ -6,7 +6,12 @@
  *   aggiornamento della pagina riprende lo show dal punto in cui era.
  * - CinematicStage: lo show 3D (lib/cinematicShow/scene.ts) con colonna sonora e scritte; sui
  *   dispositivi senza scheda grafica o con "riduci movimento" resta l'animazione 2D leggera.
- * - ShowControls: audio e "Rivedi l'ultimo numero" per chi gestisce lo schermo.
+ * - ShowControls: audio, "Rivedi l'ultimo numero" e animazione classica per chi gestisce lo schermo.
+ *
+ * Modalità classica (emergenza): l'animazione 2D di prima, senza 3D né WebGL. Si attiva dal pulsante
+ * "Usa animazione classica", con il tasto C o con ?classica=1, anche a show in corso; resta attiva
+ * su quel dispositivo finché non la si spegne. Lo show passa da solo alla classica se il 3D non è
+ * pronto in tempo o se il numero disegnato non coincide con quello ricevuto.
  *
  * Il numero mostrato è sempre quello ricevuto dal sistema (annuncio dell'amministrazione o
  * tabellone aggiornato): qui non si sceglie, non si estrae e non si modifica nulla.
@@ -14,7 +19,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { ShowEngine } from '../../lib/cinematicShow/scene';
 import { audioPreferred, renderSoundtrack, setAudioPreferred, showAudio } from '../../lib/cinematicShow/audio';
-import { SHOW, flashAt, showRange, window4, type ShowMode } from '../../lib/cinematicShow/timeline';
+import { SHOW, flashAt, numberDigits, showRange, window4, type ShowMode } from '../../lib/cinematicShow/timeline';
 import { hasHardwareWebGL, prefersSavingData, whenIdleAfterLoad } from '../../lib/webgl';
 
 type Campaign = 'panettone' | 'cesta';
@@ -23,6 +28,8 @@ type Tier = 'high' | 'lite' | '2d' | 'reduced';
 
 const FALLBACK_SECONDS = 10;
 const RESUME_WINDOW_MS = 120000;
+/** Se il 3D non è pronto entro questo tempo dall'arrivo del numero, il numero va in animazione classica. */
+const ENGINE_WAIT_MS = 6000;
 const validNumber = (n: unknown): n is number => Number.isInteger(n) && Number(n) >= 1 && Number(n) <= 90;
 const newKey = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
 
@@ -34,6 +41,7 @@ export function useShowQueue(campaign: Campaign) {
   const storageKey = `insieme-oltre-show-${campaign}`;
   const [items, setItems] = useState<ShowItem[]>([]);
   const [lastNumber, setLastNumber] = useState<number | null>(null);
+  const [received, setReceived] = useState<{ number: number; at: number }[]>([]);
   const resumeRef = useRef<{ key: string; t: number } | null>(null);
   const progress = useRef<{ key: string; t: number } | null>(null);
   const snapshot = useRef<{ items: ShowItem[]; lastNumber: number | null }>({ items: [], lastNumber: null });
@@ -72,7 +80,9 @@ export function useShowQueue(campaign: Campaign) {
 
   const enqueue = useCallback((numbers: number[], opts: { test?: boolean; mode?: ShowMode } = {}) => {
     const valid = numbers.filter(validNumber);
-    if (valid.length) setItems(q => [...q, ...valid.map(number => ({ key: newKey(), number, ...opts }))]);
+    if (!valid.length) return;
+    setItems(q => [...q, ...valid.map(number => ({ key: newKey(), number, ...opts }))]);
+    if (!opts.test && !opts.mode) setReceived(r => [...valid.map(number => ({ number, at: Date.now() })).reverse(), ...r].slice(0, 8));
   }, []);
 
   const finish = useCallback((key: string) => {
@@ -95,7 +105,7 @@ export function useShowQueue(campaign: Campaign) {
     if (lastNumber !== null) enqueue([lastNumber], { mode: 'full' });
   }, [enqueue, lastNumber]);
 
-  return { items, enqueue, finish, started, report, replay, lastNumber, resumeRef };
+  return { items, enqueue, finish, started, report, replay, lastNumber, resumeRef, received };
 }
 
 // --- Audio (stato condiviso tra pulsanti e show) -----------------------------------------
@@ -143,13 +153,48 @@ function useAudioUnlockOnGesture() {
   }, []);
 }
 
+// --- Animazione classica (emergenza) ----------------------------------------------------
+
+const CLASSIC_KEY = 'insieme-oltre-show-classica';
+const classicListeners = new Set<() => void>();
+const readClassic = () => { try { return localStorage.getItem(CLASSIC_KEY) === '1'; } catch { return false; } };
+const subscribeClassic = (l: () => void) => {
+  classicListeners.add(l);
+  // Le altre schede dello stesso dispositivo seguono il cambio.
+  const onStorage = (event: StorageEvent) => { if (event.key === CLASSIC_KEY) l(); };
+  window.addEventListener('storage', onStorage);
+  return () => { classicListeners.delete(l); window.removeEventListener('storage', onStorage); };
+};
+export function setClassicMode(on: boolean) {
+  try { localStorage.setItem(CLASSIC_KEY, on ? '1' : '0'); } catch { /* resta solo per questa pagina */ }
+  classicListeners.forEach(l => l());
+}
+export const useClassicMode = () => useSyncExternalStore(subscribeClassic, readClassic, () => false);
+
 export function ShowControls({ queue }: { queue: ShowQueue }) {
   const audio = useAudioState();
+  const classic = useClassicMode();
+  const [diagnostics, setDiagnostics] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- dipende dall'indirizzo, letto dopo il montaggio
+    setDiagnostics(new URLSearchParams(window.location.search).has('diagnostica'));
+  }, []);
   return <>
-    <button type="button" onClick={() => void toggleAudio()} aria-pressed={audio.on}>{audio.on ? 'Audio show attivo' : 'Attiva audio show'}</button>
+    <button type="button" onClick={() => void toggleAudio()} aria-pressed={audio.on} disabled={classic}>{audio.on ? 'Audio show attivo' : 'Attiva audio show'}</button>
     <button type="button" onClick={queue.replay} disabled={queue.lastNumber === null}>{queue.lastNumber === null ? 'Rivedi l’ultimo numero' : `Rivedi il ${String(queue.lastNumber).padStart(2, '0')}`}</button>
-    {audio.needsGesture && <span className="audio-hint" role="status">Tocca lo schermo per riattivare l’audio</span>}
+    <button type="button" onClick={() => setClassicMode(!classic)} aria-pressed={classic} title="Tasto C">{classic ? 'Animazione classica attiva' : 'Usa animazione classica'}</button>
+    {audio.needsGesture && !classic && <span className="audio-hint" role="status">Tocca lo schermo per riattivare l’audio</span>}
+    {diagnostics && <ShowDiagnostics queue={queue} classic={classic} audioOn={audio.on} />}
   </>;
+}
+
+/** ?diagnostica=1: cosa ha ricevuto questo schermo e quando, per il controllo tra dispositivi. */
+function ShowDiagnostics({ queue, classic, audioOn }: { queue: ShowQueue; classic: boolean; audioOn: boolean }) {
+  const time = (at: number) => new Date(at).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  return <div className="show-diagnostics" role="status" style={{ flexBasis: '100%', marginTop: 8, padding: '8px 10px', border: '1px dashed #96ad9a', borderRadius: 8, background: '#f6faf6', color: '#173d2b', font: '600 13px/1.5 Arial, sans-serif' }}>
+    <div>Show: {classic ? 'animazione classica' : 'show 3D'} · audio {audioOn ? 'attivo' : 'spento'} · in coda: {queue.items.length ? queue.items.map(i => String(i.number).padStart(2, '0')).join(', ') : 'nessuno'}</div>
+    <div>Ultimi numeri ricevuti: {queue.received.length ? queue.received.map(r => `${String(r.number).padStart(2, '0')} alle ${time(r.at)}`).join(' · ') : 'nessuno da quando la pagina è aperta'}</div>
+  </div>;
 }
 
 // --- Scelta della qualità ----------------------------------------------------------------
@@ -175,8 +220,26 @@ export function CinematicStage({ queue, visible }: { queue: ShowQueue; visible: 
   const engineRef = useRef<ShowEngine | null>(null);
   const [tier, setTier] = useState<Tier | null>(null);
   const [engineState, setEngineState] = useState<'idle' | 'loading' | 'ready' | 'failed'>('idle');
+  /** Numero (chiave) passato all'animazione classica perché il 3D non era pronto o non coincideva. */
+  const [classicKey, setClassicKey] = useState<string | null>(null);
+  const classic = useClassicMode();
   const audio = useAudioState();
   useAudioUnlockOnGesture();
+
+  // ?classica=1 / ?classica=0 dall'indirizzo, tasto C da tastiera: emergenza attivabile anche durante l'evento.
+  useEffect(() => {
+    const forced = new URLSearchParams(window.location.search).get('classica');
+    if (forced === '1' || forced === '0') setClassicMode(forced === '1');
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'c' && event.key !== 'C') return;
+      if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
+      setClassicMode(!readClassic());
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   // Prova (?prova=NN): mostra lo show con un numero scritto a mano, marcato "PROVA". Solo su questo dispositivo.
   const { enqueue } = queue;
@@ -192,9 +255,13 @@ export function CinematicStage({ queue, visible }: { queue: ShowQueue; visible: 
 
   // Motore 3D preparato in anticipo, a pagina caricata: quando arriva un numero lo show parte subito.
   useEffect(() => {
-    if (tier !== 'high' && tier !== 'lite') return;
+    // In modalità classica il 3D non si carica nemmeno: il dispositivo resta leggero.
+    if ((tier !== 'high' && tier !== 'lite') || classic) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- il motore non serve
+      setEngineState('idle');
+      return;
+    }
     let disposed = false;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- avvio del caricamento asincrono
     setEngineState('loading');
     const canvas = canvasRef.current!;
     const onLost = (event: Event) => { event.preventDefault(); engineRef.current = null; setEngineState('failed'); };
@@ -218,13 +285,15 @@ export function CinematicStage({ queue, visible }: { queue: ShowQueue; visible: 
       engineRef.current?.dispose();
       engineRef.current = null;
     };
-  }, [tier]);
+  }, [tier, classic]);
 
   const current = queue.items[0] ?? null;
-  const use3d = (tier === 'high' || tier === 'lite') && engineState !== 'failed';
+  const wants3d = (tier === 'high' || tier === 'lite') && !classic && engineState !== 'failed';
+  const use3d = wants3d && classicKey !== current?.key;
   const ready = current !== null && tier !== null && (use3d ? engineState === 'ready' : true);
   const mode: ShowMode = current?.mode ?? (queue.items.length > 1 ? 'compact' : 'full');
 
+  const outerRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLDivElement>(null);
@@ -242,6 +311,13 @@ export function CinematicStage({ queue, visible }: { queue: ShowQueue; visible: 
   const currentNumber = current?.number ?? null;
   const currentTest = !!current?.test;
 
+  // Il 3D non è pronto in tempo: questo numero va subito in animazione classica, senza attese.
+  useEffect(() => {
+    if (!currentKey || !wants3d || engineState === 'ready') return;
+    const id = window.setTimeout(() => setClassicKey(currentKey), ENGINE_WAIT_MS);
+    return () => window.clearTimeout(id);
+  }, [currentKey, wants3d, engineState]);
+
   // Orologio dello show: avanza solo con la pagina visibile; tutto il resto legge il tempo t.
   useEffect(() => {
     if (!ready || currentKey === null || currentNumber === null) return;
@@ -252,8 +328,16 @@ export function CinematicStage({ queue, visible }: { queue: ShowQueue; visible: 
     started(item, mode);
     const engine = use3d ? engineRef.current : null;
     engine?.setNumber(item.number);
+    // Controllo: la scena deve disegnare esattamente il numero ricevuto, cifre e pallina.
+    const drawn = engine?.shown() ?? null;
+    if (engine && (!drawn || drawn.digits !== numberDigits(item.number) || drawn.ball !== item.number)) {
+      console.error('Show 3D: il numero disegnato non coincide con quello ricevuto, uso l’animazione classica.', { ricevuto: item.number, disegnato: drawn });
+      setClassicKey(item.key);
+      return;
+    }
+    const outer = outerRef.current;
+    if (outer) outer.dataset.drawn = drawn ? `${drawn.digits}|${drawn.ball}` : `classica|${item.number}`;
     engine?.resize();
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- testo per i lettori di schermo, azzerato a ogni nuovo numero
     setAnnounced(use3d ? '' : `Numero scelto: ${item.number}`);
     live.t = t; live.to = range.to; live.running = true; live.sound = use3d;
     if (use3d && audioState.on && showAudio.unlocked) void showAudio.play(() => live.t, range.to);
@@ -326,7 +410,7 @@ export function CinematicStage({ queue, visible }: { queue: ShowQueue; visible: 
   const skip = () => { if (current) finish(current.key); };
   const active = ready && current !== null;
 
-  return <div className={`stage ${active ? 'on' : ''} ${use3d ? 'three' : 'flat'}`} data-number={active ? current.number : undefined} data-quality={tier ?? undefined} aria-hidden={!active}>
+  return <div ref={outerRef} className={`stage ${active ? 'on' : ''} ${use3d ? 'three' : 'flat'}`} data-number={active ? current.number : undefined} data-quality={tier ?? undefined} aria-hidden={!active}>
     <div ref={stageRef} className="stage-inner">
       <canvas ref={canvasRef} className="stage-canvas" aria-hidden="true" />
       {active && use3d && <>
@@ -342,6 +426,7 @@ export function CinematicStage({ queue, visible }: { queue: ShowQueue; visible: 
     {active && current.test && <div className="test-badge">PROVA · non è un numero registrato</div>}
     {active && <div className="stage-tools">
       {use3d && <button type="button" onClick={() => void toggleAudio()} aria-pressed={audio.on} aria-label={audio.on ? 'Disattiva audio dello show' : 'Attiva audio dello show'}>{audio.on ? '🔊' : '🔈'}</button>}
+      <button type="button" onClick={() => setClassicMode(!classic)} aria-pressed={classic} title="Tasto C">{classic ? 'Show 3D' : 'Classica'}</button>
       <button type="button" onClick={skip}>Salta ›</button>
     </div>}
     <style jsx>{`
@@ -370,7 +455,8 @@ export function CinematicStage({ queue, visible }: { queue: ShowQueue; visible: 
   </div>;
 }
 
-// --- Versione 2D (senza scheda grafica o con "riduci movimento") -----------------------
+// --- Animazione classica: la stessa di prima dello show 3D ------------------------------
+// Usata in modalità classica, senza scheda grafica adatta e con "riduci movimento".
 
 function ShowFallback({ number, paused }: { number: number; paused: boolean }) {
   const digits = String(number).padStart(2, '0');
@@ -388,7 +474,7 @@ function ShowFallback({ number, paused }: { number: number; paused: boolean }) {
         <span className="burst-ring" aria-hidden="true" />
         {Array.from({ length: 32 }, (_, i) => <span className="burst-ray" key={i} style={{ transform: `translate(-50%, -50%) rotate(${i * 11.25}deg)` }} aria-hidden="true"><i /></span>)}
       </strong>
-      <small>Insieme, ogni numero vale di più</small><em>Grazie per il tuo sostegno</em>
+      <small>Un numero, un sorriso in più!</small><em>Grazie per il tuo sostegno</em>
     </div>
     <style jsx>{`
       .celebration{position:fixed;inset:0;z-index:100;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 50%,#135640 0%,#062d27 45%,#01130f 100%);perspective:1200px;pointer-events:none}

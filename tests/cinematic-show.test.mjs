@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
-  SHOW, cameraTrauma, countdownAt, flashAt, lightLevel, needsUnderline, numberDigits, phaseAt, showDuration, showRange, vortexAngle, vortexSpeed,
+  SHOW, atlasCell, cameraTrauma, countdownAt, flashAt, lightLevel, needsUnderline, numberAtCell, numberDigits, phaseAt, showDuration, showRange, vortexAngle, vortexSpeed,
 } from '../lib/cinematicShow/timeline.ts';
 
 test('le sei fasi seguono la regia (0-4-7-14-18-22-28 s)', () => {
@@ -90,4 +90,27 @@ test('lo show non sceglie mai il numero: lo riceve dalla coda alimentata dal sis
     assert.deepEqual(calls, ['enqueue([number])', 'enqueue(added)']);
     assert.match(src, /subscribeToNumberChoices\('(panettone|cesta)', number =>/);
   }
+});
+
+test('per tutti i 90 numeri cifre e pallina protagonista riportano esattamente il numero ricevuto', () => {
+  const seen = new Set();
+  for (let n = 1; n <= 90; n++) {
+    assert.equal(Number(numberDigits(n)), n, `cifre del ${n}`);
+    const { u, v } = atlasCell(n);
+    assert.ok(u >= 0 && u < 1 && v >= 0 && v < 1, `casella del ${n} dentro l'immagine`);
+    assert.equal(numberAtCell(u, v), n, `la pallina del ${n} mostra il ${n}`);
+    seen.add(`${u}|${v}`);
+  }
+  assert.equal(seen.size, 90, 'ogni numero ha la sua casella');
+});
+
+test('il numero disegnato viene ricontrollato e, se non coincide, si passa all’animazione classica', async () => {
+  const stage = await readFile(new URL('../app/numeri-solidali/CinematicShow.tsx', import.meta.url), 'utf8');
+  const scene = await readFile(new URL('../lib/cinematicShow/scene.ts', import.meta.url), 'utf8');
+  assert.match(stage, /drawn\.digits !== numberDigits\(item\.number\) \|\| drawn\.ball !== item\.number/);
+  assert.match(stage, /setClassicKey\(item\.key\)/);
+  // La scena usa una sola mappa numero → casella, sia per le palline sia per la protagonista.
+  assert.equal((scene.match(/atlasCell\(/g) ?? []).length, 2);
+  // L'animazione classica riceve il numero della coda, come prima.
+  assert.match(stage, /<ShowFallback key=\{current\.key\} number=\{current\.number\}/);
 });

@@ -78,6 +78,23 @@ export function numberDigits(n: number): string {
   return String(n).padStart(2, '0');
 }
 
+/**
+ * Casella del numero n nell'immagine delle 90 palline (10 colonne × 9 righe, la riga dei numeri
+ * 1–10 in alto). Restituisce lo spostamento uv in basso a sinistra della casella.
+ */
+export function atlasCell(n: number): { u: number; v: number } {
+  numberDigits(n);
+  const i = n - 1;
+  return { u: (i % 10) / 10, v: 1 - (Math.floor(i / 10) + 1) / 9 };
+}
+
+/** Inverso di atlasCell: il numero stampato nella casella che inizia in (u, v). */
+export function numberAtCell(u: number, v: number): number {
+  const col = Math.round(u * 10);
+  const row = Math.round((1 - v) * 9) - 1;
+  return row * 10 + col + 1;
+}
+
 // --- Curve ------------------------------------------------------------------------------
 
 export const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);

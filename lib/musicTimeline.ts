@@ -1,15 +1,15 @@
-// Regia dell'esperienza "Non veniamo da Marte": tempi, frasi e momenti visivi.
+// Regia dell'esperienza "Se ci sei tu": tempi, frasi e momenti visivi.
 // Per regolare la sincronizzazione con la canzone basta cambiare i secondi qui sotto, senza toccare i componenti.
 
 export const musicTrack = {
-  title: "Non veniamo da Marte",
+  title: "Se ci sei tu",
   artist: "Insieme Oltre",
   /** Solo file realmente presenti in /public/audio (es. aggiungere qui il .m4a quando ci sarà). */
   sources: [
-    { src: "/audio/non-veniamo-da-marte.mp3", type: "audio/mpeg" },
+    { src: "/audio/se-ci-sei-tu.mp3", type: "audio/mpeg" },
   ],
-  /** Durata indicativa (3:34), mostrata finché il browser non legge quella reale. */
-  duration: 214,
+  /** Durata indicativa (3:20), mostrata finché il browser non legge quella reale. */
+  duration: 200,
 } as const;
 
 /**
@@ -30,54 +30,56 @@ export type MusicCue = {
 };
 
 // Tempi in secondi misurati sulla traccia (in commento il momento in cui la frase viene cantata).
-// Ogni frase entra ~0,3-0,6 s prima della voce; fra due frasi resta il tempo della dissolvenza di uscita (~0,8 s),
+// Ogni frase entra ~0,3-0,5 s prima della voce; fra due frasi resta il tempo della dissolvenza di uscita (~0,8 s),
 // così non sono mai visibili due frasi insieme.
 export const musicTimeline: MusicCue[] = [
-  // Pre-ritornello
-  { startTime: 31.4, endTime: 36.2, text: "Dietro ogni silenzio c’è un cuore che batte.", effect: "whisper" }, // 31,9–35,4
+  // Prima strofa
+  { startTime: 29.2, endTime: 32.4, text: "Dalla scuola fino al mare.", effect: "whisper" }, // 29,6–31,4
+  { startTime: 35.3, endTime: 37.2, text: "Metti il tuo sogno vicino al mio.", effect: "rise" }, // 35,7–37,5
   // Primo ritornello
-  { startTime: 39.5, endTime: 42.1, text: "Non veniamo da Marte.", effect: "hero" }, // 40,6–42,2
-  { startTime: 42.9, endTime: 46.4, text: "Siamo qui come voi.", effect: "rise" }, // 42,7–44,4
-  { startTime: 56.4, endTime: 60.8, text: "L’inclusione non è un favore.", effect: "rise" }, // 56,9–60,3
-  { startTime: 68.2, endTime: 71.6, text: "Siamo bambini, non casi strani.", effect: "rise" }, // 68,7–72,1
-  { startTime: 72.3, endTime: 77.4, text: "Guardateci bene, siamo esseri umani.", effect: "rise" }, // 72,5–76,0
-  // Secondo ritornello: più sobrio, poi spazio ai nomi
-  { startTime: 115.2, endTime: 117.7, text: "Non veniamo da Marte.", effect: "hero-sober" }, // 115,9–118,0
-  { startTime: 118.4, endTime: 122.4, text: "Siamo qui come voi.", effect: "rise" }, // 118,0–119,9
-  { startTime: 131.8, endTime: 136.4, text: "L’inclusione non è un favore.", effect: "whisper" }, // 132,2–135,6
+  { startTime: 38.0, endTime: 41.2, text: "Se ci sei tu.", effect: "hero" }, // 38,4–41
+  { startTime: 47.9, endTime: 51.0, text: "Passaparola, io ci sto.", effect: "rise" }, // 48,3–50,5
+  // Seconda strofa
+  { startTime: 70.5, endTime: 73.4, text: "Prima il mio nome, poi tutto il resto.", effect: "rise" }, // 70,9–73,0
+  { startTime: 80.7, endTime: 83.6, text: "Cose da dare, cose da imparare.", effect: "whisper" }, // 81,0–83,0
+  { startTime: 90.4, endTime: 93.4, text: "Sono le cose di tutti i giorni.", effect: "rise" }, // 90,9–92,9
+  // Secondo ritornello: più sobrio
+  { startTime: 96.1, endTime: 99.4, text: "Se ci sei tu.", effect: "hero-sober" }, // 96,5–98,8
+  { startTime: 104.4, endTime: 106.3, text: "Insieme Oltre.", effect: "whisper" }, // 104,8–106,1
   // Ponte
-  { startTime: 151.8, endTime: 155.3, text: "Ogni pregiudizio toglie un’occasione.", effect: "whisper" }, // 152,2–155,6
-  { startTime: 156.0, endTime: 160.4, text: "Ogni sguardo aperto è una rivoluzione.", effect: "rise" }, // 156,2–159,8
-  // Ritornello finale: entra nella pausa di silenzio che lo precede (qui si canta "siamo qui per restare", non "come voi")
-  { startTime: 168.2, endTime: 170.7, text: "Non veniamo da Marte.", effect: "hero-final" }, // 169,5–171,3
-  { startTime: 171.4, endTime: 174.8, text: "Siamo qui per restare.", effect: "rise" }, // 171,5–173,6
-  // Chiusura
-  { startTime: 185.2, endTime: 190.8, text: "Siamo bambini, siamo persone.", effect: "together" }, // 185,7–189,4
+  { startTime: 128.1, endTime: 132.2, text: "A volte pesa pensare al domani.", effect: "whisper" }, // 128,5–131,7
+  { startTime: 135.5, endTime: 138.7, text: "Famiglie, amici, la stessa voglia.", effect: "whisper" }, // 135,9–138,9
+  { startTime: 139.5, endTime: 144.2, text: "Aprire porte e far entrare la vita.", effect: "rise" }, // 139,9–143,7
+  // Ritornello finale
+  { startTime: 151.4, endTime: 154.6, text: "Se ci sei tu.", effect: "hero-final" }, // 151,8–154,4
+  { startTime: 162.1, endTime: 164.2, text: "Passaparola, io ci sto.", effect: "rise" }, // 162,5–163,9
+  // Chiusura: "Vieni anche tu", con tutti i nomi insieme
+  { startTime: 192.9, endTime: 196.9, text: "Vieni anche tu.", effect: "together" }, // 193,6–196,7
 ];
 
 /**
- * Momenti in cui può comparire una foto: solo nella seconda strofa e nella fine del ponte,
- * dove non c'è nessuna frase al centro. Ogni foto finisce di sparire prima della frase successiva.
+ * Momenti in cui può comparire una foto: nelle pause strumentali e nei passaggi senza frase al centro.
+ * Ogni foto finisce di sparire prima della frase successiva.
  */
 export const photoMoments = [
-  { startTime: 86.0, endTime: 94.0 }, // "…la gioia dentro un sì / ogni conquista è un piccolo volo"
-  { startTime: 107.5, endTime: 114.0 }, // "…quando invece vogliamo soltanto amare"
-  { startTime: 161.4, endTime: 167.0 }, // "basta un abbraccio, un sorriso, un cammino"
+  { startTime: 57.5, endTime: 65.5 }, // dopo il primo ritornello: "vieni anche tu" e lo strumentale
+  { startTime: 84.2, endTime: 89.6 }, // "una partita, un pomeriggio…"
+  { startTime: 113.0, endTime: 121.0 }, // dopo il secondo ritornello: "vieni anche tu… insieme oltre"
 ];
 
 export const musicMoments = {
-  /** I nomi entrano durante intro e prima strofa... */
+  /** I nomi entrano durante l'introduzione e la prima strofa... */
   namesStart: 1.5,
   /** ...e sono tutti comparsi prima della prima frase, qualunque sia il loro numero. */
-  namesAllBy: 29,
-  /** Dopo il ponte i nomi si attenuano, fino a "Siamo bambini, siamo persone". */
-  essentialFrom: 160.5,
-  /** "Siamo bambini, siamo persone": tutti i nomi tornano insieme. */
-  togetherFrom: 185.2,
-  /** Coda strumentale (la voce finisce a 194,4 s): compare "Insieme Oltre"... */
-  finaleBrandFrom: 198.5,
+  namesAllBy: 26,
+  /** Dopo il ponte i nomi si attenuano, fino alla chiusura. */
+  essentialFrom: 145,
+  /** "Ognuno col suo nome…": tutti i nomi tornano insieme fino alla fine. */
+  togetherFrom: 175,
+  /** Dopo l'ultimo "vieni anche tu" (la voce finisce a 196,7 s): compare "Insieme Oltre"... */
+  finaleBrandFrom: 197.1,
   /** ...poi lo slogan. I pulsanti arrivano solo a brano concluso. */
-  finaleSloganFrom: 203.5,
+  finaleSloganFrom: 198.5,
 } as const;
 
 /** idle → intro → constellation ↔ phrase/chorus → essential → together → finale */
@@ -107,7 +109,7 @@ export function musicSceneAt(time: number, started: boolean, ended: boolean): Mu
 }
 
 /**
- * Il ritornello e la frase che lo segue subito ("Siamo qui come voi.", "Siamo qui per restare.") sono un unico momento:
+ * Il ritornello e la frase che lo segue subito (entro 1,5 s) sono un unico momento:
  * nella breve pausa fra i due e durante la seconda frase i nomi restano quasi fermi come nel ritornello.
  */
 export function isChorusContinuation(time: number) {

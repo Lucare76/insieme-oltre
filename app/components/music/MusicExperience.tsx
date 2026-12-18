@@ -9,7 +9,7 @@ import { MusicQuotes } from "./MusicQuotes";
 import { NamesConstellation, orderNames, shuffleIds, type MusicName } from "./NamesConstellation";
 
 /**
- * Sezione "Non veniamo da Marte". Lo stato visivo dipende solo dal tempo del brano:
+ * Sezione "Se ci sei tu". Lo stato visivo dipende solo dal tempo del brano:
  * in pausa la scena resta ferma dov'è, alla ripresa continua da lì, al riavvio riparte da capo.
  * La musica parte solo quando l'utente preme il pulsante.
  */
@@ -103,7 +103,7 @@ export function MusicExperience({ names, photos, slogan, storiesHref, joinHref }
       <div className="music-inner">
         <header className="music-head">
           <p className="section-kicker">Una canzone originale</p>
-          <h2 id="music-title">Non veniamo da Marte</h2>
+          <h2 id="music-title">Se ci sei tu</h2>
           <p className="music-subtitle">Una canzone per raccontare quello che siamo.</p>
           {/* Equalizzatore nei colori del logo: fermo a riposo, si muove solo mentre la canzone suona. */}
           <span className="music-eq" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /></span>

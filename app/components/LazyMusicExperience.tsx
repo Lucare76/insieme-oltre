@@ -26,7 +26,7 @@ function MusicPlaceholder() {
       <div className="music-inner">
         <header className="music-head">
           <p className="section-kicker">Una canzone originale</p>
-          <h2 id="music-placeholder-title">Non veniamo da Marte</h2>
+          <h2 id="music-placeholder-title">Se ci sei tu</h2>
           <p className="music-subtitle">Una canzone per raccontare quello che siamo.</p>
           {/* Equalizzatore nei colori del logo: fermo a riposo, si muove solo mentre la canzone suona. */}
           <span className="music-eq" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /></span>

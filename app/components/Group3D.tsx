@@ -709,7 +709,7 @@ export function Group3D() {
 
         // La luce dietro al gruppo si accende, le lucciole compaiono e salgono piano.
         const lightUp = reduce ? 1 : clamp01((t - 0.3) / 1.8);
-        glowMat.opacity = (xmas ? 0.5 : 0.42) * lightUp * lightUp * (3 - 2 * lightUp);
+        glowMat.opacity = (xmas ? 0.72 : 0.6) * lightUp * lightUp * (3 - 2 * lightUp);
         for (const set of moteSets) {
           set.mat.opacity = 0.85 * lightUp;
           const pos = set.points.geometry.getAttribute("position") as InstanceType<typeof THREE.BufferAttribute>;

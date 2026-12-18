@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { introCovering } from "./CinematicIntro";
 
 /**
  * Pulviscolo di luce calda nell'apertura della homepage (canvas 2D, niente WebGL).
@@ -12,7 +13,7 @@ import { useEffect, useRef } from "react";
 type Mote = { x: number; y: number; z: number; r: number; hue: 0 | 1 | 2; tw: number };
 
 // Oro, corallo e crema del logo, schiariti perché sembrino luce.
-const COLORS = ["255, 206, 120", "255, 160, 130", "255, 244, 220"] as const;
+const COLORS = ["251, 186, 82", "241, 120, 98", "255, 226, 160"] as const;
 /** Secondi di salita all'arrivo, poi il pulviscolo si posa. */
 const DRIFT = 6;
 
@@ -29,11 +30,11 @@ export function HeroLight() {
     // Granelli disposti a caso ma sempre uguali (niente salti tra un caricamento e l'altro).
     let seed = 7;
     const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
-    const motes: Mote[] = Array.from({ length: small ? 26 : 54 }, () => ({
+    const motes: Mote[] = Array.from({ length: small ? 40 : 90 }, () => ({
       x: rand(),
       y: rand(),
       z: 0.25 + rand() * 0.75, // profondità: vicino = più grande, più veloce
-      r: 1 + rand() * 2.6,
+      r: 1.4 + rand() * 3.4,
       hue: (rand() < 0.62 ? 0 : rand() < 0.5 ? 1 : 2) as Mote["hue"],
       tw: rand() * Math.PI * 2,
     }));
@@ -80,7 +81,7 @@ export function HeroLight() {
       const scroll = window.scrollY;
       // Salita dell'ingresso: veloce all'inizio, poi si ferma dolcemente.
       const k = Math.min(1, t / DRIFT);
-      const rise = reduce ? 0 : (1 - (1 - k) * (1 - k) * (1 - k)) * 0.09;
+      const rise = reduce ? 0 : (1 - (1 - k) * (1 - k) * (1 - k)) * 0.16;
       const fadeIn = reduce ? 1 : Math.min(1, t / 1.6);
       // I granelli si addensano verso il sole (a destra su desktop, in alto su telefono).
       const sunX = small ? 0.5 : 0.72;
@@ -92,7 +93,7 @@ export function HeroLight() {
         const x = m.x + pointer.x * 0.012 * depth;
         const twinkle = reduce || t > DRIFT ? 1 : 0.75 + 0.25 * Math.sin(t * 2.2 + m.tw);
         const near = 1 - Math.min(1, Math.hypot(x - sunX, y - sunY) * 1.3);
-        const alpha = (0.18 + 0.55 * near) * (0.45 + 0.55 * depth) * twinkle * fadeIn;
+        const alpha = Math.min(1, (0.32 + 0.75 * near) * (0.5 + 0.6 * depth) * twinkle * fadeIn);
         if (alpha < 0.02) continue;
         const size = m.r * (2 + depth * 5);
         ctx.globalAlpha = alpha;
@@ -104,7 +105,10 @@ export function HeroLight() {
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       if (!visible || document.hidden) return;
-      if (start < 0) start = now;
+      if (start < 0) {
+        if (introCovering()) return; // il pulviscolo sale quando il velo dell'apertura si alza
+        start = now;
+      }
       const t = (now - start) / 1000;
       const moving = Math.abs(pointer.tx - pointer.x) + Math.abs(pointer.ty - pointer.y) > 0.001;
       pointer.x += (pointer.tx - pointer.x) * 0.06;

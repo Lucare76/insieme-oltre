@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { hasHardwareWebGL, isSoftwareWebGL, prefersSavingData, whenEngagedOrIdle, yieldToMain } from "../../lib/webgl";
+import { introCovering } from "./CinematicIntro";
 
 /**
  * Logo di Insieme Oltre in 3D (three.js), costruito dal vettoriale ufficiale
@@ -42,7 +43,9 @@ export function Logo3D({ children, className }: { children: ReactNode; className
     (async () => {
       // Il 3D arriva dopo il caricamento: prima si vede il PNG (che è l'immagine principale della pagina).
       if (prefersSavingData()) return;
-      await whenEngagedOrIdle(); // al primo movimento del visitatore, o poco dopo il caricamento
+      // Durante l'apertura cinematografica si prepara subito (il velo copre il lavoro), così il logo
+      // si costruisce proprio mentre la scena si illumina; altrimenti al primo movimento del visitatore.
+      if (!introCovering()) await whenEngagedOrIdle();
       if (disposed || !hasHardwareWebGL()) return; // senza scheda grafica niente 3D (e niente download)
       const [THREE, { SVGLoader }, { RoomEnvironment }, svgText] = await Promise.all([
         import("three"),
@@ -317,7 +320,7 @@ export function Logo3D({ children, className }: { children: ReactNode; className
       const frame = (now: number) => {
         raf = requestAnimationFrame(frame);
         if (!visible || document.hidden) return;
-        if (start < 0 && warm) start = now;
+        if (start < 0 && warm && !introCovering()) start = now;
         const t = start < 0 ? -1 : (now - start) / 1000 - 0.6;
         clock = t;
         const moving = Math.abs(pointer.tx - pointer.x) + Math.abs(pointer.ty - pointer.y) > 0.0005;

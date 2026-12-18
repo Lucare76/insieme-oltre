@@ -1,25 +1,146 @@
-/* Homepage "cinematografica": l'apertura come un'alba e lo scorrimento come una storia.
-   Tutto è decorazione sopra la pagina esistente: testi, pulsanti e link non cambiano posto né colore.
-   - Alba, raggi e pulviscolo (HeroLight) partono una volta all'arrivo e poi si fermano.
+/* Homepage "cinematografica": l'apertura come un film e lo scorrimento come una storia.
+   Tutto è decorazione sopra la pagina esistente: testi, pulsanti e link non cambiano né contenuto né colore.
+   - Apertura (CinematicIntro): buio caldo, un sole che si accende, il logo, la luce che invade lo schermo
+     e si dissolve sulla pagina. Poi entrano alba, raggi, pulviscolo (HeroLight) e i testi, uno dopo l'altro.
    - Le transizioni seguono lo scorrimento (animation-timeline): dove il browser non le supporta,
      o con "riduci movimento", la pagina resta esattamente quella di prima.
-   Si usano `transform` e `opacity` (mai `translate`/`scale`, che appartengono a home-motion.css):
-   così si sommano agli ingressi esistenti senza sovrascriverli. */
+   Sugli elementi che hanno già un ingresso (home-motion.css: `translate`, `scale`, `opacity`) qui si usano
+   solo `transform`, `filter` e `text-shadow`, così i due effetti si sommano senza sovrascriversi. */
 
-/* ---------- Apertura: l'alba ---------- */
+/* ======================================================================
+   1. Apertura
+   ====================================================================== */
+
+.cine-intro { display: none; }
+
+html.intro-play:not(.intro-gone) .cine-intro {
+  display: block;
+  position: fixed; z-index: 1000; inset: 0;
+  overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 46%, #3d2b1c 0%, #1e1712 55%, #110d0a 100%);
+  transition: opacity .9s cubic-bezier(.4, 0, .2, 1);
+}
+html.intro-open .cine-intro { opacity: 0; pointer-events: none; }
+html.intro-skip .cine-intro { transition-duration: .4s; }
+
+.cine-intro-sun,
+.cine-intro-rays,
+.cine-intro-flood,
+.cine-intro-mark {
+  position: absolute; left: 50%; top: 46%;
+  translate: -50% -50%;
+}
+
+/* Il sole che si accende al centro del buio. */
+.cine-intro-sun {
+  width: min(78vmin, 640px); aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff8e4 0%, #ffe2a2 26%, rgba(251, 173, 49, .6) 46%, rgba(241, 98, 88, .2) 62%, rgba(241, 98, 88, 0) 72%);
+  animation: intro-sun 1.7s cubic-bezier(.2, .8, .2, 1) .2s both;
+}
+@keyframes intro-sun {
+  0% { opacity: 0; transform: scale(.06); }
+  35% { opacity: 1; }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* Raggi che si aprono e girano piano. */
+.cine-intro-rays {
+  width: 170vmax; aspect-ratio: 1;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 205, 120, .55) 0deg 4deg, rgba(255, 205, 120, 0) 4deg 12deg);
+  -webkit-mask: radial-gradient(circle, #000 6%, rgba(0, 0, 0, .5) 18%, transparent 42%);
+  mask: radial-gradient(circle, #000 6%, rgba(0, 0, 0, .5) 18%, transparent 42%);
+  animation: intro-rays 2.6s cubic-bezier(.2, .7, .2, 1) .45s both;
+}
+@keyframes intro-rays {
+  0% { opacity: 0; transform: rotate(-40deg) scale(.4); }
+  45% { opacity: 1; }
+  100% { opacity: .85; transform: rotate(8deg) scale(1); }
+}
+
+/* Il logo sul sole, con la frase d'apertura. */
+.cine-intro-mark {
+  display: flex; flex-direction: column; align-items: center; gap: clamp(14px, 2.4vmin, 26px);
+  width: min(70vw, 460px);
+}
+.cine-intro-logo {
+  width: 100%; height: auto;
+  filter: drop-shadow(0 0 28px rgba(255, 214, 140, .75));
+  animation: intro-mark 1.3s cubic-bezier(.16, 1, .3, 1) .7s both;
+}
+@keyframes intro-mark {
+  from { opacity: 0; transform: translateY(26px) scale(.84); filter: blur(14px) drop-shadow(0 0 0 rgba(255, 214, 140, 0)); }
+}
+.cine-intro-line {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: clamp(14px, 2vmin, 20px);
+  font-weight: 600;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #fff3dc;
+  text-shadow: 0 1px 2px rgba(40, 20, 6, .9), 0 0 18px rgba(40, 20, 6, .75);
+  animation: intro-line 1.3s cubic-bezier(.16, 1, .3, 1) 1.15s both;
+}
+@keyframes intro-line { from { opacity: 0; letter-spacing: .55em; } }
+
+/* La luce invade lo schermo: finisce color crema, come la pagina che c'è sotto. */
+.cine-intro-flood {
+  width: 40vmax; aspect-ratio: 1;
+  border-radius: 50%;
+  /* Bordo sfumato: è luce che si allarga, non un disco. */
+  background: radial-gradient(circle, #fffaf0 0%, #f9f1e4 45%, rgba(248, 243, 234, .6) 58%, rgba(248, 243, 234, 0) 70%);
+  animation: intro-flood 1s cubic-bezier(.65, 0, .35, 1) 1.95s both;
+}
+@keyframes intro-flood {
+  from { opacity: 0; transform: scale(.15); }
+  30% { opacity: 1; }
+  to { opacity: 1; transform: scale(8); }
+}
+
+/* Dopo l'apertura la pagina "entra": alba, sole, raggi e testi partono quando il velo si alza. */
+html.intro-play .hero-dawn { animation-delay: 2.45s; }
+html.intro-play .hero-sun { animation-delay: 2.4s; }
+html.intro-play .hero-rays { animation-delay: 2.55s; }
+html.intro-play .hero-ring path { animation-delay: 2.9s; }
+html.intro-play .hero-heart-1 { animation-delay: 3.6s; }
+html.intro-play .hero-heart-2 { animation-delay: 3.9s; }
+html.intro-play .hero-heart-3 { animation-delay: 4.2s; }
+
+html.intro-play .hero-copy > * { animation: copy-arrive 1.3s cubic-bezier(.16, 1, .3, 1) both; }
+html.intro-play .hero-copy > :nth-child(1) { animation-delay: 2.5s; }
+html.intro-play .hero-copy > :nth-child(2) { animation-delay: 2.62s; }
+html.intro-play .hero-copy > :nth-child(3) { animation-delay: 2.86s; }
+html.intro-play .hero-copy > :nth-child(4) { animation-delay: 3s; }
+html.intro-play .hero-copy > :nth-child(5) { animation-delay: 3.14s; }
+/* Il testo arriva a fuoco salendo, il titolo si accende di luce calda e si posa. */
+@keyframes copy-arrive {
+  from { transform: translateY(44px); filter: blur(12px); }
+}
+html.intro-play .hero h1 { animation-name: title-arrive; animation-duration: 1.8s; }
+@keyframes title-arrive {
+  from { transform: translateY(56px); filter: blur(14px); text-shadow: 0 0 46px rgba(251, 173, 49, .95); }
+  60% { text-shadow: 0 0 34px rgba(251, 173, 49, .55); }
+  to { text-shadow: 0 0 0 rgba(251, 173, 49, 0); }
+}
+
+/* ======================================================================
+   2. L'alba nell'apertura della pagina
+   ====================================================================== */
 
 .hero-dawn {
   position: absolute; z-index: 0; inset: 0;
   pointer-events: none;
   /* Luce calda che entra dal sole del logo e si spande sul crema. */
   background:
-    radial-gradient(42% 58% at 74% 42%, rgba(255, 214, 140, .55), rgba(255, 214, 140, 0) 70%),
-    radial-gradient(70% 60% at 70% 100%, rgba(251, 173, 49, .16), rgba(251, 173, 49, 0) 70%),
-    linear-gradient(180deg, rgba(255, 250, 240, 0) 40%, rgba(255, 236, 205, .45) 100%);
+    radial-gradient(46% 62% at 74% 42%, rgba(255, 206, 120, .75), rgba(255, 206, 120, 0) 70%),
+    radial-gradient(80% 60% at 70% 100%, rgba(251, 173, 49, .26), rgba(251, 173, 49, 0) 70%),
+    linear-gradient(180deg, rgba(255, 250, 240, 0) 35%, rgba(255, 228, 185, .6) 100%);
   transform-origin: 74% 42%;
   animation: dawn-in 2.6s cubic-bezier(.2, .7, .2, 1) both;
 }
-@keyframes dawn-in { from { opacity: 0; transform: scale(.92); } }
+@keyframes dawn-in { from { opacity: 0; transform: scale(1.18); } }
 
 .hero-light {
   position: absolute; z-index: 1; inset: 0;
@@ -27,28 +148,28 @@
   pointer-events: none;
 }
 
-/* Raggi di luce dietro al sole: si aprono all'arrivo, ruotano appena e si fermano. */
+/* Raggi di luce dietro al sole del logo. */
 .hero-rays {
   position: absolute; z-index: -3; left: 50%; top: 40%;
-  width: min(150%, 900px); aspect-ratio: 1;
+  width: min(175%, 1100px); aspect-ratio: 1;
   translate: -50% -50%;
   pointer-events: none;
-  background: repeating-conic-gradient(from 0deg, rgba(255, 210, 130, .5) 0deg 5deg, rgba(255, 210, 130, 0) 5deg 15deg);
-  -webkit-mask: radial-gradient(circle, #000 18%, rgba(0, 0, 0, .45) 38%, transparent 66%);
-  mask: radial-gradient(circle, #000 18%, rgba(0, 0, 0, .45) 38%, transparent 66%);
-  opacity: .55;
+  background: repeating-conic-gradient(from 0deg, rgba(251, 186, 82, .62) 0deg 5deg, rgba(251, 186, 82, 0) 5deg 14deg);
+  -webkit-mask: radial-gradient(circle, #000 16%, rgba(0, 0, 0, .5) 36%, transparent 66%);
+  mask: radial-gradient(circle, #000 16%, rgba(0, 0, 0, .5) 36%, transparent 66%);
+  opacity: .8;
   animation: rays-in 4.8s cubic-bezier(.2, .7, .2, 1) .3s both;
 }
-@keyframes rays-in { from { opacity: 0; transform: rotate(-14deg) scale(.7); } }
+@keyframes rays-in { from { opacity: 0; transform: rotate(-24deg) scale(.55); } }
 
 @media (max-width: 980px) {
   .hero-dawn {
     background:
-      radial-gradient(70% 40% at 50% 66%, rgba(255, 214, 140, .5), rgba(255, 214, 140, 0) 70%),
-      linear-gradient(180deg, rgba(255, 250, 240, 0) 50%, rgba(255, 236, 205, .4) 100%);
+      radial-gradient(80% 42% at 50% 66%, rgba(255, 206, 120, .7), rgba(255, 206, 120, 0) 70%),
+      linear-gradient(180deg, rgba(255, 250, 240, 0) 45%, rgba(255, 228, 185, .55) 100%);
     transform-origin: 50% 66%;
   }
-  .hero-rays { width: min(130%, 640px); }
+  .hero-rays { width: min(150%, 720px); }
 }
 
 /* Il filo della storia: una linea di luce sopra il tricolore dell'intestazione.
@@ -59,7 +180,9 @@
   .hero-dawn, .hero-rays { animation: none; }
 }
 
-/* ---------- Scorrimento: si attraversa la storia ---------- */
+/* ======================================================================
+   3. Scorrimento: si attraversa la storia
+   ====================================================================== */
 
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
@@ -75,35 +198,63 @@
       top: calc(var(--header-h) - 3px);
       height: 3px;
       pointer-events: none;
-      background: linear-gradient(90deg, rgba(255, 246, 223, 0), rgba(255, 246, 223, .95) 92%, #fff);
-      box-shadow: 0 0 10px 1px rgba(251, 173, 49, .65);
+      background: linear-gradient(90deg, rgba(255, 246, 223, 0), rgba(255, 246, 223, .95) 94%, #fff);
+      box-shadow: 0 0 14px 2px rgba(251, 173, 49, .8);
       transform-origin: 0 50%;
       animation: story-progress linear both;
       animation-timeline: scroll(root block);
     }
     @keyframes story-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
-    /* Uscendo dall'apertura: il logo resta indietro, il testo sale e lascia spazio alla storia. */
+    /* Uscendo dall'apertura: il logo si allontana ingrandendosi, i raggi girano, il testo sale e sfuma. */
     .home-story .hero-art {
       animation: hero-art-away linear both;
       animation-timeline: --hero;
       animation-range: exit 0% exit 100%;
     }
-    @keyframes hero-art-away { to { transform: translateY(14%) scale(1.05); } }
+    @keyframes hero-art-away { to { transform: translateY(26%) scale(1.16); } }
     .home-story .hero-copy {
       animation: hero-copy-away linear both;
       animation-timeline: --hero;
-      animation-range: exit 25% exit 100%;
+      animation-range: exit 15% exit 100%;
     }
-    @keyframes hero-copy-away { to { transform: translateY(-8%); opacity: .35; } }
+    @keyframes hero-copy-away { to { transform: translateY(-18%); opacity: .15; } }
+    .home-story .hero-rays {
+      animation-name: rays-in, rays-turn;
+      animation-duration: 4.8s, auto;
+      animation-timing-function: cubic-bezier(.2, .7, .2, 1), linear;
+      animation-delay: .3s, 0s;
+      animation-fill-mode: both;
+      animation-timeline: auto, --hero;
+      animation-range: normal, exit 0% exit 100%;
+    }
+    html.intro-play .home-story .hero-rays { animation-delay: 2.55s, 0s; }
+    @keyframes rays-turn { to { rotate: 55deg; } }
 
     /* "Siamo noi": il gruppo arriva da lontano, come la camera che si avvicina. */
     .home-story .group-3d {
       animation: come-closer linear both;
       animation-timeline: --group;
-      animation-range: entry 0% cover 40%;
+      animation-range: entry 0% cover 45%;
     }
-    @keyframes come-closer { from { transform: translateY(48px) scale(.92); } }
+    @keyframes come-closer { from { transform: translateY(140px) scale(.78); } }
+    .home-story .group-photo h2 {
+      animation: title-light linear both;
+      animation-timeline: --group;
+      animation-range: entry 0% cover 28%;
+    }
+
+    /* Ogni titolo di capitolo arriva a fuoco e si accende di luce calda. */
+    .home-story .section:not(.group-photo, .numbers) h2 {
+      animation: title-light linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 30%;
+    }
+    @keyframes title-light {
+      from { transform: translateY(60px) scale(.94); filter: blur(10px); text-shadow: 0 0 44px rgba(251, 173, 49, .95); }
+      70% { text-shadow: 0 0 26px rgba(251, 173, 49, .45); }
+      to { text-shadow: 0 0 0 rgba(251, 173, 49, 0); }
+    }
 
     /* Capitoli: ogni blocco sale dalla profondità mentre entra. */
     .home-story .emotional-opening-inner,
@@ -113,30 +264,30 @@
     .home-story .support-inner {
       animation: from-depth linear both;
       animation-timeline: view();
-      animation-range: entry 0% cover 34%;
+      animation-range: entry 0% cover 38%;
     }
-    @keyframes from-depth { from { transform: perspective(1200px) translateZ(-90px) translateY(36px); } }
+    @keyframes from-depth { from { transform: perspective(1200px) translateZ(-260px) translateY(90px); } }
 
-    /* Le quattro cose che facciamo si alzano una dopo l'altra. */
+    /* Le quattro cose che facciamo si alzano una dopo l'altra, come carte girate verso di te. */
     .home-story .pillar {
       animation: card-rise linear both;
       animation-timeline: view();
       animation-range: entry 0% cover 30%;
       transform-origin: 50% 100%;
     }
-    .home-story .pillar:nth-child(2) { animation-range: entry 0% cover 36%; }
-    .home-story .pillar:nth-child(3) { animation-range: entry 0% cover 42%; }
-    .home-story .pillar:nth-child(4) { animation-range: entry 0% cover 48%; }
-    @keyframes card-rise { from { transform: perspective(900px) rotateX(14deg) translateY(56px); } }
+    .home-story .pillar:nth-child(2) { animation-range: entry 0% cover 37%; }
+    .home-story .pillar:nth-child(3) { animation-range: entry 0% cover 44%; }
+    .home-story .pillar:nth-child(4) { animation-range: entry 0% cover 51%; }
+    @keyframes card-rise { from { transform: perspective(900px) rotateX(40deg) translateY(150px) scale(.9); } }
 
     /* Le storie: il nastro si raddrizza come una pagina che si apre. */
     .home-story .story-window {
       animation: story-open linear both;
       animation-timeline: view();
-      animation-range: entry 0% cover 46%;
+      animation-range: entry 0% cover 48%;
       transform-origin: 50% 100%;
     }
-    @keyframes story-open { from { transform: perspective(1100px) rotateX(16deg) translateY(64px) scale(.95); } }
+    @keyframes story-open { from { transform: perspective(1100px) rotateX(30deg) translateY(130px) scale(.88); } }
 
     /* "46 o 47": i numeri crescono mentre li attraversi, il testo sale dalla profondità. */
     .home-story .numbers-big {
@@ -144,19 +295,19 @@
       animation-timeline: --numbers;
       animation-range: cover 0% cover 100%;
     }
+    @keyframes numbers-grow { from { transform: scale(.68) rotate(-4deg); } to { transform: scale(1.12) rotate(0); } }
     .home-story .numbers-copy {
       animation: from-depth linear both;
       animation-timeline: --numbers;
-      animation-range: entry 0% cover 34%;
+      animation-range: entry 0% cover 38%;
     }
-    @keyframes numbers-grow { from { transform: scale(.9); } to { transform: scale(1.06); } }
 
-    /* Il logo finale arriva girando appena, come una firma. */
+    /* Il logo finale arriva girando, come una firma. */
     .home-story .join-symbol {
       animation: logo-arrive linear both;
       animation-timeline: view();
-      animation-range: entry 0% cover 45%;
+      animation-range: entry 0% cover 50%;
     }
-    @keyframes logo-arrive { from { transform: rotate(-5deg) scale(.88); } }
+    @keyframes logo-arrive { from { transform: rotate(-14deg) scale(.66); } }
   }
 }

@@ -8,6 +8,7 @@ import { SiteFooter } from "./components/SiteFooter";
 import { StoryCarouselToggle } from "./components/StoryCarouselToggle";
 import { Garland } from "./components/Garland";
 import { HeroLight } from "./components/HeroLight";
+import { CinematicIntro, INTRO_BOOT_SCRIPT } from "./components/CinematicIntro";
 
 import "./group-3d.css";
 import { contactNotice } from "../lib/legal";
@@ -77,6 +78,9 @@ export default async function Home() {
 
   return (
     <main className="home-story">
+      {/* Apertura cinematografica: decisa prima che la pagina venga disegnata (vedi CinematicIntro). */}
+      <script dangerouslySetInnerHTML={{ __html: INTRO_BOOT_SCRIPT }} />
+      <CinematicIntro logoSrc={logoTopSrc} sizes={heroLogoSizes} line={content.hero.eyebrow} />
       {/* On mobile the LCP is the title; reserve logo preload priority for the desktop hero. */}
       <link rel="preload" as="image" media="(min-width: 761px)"
         imageSrcSet={heroLogoProps.srcSet} imageSizes={heroLogoProps.sizes} fetchPriority="high" />

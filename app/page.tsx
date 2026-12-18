@@ -3,6 +3,7 @@ import { CopyIbanButton } from "./components/CopyIbanButton";
 import { LazyContactForm } from "./components/LazyContactForm";
 import { Logo3D } from "./components/Logo3D";
 import { Group3D } from "./components/Group3D";
+import { LogoCompose } from "./components/LogoCompose";
 import { SiteHeader, BrandHeart } from "./components/SiteHeader";
 import { SiteFooter } from "./components/SiteFooter";
 import { StoryCarouselToggle } from "./components/StoryCarouselToggle";
@@ -55,6 +56,17 @@ function storyPhoto(child: ChildStory) {
     && (photo.startsWith("/api/storie/foto/") || existsSync(join(process.cwd(), "public", photo.slice(1)))));
 }
 
+/** Il titolo dell'apertura parola per parola: ogni parola arriva dopo la precedente (home-cinema.css). */
+function titleWords(text: string, from = 0) {
+  let n = from;
+  return text.split(/(\s+)/).filter(Boolean).map((part, index) =>
+    /^\s+$/.test(part)
+      ? part
+      : <span className="title-word" key={index} style={{ "--w": n++ } as CSSProperties}>{part}</span>,
+  );
+}
+const wordCount = (text: string) => text.split(/\s+/).filter(Boolean).length;
+
 /** Ritardo dell'animazione d'ingresso (vedi ScrollReveal). */
 const delay = (ms: number) => ({ "--reveal-delay": `${ms}ms` }) as CSSProperties;
 
@@ -101,8 +113,8 @@ export default async function Home() {
         <div className="hero-copy">
           <p className="eyebrow" data-reveal="fade-up">{content.hero.eyebrow}</p>
           <h1 data-reveal="title" style={delay(120)}>
-            {content.hero.titleLine1}
-            <span>{content.hero.titleLine2}</span>
+            {titleWords(content.hero.titleLine1)}
+            <span>{titleWords(content.hero.titleLine2, wordCount(content.hero.titleLine1))}</span>
           </h1>
           <p className="hero-lead" data-reveal="fade-up" style={delay(320)}>{content.hero.lead}</p>
           <div className="hero-actions" data-reveal="fade-up" style={delay(460)}>
@@ -313,14 +325,18 @@ export default async function Home() {
 
       <section className="join section" id="unisciti" aria-labelledby="contact-title">
         <div className="join-symbol logo-frame-end" data-reveal="scale">
-          <Image
-            className="official-logo"
-            src={logoFullSrc}
-            alt="Insieme Oltre — L’amore non si misura in cromosomi"
-            width="1448"
-            height="1086"
-            sizes="(max-width: 620px) 76vw, (max-width: 980px) 72vw, 36vw"
-          />
+          <div className="logo-compose-wrap">
+            <Image
+              className="official-logo"
+              src={logoFullSrc}
+              alt="Insieme Oltre — L’amore non si misura in cromosomi"
+              width="1448"
+              height="1086"
+              sizes="(max-width: 620px) 76vw, (max-width: 980px) 72vw, 36vw"
+            />
+            {/* I pezzi del logo che si uniscono mentre scorri, poi lascia il posto al logo ufficiale. */}
+            <LogoCompose />
+          </div>
         </div>
         <div className="join-copy" data-reveal-stagger>
           <p className="section-kicker" data-reveal="fade-up" style={delay(250)}>{content.join.kicker}</p>

@@ -21,6 +21,10 @@ export function SiteFooter({ onHome = false, slogan = SLOGAN, note, backTop }: {
   const home = onHome ? "" : "/";
   return (
     <footer className="site-footer">
+      {/* Dopo il tramonto della pagina, la notte: stelle e qualche lucciola (site-cinema.css). */}
+      <div className="footer-night" aria-hidden="true">
+        {Array.from({ length: 9 }, (_, i) => <i key={i} />)}
+      </div>
       <div className="site-footer-brand">
         <a className="brand" href={onHome ? "#top" : "/"}>
           <BrandHeart className="brand-heart" />

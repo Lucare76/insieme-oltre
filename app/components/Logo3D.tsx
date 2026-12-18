@@ -170,6 +170,10 @@ export function Logo3D({ children, className }: { children: ReactNode; className
       key.position.set(-0.35, 0.55, 1).multiplyScalar(size.x * 1.4);
       key.target.position.set(0, 0, 0);
       scene.add(key.target);
+      // La lanterna: una luce calda che segue il mouse e accende i riflessi del logo dove passa.
+      const lamp = new THREE.PointLight(0xffc27a, 0, 0, 0);
+      scene.add(lamp);
+      const lampAt = { x: 0, y: 0, tx: 0, ty: 0, on: 0, ton: 0 };
       const sc = key.shadow.camera;
       sc.left = -size.x * 0.75; sc.right = size.x * 0.75;
       sc.top = size.y * 0.8; sc.bottom = -size.y * 0.8;
@@ -211,6 +215,10 @@ export function Logo3D({ children, className }: { children: ReactNode; className
         if (e.pointerType !== "mouse") return; // sul telefono comanda il giroscopio
         pointer.tx = (e.clientX / window.innerWidth) * 2 - 1;
         pointer.ty = (e.clientY / window.innerHeight) * 2 - 1;
+        const r = wrap.getBoundingClientRect();
+        lampAt.tx = ((e.clientX - r.left) / Math.max(1, r.width)) * 2 - 1;
+        lampAt.ty = ((e.clientY - r.top) / Math.max(1, r.height)) * 2 - 1;
+        lampAt.ton = Math.abs(lampAt.tx) < 1.8 && Math.abs(lampAt.ty) < 1.8 ? 1 : 0; // vicino al logo
       };
       if (!reduce) window.addEventListener("pointermove", onPointer, { passive: true });
 
@@ -323,13 +331,19 @@ export function Logo3D({ children, className }: { children: ReactNode; className
         if (start < 0 && warm && !introCovering()) start = now;
         const t = start < 0 ? -1 : (now - start) / 1000 - 0.6;
         clock = t;
-        const moving = Math.abs(pointer.tx - pointer.x) + Math.abs(pointer.ty - pointer.y) > 0.0005;
+        const moving = Math.abs(pointer.tx - pointer.x) + Math.abs(pointer.ty - pointer.y) > 0.0005
+          || Math.abs(lampAt.ton - lampAt.on) > 0.003;
         const busy = t < INTRO_END || moving || clock - joyAt < 1.3 || dirty || lastT < 0;
         if (!busy) return;
         dirty = false;
         lastT = t;
         pointer.x += (pointer.tx - pointer.x) * 0.08;
         pointer.y += (pointer.ty - pointer.y) * 0.08;
+        lampAt.x += (lampAt.tx - lampAt.x) * 0.15;
+        lampAt.y += (lampAt.ty - lampAt.y) * 0.15;
+        lampAt.on += (lampAt.ton - lampAt.on) * 0.08;
+        lamp.intensity = 1.1 * lampAt.on;
+        lamp.position.set(lampAt.x * size.x * 0.6, -lampAt.y * size.y * 0.6, size.x * 0.45);
         for (const p of pieces) pose(p, t);
         if (!reduce) {
           const dawn = clamp01((t + 0.4) / 1.6);

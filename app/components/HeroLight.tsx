@@ -78,10 +78,30 @@ export function HeroLight() {
     };
 
     const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+    // La lanterna: una piccola luce calda che segue il mouse (o si accende dove tocchi) e
+    // fa brillare il pulviscolo vicino.
+    const lantern = { x: 0, y: 0, tx: 0, ty: 0, on: 0, ton: 0, until: 0 };
+    const place = (e: PointerEvent) => {
+      const r = canvas.getBoundingClientRect();
+      const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+      lantern.tx = e.clientX - r.left;
+      lantern.ty = e.clientY - r.top;
+      if (lantern.on < 0.01) {
+        lantern.x = lantern.tx;
+        lantern.y = lantern.ty;
+      }
+      lantern.ton = inside ? 1 : 0;
+    };
     const onPointer = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return;
       pointer.tx = (e.clientX / window.innerWidth) * 2 - 1;
       pointer.ty = (e.clientY / window.innerHeight) * 2 - 1;
+      place(e);
+    };
+    const onTouch = (e: PointerEvent) => {
+      if (e.pointerType === "mouse") return;
+      place(e);
+      lantern.until = performance.now() + 1400; // sul telefono la luce resta un attimo e poi si spegne
     };
     const onScroll = () => { dirty = true; };
 
@@ -95,6 +115,16 @@ export function HeroLight() {
       // I granelli si addensano verso il sole (a destra su desktop, in alto su telefono).
       const sunX = small ? 0.5 : 0.72;
       const sunY = small ? 0.62 : 0.42;
+      const lit = lantern.on;
+      if (lit > 0.01) {
+        const R0 = small ? 150 : 230;
+        const glow = ctx.createRadialGradient(lantern.x, lantern.y, 0, lantern.x, lantern.y, R0);
+        glow.addColorStop(0, `rgba(255, 204, 128, ${0.55 * lit})`);
+        glow.addColorStop(0.45, `rgba(255, 168, 86, ${0.2 * lit})`);
+        glow.addColorStop(1, "rgba(255, 196, 110, 0)");
+        ctx.fillStyle = glow;
+        ctx.fillRect(lantern.x - R0, lantern.y - R0, R0 * 2, R0 * 2);
+      }
       for (const m of motes) {
         const depth = m.z;
         let y = m.y - rise * (0.5 + depth) - (scroll / h) * 0.35 * depth;
@@ -102,9 +132,10 @@ export function HeroLight() {
         const x = m.x + pointer.x * 0.012 * depth;
         const twinkle = reduce || t > DRIFT ? 1 : 0.75 + 0.25 * Math.sin(t * 2.2 + m.tw);
         const near = 1 - Math.min(1, Math.hypot(x - sunX, y - sunY) * 1.3);
-        const alpha = Math.min(1, (0.32 + 0.75 * near) * (0.5 + 0.6 * depth) * twinkle * fadeIn);
+        const byLantern = lit > 0.01 ? lit * Math.max(0, 1 - Math.hypot(x * w - lantern.x, y * h - pointer.y * 8 * depth - lantern.y) / (small ? 150 : 220)) : 0;
+        const alpha = Math.min(1, ((0.32 + 0.75 * near) * (0.5 + 0.6 * depth) + byLantern) * twinkle * fadeIn);
         if (alpha < 0.02) continue;
-        const size = m.r * (2 + depth * 5);
+        const size = m.r * (2 + depth * 5) * (1 + 0.6 * byLantern);
         ctx.globalAlpha = alpha;
         ctx.drawImage(sprites[m.hue], x * w - size, y * h - pointer.y * 8 * depth - size, size * 2, size * 2);
       }
@@ -119,9 +150,18 @@ export function HeroLight() {
         start = now;
       }
       const t = (now - start) / 1000;
-      const moving = Math.abs(pointer.tx - pointer.x) + Math.abs(pointer.ty - pointer.y) > 0.001;
+      if (lantern.until && now > lantern.until) {
+        lantern.ton = 0;
+        lantern.until = 0;
+      }
+      const moving = Math.abs(pointer.tx - pointer.x) + Math.abs(pointer.ty - pointer.y) > 0.001
+        || Math.abs(lantern.ton - lantern.on) > 0.005
+        || (lantern.on > 0.01 && Math.abs(lantern.tx - lantern.x) + Math.abs(lantern.ty - lantern.y) > 0.5);
       pointer.x += (pointer.tx - pointer.x) * 0.06;
       pointer.y += (pointer.ty - pointer.y) * 0.06;
+      lantern.x += (lantern.tx - lantern.x) * 0.18;
+      lantern.y += (lantern.ty - lantern.y) * 0.18;
+      lantern.on += (lantern.ton - lantern.on) * 0.08;
       // Si ridisegna solo quando qualcosa cambia: ingresso, scorrimento, mouse, dimensioni.
       if (!dirty && !moving && (reduce || t > DRIFT + 0.1)) return;
       dirty = false;
@@ -138,6 +178,7 @@ export function HeroLight() {
     io.observe(canvas);
     if (!reduce) {
       window.addEventListener("pointermove", onPointer, { passive: true });
+      window.addEventListener("pointerdown", onTouch, { passive: true });
       window.addEventListener("scroll", onScroll, { passive: true });
     }
     raf = requestAnimationFrame(frame);
@@ -147,6 +188,7 @@ export function HeroLight() {
       ro.disconnect();
       io.disconnect();
       window.removeEventListener("pointermove", onPointer);
+      window.removeEventListener("pointerdown", onTouch);
       window.removeEventListener("scroll", onScroll);
     };
   }, []);

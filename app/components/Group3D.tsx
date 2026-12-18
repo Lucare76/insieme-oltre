@@ -664,6 +664,8 @@ export function Group3D() {
           p.jumpAt = clock;
           burst(p, clock + 0.12);
         }
+        // Campanella (solo se il suono del sito è acceso, vedi SoundToggle): una nota diversa per ciascuno.
+        window.dispatchEvent(new CustomEvent("io:chime", { detail: rank.get(p) ?? 0 }));
         if (needsPermission && !tiltOn) {
           (window.DeviceOrientationEvent as DOE).requestPermission!()
             .then((res) => res === "granted" && enableTilt())

@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { ViewTransition, type ReactNode } from "react";
+import { SoundToggle } from "./SoundToggle";
 
 /**
  * Passaggio di luce tra una pagina e l'altra del sito pubblico: la pagina che lasci si sfuoca in una
@@ -24,6 +25,7 @@ export function PageTransition({ children }: { children: ReactNode }) {
       {/* La luce della giornata che cambia con la lettura (site-cinema.css). */}
       <div className="day-light" aria-hidden="true" />
       <ViewTransition default="page-light">{children}</ViewTransition>
+      <SoundToggle />
     </>
   );
 }

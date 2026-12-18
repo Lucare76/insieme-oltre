@@ -2,10 +2,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { SiteHeader } from "../../components/SiteHeader";
 import { SiteFooter } from "../../components/SiteFooter";
+import { storyPhotoTransition } from "../../components/StoryCard";
 import "../aurora/story.css";
 
 type StoryPageLayoutProps = {
   name: string;
+  /** Lega la foto d'apertura alla foto della card in homepage: passando di pagina, una diventa l'altra. */
+  slug?: string;
   subtitle: string;
   paragraphs: string[];
   photos: string[];
@@ -22,7 +25,7 @@ function renderStoryText(text: string) {
   );
 }
 
-export function StoryPageLayout({ name, subtitle, paragraphs, photos, pause, parents }: StoryPageLayoutProps) {
+export function StoryPageLayout({ name, slug, subtitle, paragraphs, photos, pause, parents }: StoryPageLayoutProps) {
   const availablePhotos = photos.filter(Boolean);
   const hasPause = availablePhotos.length > 1 || Boolean(pause?.lines.some((line) => line.trim()));
 
@@ -32,7 +35,7 @@ export function StoryPageLayout({ name, subtitle, paragraphs, photos, pause, par
 
       <article>
         {availablePhotos[0] && (
-          <div className="aurora-page-photo aurora-page-photo-opening">
+          <div className="aurora-page-photo aurora-page-photo-opening" style={slug ? storyPhotoTransition(slug) : undefined}>
             <Image src={availablePhotos[0]} alt={name} fill sizes="100vw" priority />
           </div>
         )}

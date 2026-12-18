@@ -297,3 +297,67 @@ html.intro-play .hero h1 { animation-name: title-arrive; animation-duration: 1.8
     @keyframes logo-arrive { from { transform: rotate(-14deg) scale(.66); } }
   }
 }
+
+/* ---------- Capitoli che si fermano ----------
+   Il gruppo e "46 o 47" restano sullo schermo mentre scorri, come una scena di un film:
+   la sezione diventa più alta e il suo contenuto resta fermo (sticky) finché non l'hai attraversata.
+   Nel gruppo la camera 3D gira intorno ai ragazzi e la luce si accende su di loro (Group3D).
+   overflow: clip al posto di hidden: taglia lo stesso, ma non blocca lo sticky.
+   Solo con schermi abbastanza alti, scorrimento animato supportato e senza "riduci movimento". */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) and (min-height: 560px) {
+    .home-story .group-photo { overflow: clip; min-height: 240vh; padding-bottom: 0; }
+    .home-story .group-stage {
+      position: sticky;
+      top: var(--header-h);
+      min-height: calc(100vh - var(--header-h));
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding-bottom: 24px;
+    }
+    /* Il gruppo arriva da lontano entrando, poi è la camera a muoversi. */
+    .home-story .group-3d { animation-range: entry 0% entry 100%; }
+
+    .home-story .numbers { overflow: clip; min-height: 220vh; padding-block: 0; }
+    .home-story .numbers-inner {
+      position: sticky;
+      top: var(--header-h);
+      min-height: calc(100vh - var(--header-h));
+      padding-block: 48px;
+    }
+    /* I numeri nascono piccoli e sfocati e crescono fino a riempire la scena; poi arriva il testo. */
+    .home-story .numbers-big { animation-name: numbers-born; animation-range: contain 0% contain 55%; }
+    @keyframes numbers-born {
+      from { transform: scale(.45) rotate(-6deg); filter: blur(8px); }
+      to { transform: scale(1.1) rotate(0); filter: blur(0); }
+    }
+    .home-story .numbers-copy { animation-name: copy-after-numbers; animation-range: contain 30% contain 62%; }
+    @keyframes copy-after-numbers { from { opacity: 0; transform: translateY(70px); filter: blur(10px); } }
+  }
+  @media (prefers-reduced-motion: no-preference) and (min-height: 560px) and (min-width: 621px) {
+    /* Sul computer il gruppo si adatta all'altezza dello schermo, così la scena ferma ci sta tutta. */
+    .home-story .group-stage .group-3d { width: min(1180px, 100%, calc((100vh - var(--header-h) - 230px) * 2)); }
+  }
+}
+
+/* ---------- Lampo di luce sul logo ----------
+   Mentre il riflesso attraversa il logo 3D, un bagliore morbido lo segue (Logo3D imposta --glint). */
+.logo-3d::after {
+  content: "";
+  position: absolute;
+  inset: -12%;
+  z-index: 2;
+  pointer-events: none;
+  background: radial-gradient(28% 42% at var(--glint-x, 50%) 46%, rgba(255, 240, 200, .95), rgba(255, 204, 120, .4) 45%, rgba(255, 204, 120, 0) 72%);
+  mix-blend-mode: screen;
+  opacity: calc(var(--glint, 0) * .9);
+}
+
+/* I bordi della scena 3D sfumano nella sezione: non si vede mai il rettangolo del disegno. */
+.home-story .group-3d-canvas {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent), linear-gradient(180deg, transparent, #000 5%, #000 94%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent), linear-gradient(180deg, transparent, #000 5%, #000 94%, transparent);
+  mask-composite: intersect;
+}

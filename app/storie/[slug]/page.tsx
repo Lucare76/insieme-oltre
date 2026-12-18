@@ -46,6 +46,7 @@ export default async function ChildStoryPage({ params }: Props) {
   return (
     <StoryPageLayout
       name={child.name}
+      slug={child.slug}
       subtitle={child.storyTitle}
       paragraphs={paragraphs}
       photos={photos}

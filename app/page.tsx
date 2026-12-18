@@ -150,12 +150,15 @@ export default async function Home() {
       </section>
 
       <section className="group-photo section" id="siamo-noi" aria-labelledby="group-title">
+        {/* Il palcoscenico resta fermo sullo schermo mentre scorri: la camera gira intorno al gruppo. */}
+        <div className="group-stage">
         <div className="group-photo-head" data-reveal="fade-up">
           <p className="section-kicker">Insieme Oltre</p>
           <h2 id="group-title">Siamo noi. <em>Tutti insieme.</em></h2>
           <p className="group-photo-hint">Tocca qualcuno per salutarlo.</p>
         </div>
         <Group3D />
+        </div>
       </section>
 
       <section className="emotional-opening section" aria-label="Il senso di Insieme Oltre">

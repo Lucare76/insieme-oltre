@@ -28,6 +28,7 @@ export default async function AuroraStoryPage() {
   return (
     <StoryPageLayout
       name="Aurora"
+      slug="aurora"
       subtitle={aurora?.storyTitle.trim() || story.subtitle}
       paragraphs={paragraphs}
       photos={photos}

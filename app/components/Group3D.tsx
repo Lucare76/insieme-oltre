@@ -56,6 +56,7 @@ function isChristmasTime(now = new Date()) {
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const spring = (t: number, k = 6, w = 9) => (t <= 0 ? 0 : 1 - Math.exp(-k * t) * Math.cos(w * t));
+const smooth = (v: number) => v * v * (3 - 2 * v);
 
 export function Group3D() {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -153,6 +154,8 @@ export function Group3D() {
         mat: InstanceType<typeof THREE.MeshBasicMaterial>;
         blob: InstanceType<typeof THREE.Mesh>;
         blobMat: InstanceType<typeof THREE.MeshBasicMaterial>;
+        rim: InstanceType<typeof THREE.Mesh>;
+        rimMat: InstanceType<typeof THREE.MeshBasicMaterial>;
         alpha: { data: Uint8ClampedArray; w: number; h: number };
         jumpAt: number;
         hover: number;
@@ -177,6 +180,28 @@ export function Group3D() {
         blob.position.y = 0.002;
         blob.renderOrder = 1;
 
+        // Controluce: la sagoma, sfocata e color oro, appena più grande e dietro al disegno.
+        // Si vede solo il bordo, come il sole alle spalle in una foto al tramonto.
+        const sil = document.createElement("canvas");
+        sil.width = 192;
+        sil.height = Math.round((192 * m.h) / m.w);
+        const sctx = sil.getContext("2d")!;
+        sctx.filter = "blur(5px)";
+        sctx.drawImage(images[i], 0, 0, sil.width, sil.height);
+        sctx.filter = "none";
+        sctx.globalCompositeOperation = "source-in";
+        sctx.fillStyle = "#ffc46e";
+        sctx.fillRect(0, 0, sil.width, sil.height);
+        const rimTex = new THREE.CanvasTexture(sil);
+        rimTex.colorSpace = THREE.SRGBColorSpace;
+        const rimMat = new THREE.MeshBasicMaterial({ map: rimTex, transparent: true, depthWrite: false, opacity: 0, blending: THREE.AdditiveBlending });
+        const rim = new THREE.Mesh(geo, rimMat);
+        rim.scale.set(1.05, 1.025, 1);
+        rim.position.z = -0.03;
+        rim.renderOrder = body.renderOrder - 1;
+        body.add(rim);
+        disposables.push(rimTex, rimMat);
+
         const group = new THREE.Group();
         group.position.set(m.x, 0, m.z);
         group.rotation.y = -m.x * 0.07; // leggermente rivolti verso il centro
@@ -191,7 +216,7 @@ export function Group3D() {
         actx.drawImage(images[i], 0, 0, a.width, a.height);
         const alpha = { data: actx.getImageData(0, 0, a.width, a.height).data, w: a.width, h: a.height };
 
-        return { group, body, mat, blob, blobMat, alpha, jumpAt: -10, hover: 0, phase: i * 1.7, m };
+        return { group, body, mat, blob, blobMat, rim, rimMat, alpha, jumpAt: -10, hover: 0, phase: i * 1.7, m };
       });
 
       // --- Natale: neve che scende, alberello dietro al gruppo, prato innevato -------------------
@@ -538,7 +563,7 @@ export function Group3D() {
         disposables.push(geo, mat);
         return { points, mat, base, phase, n };
       };
-      const moteSets = [makeMotes(few ? 20 : 40, -1.7, -0.75, 2, 0.22), makeMotes(few ? 8 : 16, 0.85, 1.5, 45, 0.16)];
+      const moteSets = [makeMotes(few ? 20 : 40, -1.7, -0.75, 2, 0.22), makeMotes(few ? 8 : 16, 0.85, 1.5, 45, 0.36)];
 
       // L'ordine da sinistra a destra, per l'onda di saluto.
       const rank = new Map(people.map((p) => [p, 0]));
@@ -560,6 +585,7 @@ export function Group3D() {
           p.group.position.x = p.m.x * (compact ? (xmasSet ? 0.54 : 0.66) : 1);
           p.group.position.z = p.m.z + (compact && p.m.height < 1.5 && p.m.height > 0.7 ? (i % 2 ? 0.28 : -0.18) : 0);
           p.body.renderOrder = 10 + Math.round(p.group.position.z * 10);
+          p.rim.renderOrder = p.body.renderOrder - 1;
         });
         ranked();
         scene.getObjectByName("ground")?.scale.set(compact ? 0.72 : 1, 1, 1);
@@ -568,8 +594,20 @@ export function Group3D() {
         dist = Math.max(needH / 2 / Math.tan(vFov / 2), needW / 2 / Math.tan(vFov / 2) / camera.aspect) + 0.6;
         camera.updateProjectionMatrix();
       };
+      // Il palcoscenico (vedi home-cinema.css) resta fermo mentre la sezione scorre: quanto ne hai
+      // attraversato guida la camera. Senza palcoscenico fermo la scena resta frontale e illuminata.
+      const section = wrap.closest("section");
+      const stage = wrap.closest(".group-stage");
+      let pinned = false;
+      const checkPinned = () => {
+        pinned = !!stage && getComputedStyle(stage).position === "sticky";
+      };
       fit();
-      const ro = new ResizeObserver(fit);
+      checkPinned();
+      const ro = new ResizeObserver(() => {
+        fit();
+        checkPinned();
+      });
       ro.observe(canvas);
 
       // --- Input ----------------------------------------------------------------------------
@@ -618,6 +656,7 @@ export function Group3D() {
         return null;
       };
       let clock = 0;
+      let story = 0.5;
       const onDown = (e: PointerEvent) => {
         const p = pick(e);
         if (!p) return;
@@ -700,18 +739,33 @@ export function Group3D() {
         // Ingresso: la camera arriva da più lontano e un po' più in alto, poi si posa.
         const come = reduce ? 1 : clamp01(t / 2.6);
         const settle = 1 - Math.pow(1 - come, 3);
+        // Avanzamento nella sezione (0 = arriva, 1 = se ne va), morbido.
+        let goal = 0.5;
+        if (pinned && section && !reduce) {
+          const r = section.getBoundingClientRect();
+          goal = clamp01(-r.top / Math.max(1, r.height - window.innerHeight));
+        }
+        story += (goal - story) * 0.1;
+        // La camera gira piano intorno al gruppo (±20°) e si avvicina a metà percorso.
+        const orbit = (story - 0.5) * 0.7;
+        const d = dist * (1 + 0.24 * (1 - settle)) * (1 - 0.1 * Math.sin(story * Math.PI));
         camera.position.set(
-          target.x + pointer.x * 0.55 * a,
+          target.x + Math.sin(orbit) * d + pointer.x * 0.55 * a,
           target.y + 0.32 + 0.16 * (1 - settle) - pointer.y * 0.22 * a,
-          target.z + dist * (1 + 0.24 * (1 - settle)),
+          target.z + Math.cos(orbit) * d,
         );
         camera.lookAt(target);
+        // La luce si accende sui ragazzi man mano che entri nella scena.
+        const spot = reduce ? 1 : smooth(clamp01(story / 0.42));
+        const tone = 0.8 + 0.2 * spot;
+        for (const p of people) p.mat.color.setRGB(tone, tone * 0.985, tone * 0.95);
 
         // La luce dietro al gruppo si accende, le lucciole compaiono e salgono piano.
         const lightUp = reduce ? 1 : clamp01((t - 0.3) / 1.8);
-        glowMat.opacity = (xmas ? 0.72 : 0.6) * lightUp * lightUp * (3 - 2 * lightUp);
+        glowMat.opacity = (xmas ? 0.72 : 0.6) * lightUp * lightUp * (3 - 2 * lightUp) * (0.7 + 0.3 * spot);
         for (const set of moteSets) {
-          set.mat.opacity = 0.85 * lightUp;
+          // Le luci davanti sono "fuori fuoco": più grandi e più tenui, come in una fotografia.
+          set.mat.opacity = (set === moteSets[1] ? 0.5 : 0.85) * lightUp;
           const pos = set.points.geometry.getAttribute("position") as InstanceType<typeof THREE.BufferAttribute>;
           const arr = pos.array as Float32Array;
           for (let i = 0; i < set.n; i++) {
@@ -752,7 +806,8 @@ export function Group3D() {
             const baseYaw = -p.group.position.x * 0.07;
             const lift = hovered === p ? 1 : 0;
             p.hover += (lift - p.hover) * 0.15;
-            p.group.rotation.y = baseYaw * (1 - p.hover) + pointer.x * 0.1;
+            // Si girano anche verso la camera che gira, così restano rivolti a chi guarda.
+            p.group.rotation.y = baseYaw * (1 - p.hover) + pointer.x * 0.1 + orbit * 0.8;
             y += p.hover * p.m.height * 0.035;
             s *= 1 + p.hover * 0.045;
             // Salto quando viene toccato.
@@ -769,6 +824,7 @@ export function Group3D() {
           p.body.rotation.z = rz;
           p.mat.opacity = opacity;
           p.blobMat.opacity = opacity * (1 - Math.min(0.6, y / Math.max(0.01, p.m.height * 0.3)));
+          p.rimMat.opacity = opacity * (xmas ? 0.5 : 0.42) * spot;
           p.blob.scale.setScalar(1 - Math.min(0.35, y));
         });
 

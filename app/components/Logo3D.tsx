@@ -337,6 +337,12 @@ export function Logo3D({ children, className }: { children: ReactNode; className
           const g = clamp01((t - 1.2) / 2.2);
           glint.intensity = g > 0 && g < 1 ? 1.7 * Math.sin(g * Math.PI) : 0;
           glint.position.set(-1.3 + 2.6 * g, 0.55, 0.9);
+          // Bagliore morbido sopra il logo, che segue il riflesso (vedi .logo-3d::after in home-cinema.css).
+          const bloom = g > 0 && g < 1 ? Math.sin(g * Math.PI) : 0;
+          if (bloom > 0 || wrap.style.getPropertyValue("--glint")) {
+            wrap.style.setProperty("--glint", bloom > 0.001 ? bloom.toFixed(3) : "");
+            wrap.style.setProperty("--glint-x", `${(8 + 84 * g).toFixed(1)}%`);
+          }
         }
         if (reduce) {
           root.rotation.set(0.06, -0.22, 0);

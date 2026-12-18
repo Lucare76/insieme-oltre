@@ -141,6 +141,72 @@
   }
 }
 
+
+/* ---------- La giornata che scorre ----------
+   Un velo di luce (moltiplicato sui colori, così i testi restano scuri e leggibili) cambia con la lettura:
+   alba rosata in cima, luce piena a metà, tramonto dorato in fondo. L'elemento è in PageTransition. */
+.day-light { display: none; }
+
+/* ---------- La foto che diventa la storia ----------
+   La foto della card in homepage e la foto d'apertura della storia hanno lo stesso nome (StoryCard):
+   cambiando pagina il browser la fa crescere dalla card fino a diventare la foto grande. */
+::view-transition-group(.story-photo) {
+  animation-duration: .8s;
+  animation-timing-function: cubic-bezier(.2, .8, .2, 1);
+}
+::view-transition-old(.story-photo),
+::view-transition-new(.story-photo) {
+  height: 100%;
+  object-fit: cover;
+  animation-duration: .8s;
+}
+
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .day-light {
+      display: block;
+      position: fixed; z-index: 49; inset: 0;
+      pointer-events: none;
+      mix-blend-mode: multiply;
+      animation: day-light linear both;
+      animation-timeline: scroll(root block);
+    }
+    .day-light::after {
+      content: "";
+      position: absolute; inset: 0;
+      background: radial-gradient(120% 70% at 50% 118%, rgba(255, 140, 80, .5), rgba(255, 188, 120, .22) 45%, rgba(255, 188, 120, 0) 75%);
+      opacity: 0;
+      animation: sunset-glow linear both;
+      animation-timeline: scroll(root block);
+    }
+    @keyframes day-light {
+      0% { background-color: rgba(255, 206, 196, .34); }
+      22% { background-color: rgba(255, 238, 222, .18); }
+      42%, 62% { background-color: rgba(255, 255, 255, 0); }
+      86% { background-color: rgba(255, 216, 168, .26); }
+      100% { background-color: rgba(255, 186, 124, .4); }
+    }
+    @keyframes sunset-glow { 0%, 72% { opacity: 0; } 100% { opacity: 1; } }
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* Profondità delle foto: ogni foto scorre piano dentro la sua cornice, più lenta della pagina.
+       La foto non viene modificata: si sposta di pochissimo, senza mai scoprire i bordi. */
+    .aurora-page-photo { view-timeline: --photo block; }
+    .aurora-page-photo img {
+      animation: photo-depth linear both;
+      animation-timeline: --photo;
+      animation-range: cover 0% cover 100%;
+    }
+    @keyframes photo-depth {
+      from { transform: scale(1.07) translateY(-2.5%); }
+      to { transform: scale(1.07) translateY(2.5%); }
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
   ::view-transition-old(*),

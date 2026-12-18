@@ -21,6 +21,8 @@ export function PageTransition({ children }: { children: ReactNode }) {
   return (
     <>
       <style>{CROSS_DOCUMENT}</style>
+      {/* La luce della giornata che cambia con la lettura (site-cinema.css). */}
+      <div className="day-light" aria-hidden="true" />
       <ViewTransition default="page-light">{children}</ViewTransition>
     </>
   );

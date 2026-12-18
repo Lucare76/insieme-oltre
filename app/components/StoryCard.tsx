@@ -21,6 +21,14 @@ export function storyRowStyle(children: ChildStory[]): CSSProperties {
   return { "--story-title-chars": titleChars, "--story-line-rows": lineRows } as CSSProperties;
 }
 
+/**
+ * Nome condiviso tra la foto della card in homepage e la foto d'apertura della storia:
+ * cambiando pagina il browser fa diventare l'una l'altra (stili in site-cinema.css).
+ */
+export function storyPhotoTransition(slug: string): CSSProperties {
+  return { viewTransitionName: `story-${slug.toLowerCase().replace(/[^a-z0-9-]/g, "-")}`, viewTransitionClass: "story-photo" } as CSSProperties;
+}
+
 // Stessa struttura per tutte le card: cambia solo il contenuto, non l'impaginazione.
 export function StoryCard({ child, accent, duplicate = false, preview = false, photo }: {
   child: ChildStory;
@@ -36,7 +44,7 @@ export function StoryCard({ child, accent, duplicate = false, preview = false, p
 
   return (
     <article className={`story-card ${accent}${portrait ? " has-photo" : ""}`} aria-hidden={duplicate || undefined}>
-      <div className="story-avatar" aria-hidden="true">
+      <div className="story-avatar" aria-hidden="true" style={portrait && !duplicate && !preview ? storyPhotoTransition(child.slug) : undefined}>
         {portrait
           ? <Image src={portrait} alt="" fill sizes="112px" loading="lazy" />
           : childInitial(child)}

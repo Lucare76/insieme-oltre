@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { energyAt } from "../../../lib/musicEnergy";
 import { finaleStep, isChorusContinuation, musicSceneAt, musicTrack } from "../../../lib/musicTimeline";
 import { MusicFinale } from "./MusicFinale";
 import { MusicPhotos } from "./MusicPhotos";
@@ -21,6 +22,7 @@ export function MusicExperience({ names, photos, slogan, storiesHref, joinHref }
   joinHref: string;
 }) {
   const audioRef = useRef<HTMLAudioElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
   const playerRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<MusicStatus>("idle");
   const [time, setTime] = useState(0);
@@ -34,6 +36,34 @@ export function MusicExperience({ names, photos, slogan, storiesHref, joinHref }
   const ended = status === "ended";
   const scene = musicSceneAt(time, started, ended);
 
+  // Mentre suona: il tempo segue la voce 10 volte al secondo (le parole si accendono a tempo)
+  // e luce ed equalizzatore seguono l'energia vera del brano, fotogramma per fotogramma, senza passare da React.
+  useEffect(() => {
+    const audio = audioRef.current;
+    const section = sectionRef.current;
+    if (status !== "playing" || !audio || !section) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let frame = 0;
+    let last = 0;
+    const tick = (now: number) => {
+      const t = audio.currentTime;
+      if (now - last > 100) { last = now; setTime(t); }
+      if (!reduced) {
+        for (let band = 0; band < 7; band++) section.style.setProperty(`--e${band}`, energyAt(band, t).toFixed(3));
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [status]);
+
+  // A brano finito o riavviato la luce torna ferma.
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section || (status !== "idle" && status !== "ended")) return;
+    for (let band = 0; band < 7; band++) section.style.removeProperty(`--e${band}`);
+  }, [status]);
+
   useEffect(() => {
     if (!("mediaSession" in navigator) || typeof MediaMetadata === "undefined") return;
     navigator.mediaSession.metadata = new MediaMetadata({ title: musicTrack.title, artist: musicTrack.artist });
@@ -43,13 +73,13 @@ export function MusicExperience({ names, photos, slogan, storiesHref, joinHref }
     if (!nameOrder) setNameOrder(shuffleIds(names.map((child) => child.id)));
   }
 
-  // Al primo ascolto, se il pulsante è in basso nello schermo, porta il player in alto con calma
-  // perché la scena che si apre sotto sia visibile. Dopo, lo scroll resta sempre libero.
+  // Al primo ascolto porta il player in alto con calma, così la scena che si apre sotto entra tutta nello schermo.
+  // Dopo, lo scroll resta sempre libero.
   function bringIntoView() {
     const player = playerRef.current;
     if (!player) return;
     const top = player.getBoundingClientRect().top;
-    if (top < 0 || top > window.innerHeight * 0.4) {
+    if (top < 0 || top > 150) {
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       player.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
     }
@@ -97,7 +127,7 @@ export function MusicExperience({ names, photos, slogan, storiesHref, joinHref }
   }
 
   return (
-    <section className="music" id="canzone" data-state={status} data-scene={scene}
+    <section ref={sectionRef} className="music" id="canzone" data-state={status} data-scene={scene}
       data-float={started && !ended && isChorusContinuation(time) ? "hold" : undefined} aria-labelledby="music-title">
       <div className="music-sky" aria-hidden="true" />
       <div className="music-inner">

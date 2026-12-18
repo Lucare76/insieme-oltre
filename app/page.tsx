@@ -45,7 +45,8 @@ const { props: heroLogoProps } = getImageProps({
 /** Al massimo una foto per bambino e solo quante ne servono alla canzone: le foto restano facoltative. */
 function musicPhotos(children: ChildStory[]) {
   return children
-    .map((child) => child.photos.find((photo) => PHOTO_PATTERN.test(photo) && existsSync(join(process.cwd(), "public", photo.slice(1)))))
+    .filter(isPublished)
+    .map(storyPhoto)
     .filter((photo): photo is string => Boolean(photo))
     .slice(0, photoMoments.length);
 }

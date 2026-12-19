@@ -157,3 +157,20 @@ test("owner mantiene accesso anche senza ruolo assegnato", async () => {
   assert.equal(calls.length, 1);
   owner = false;
 });
+
+test("offerte anonime: salva il totale senza donatore e richiede cassa e occasione", async () => {
+  role = "accountant";
+  owner = false;
+  const data = {date:"2026-12-14",amount:"87",kind:"income",account:"cash",category:"Offerte anonime",project:"Serata solidale",description:"Offerte salvadanaio"};
+  mock();
+  const response = await POST(request("movements", data), ctx("movements"));
+  assert.equal(response.status, 200);
+  const saved = JSON.parse(calls.find(x => x.url.includes("/rpc/")).init.body).p_data;
+  assert.equal(saved.amount_cents, 8700);
+  assert.equal(saved.category, "Offerte anonime");
+  for (const change of [{account:"bank"},{kind:"expense"},{project:" "}]) {
+    mock();
+    assert.equal((await POST(request("movements", {...data,...change}), ctx("movements"))).status,400);
+    assert.equal(calls.some(x => x.url.includes("/rpc/")),false);
+  }
+});

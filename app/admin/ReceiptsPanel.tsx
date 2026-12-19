@@ -132,6 +132,7 @@ export default function ReceiptsPanel({ api }: { api: Api }) {
       !m.financial &&
       !m.cancelled &&
       m.category !== "Quote associative" &&
+      m.category !== "Offerte anonime" &&
       m.date <= today &&
       issuedMovementIds !== null &&
       !issuedMovementIds.has(m.id) &&

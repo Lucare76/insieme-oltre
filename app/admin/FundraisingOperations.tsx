@@ -1,8 +1,9 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { MixedFundraisingDelivery } from "./MixedFundraisingDelivery";
 type Product = "panettone" | "candela";
 type Stock = { project: string; product: Product; total_units: number; min_price_cents: number };
-type Sale = { id: string; product: Product; quantity: number; amount_cents: number; volunteer: string; sale_date: string; account: "cash" | "bank"; cancelled_at: string | null; created_at: string; existing_income: boolean };
+type Sale = { id: string; product: Product; quantity: number; amount_cents: number; volunteer: string; sale_date: string; account: "cash" | "bank"; cancelled_at: string | null; created_at: string; existing_income: boolean; movement_id: string };
 type Receipt = {id:string;number:number;issued_on:string;amount_cents:number;name:string;description:string};
 const name: Record<Product, string> = { panettone: "Panettoni", candela: "Candele" };
 const price: Record<Product, number> = { panettone: 20, candela: 5 };
@@ -17,6 +18,7 @@ export function FundraisingOperations({ project, api, canWrite, onAccountingChan
 }) {
  const [receipts,setReceipts] = useState<Receipt[]>([]);
  const [existingIncome,setExistingIncome] = useState(false);
+ const [mixed,setMixed] = useState(false);
  const [selectedReceipt,setSelectedReceipt] = useState("");
  const [linkSale,setLinkSale] = useState("");
  const [confirmed,setConfirmed] = useState(false);
@@ -50,7 +52,7 @@ export function FundraisingOperations({ project, api, canWrite, onAccountingChan
  const total = (p:Product) => stock.find(s=>s.product===p)?.total_units ?? 0;
  const available = (p:Product) => total(p)-sold(p);
  const doAction = async (payload:Record<string,unknown>, success:string) => {
-  if(busy)return;
+  if(busy)return false;
   setBusy(true);setMessage("");
   let saved=false;
   try{
@@ -61,6 +63,7 @@ export function FundraisingOperations({ project, api, canWrite, onAccountingChan
    setMessage(success);
   }catch(e){setMessage(saved?"Operazione salvata, ma aggiornamento non riuscito: aggiorna la pagina prima di riprovare.":e instanceof Error?e.message:"Operazione non riuscita; aggiorna prima di riprovare.");}
   finally{setBusy(false);}
+  return saved;
  };
  const chooseProduct = (p:Product) => {setProduct(p);setAmount(String(quantity*price[p]));};
  const changeQty = (q:number) => {setQuantity(q);setAmount(String(q*price[product]));};
@@ -85,6 +88,10 @@ export function FundraisingOperations({ project, api, canWrite, onAccountingChan
    </div>
    {canWrite && <>
     <h4>Registra una consegna</h4>
+    <label>Prodotti della consegna<select disabled={busy} value={mixed?"mixed":"single"} onChange={e=>setMixed(e.target.value==="mixed")}>
+     <option value="single">Un solo prodotto</option><option value="mixed">Panettoni e candele insieme · un’unica ricevuta</option>
+    </select></label>
+    {mixed ? <MixedFundraisingDelivery key={project} project={project} available={available} busy={busy} onSave={doAction} /> : <>
     <form onSubmit={e=>{e.preventDefault();if(!Number.isInteger(quantity)||quantity<1||quantity>available(product)||!Number.isFinite(actual)||actual<=0||(!existingIncome&&actual<minimum))return;
      if(existingIncome){
       if(!selectedReceipt||!confirmed)return;
@@ -119,6 +126,7 @@ export function FundraisingOperations({ project, api, canWrite, onAccountingChan
       {busy?"Salvataggio…":existingIncome?"Registra consegna con ricevuta":"Registra consegna e incasso"}
      </button>
     </form>
+    </>}
     <details style={{marginTop:24}}>
      <summary><strong>Gestisci quantità disponibili</strong></summary>
      <p>Inserisci il totale dei prodotti ricevuti dall'associazione, non soltanto quelli rimasti. Le consegne vengono sottratte automaticamente. L'acquisto va registrato come spesa nella Contabilità.</p>
@@ -140,7 +148,7 @@ export function FundraisingOperations({ project, api, canWrite, onAccountingChan
     <tbody>{sales.map(s=><tr key={s.id}>
      <td>{s.sale_date}</td><td style={{textTransform:"uppercase"}}>{name[s.product]}</td><td>{s.quantity}</td><td style={{textTransform:"uppercase"}}>{s.volunteer}</td><td>{money(s.amount_cents)}</td>
      <td>{s.cancelled_at?"Annullata":s.existing_income?"Collegata a ricevuta":"Attiva"}</td>
-     {canWrite&&<td>{!s.cancelled_at && !s.existing_income && <button type="button" disabled={busy} onClick={()=>{
+     {canWrite&&<td>{!s.cancelled_at && !s.existing_income && sales.filter(x=>x.movement_id===s.movement_id&&!x.cancelled_at).length===1 && <button type="button" disabled={busy} onClick={()=>{
       setLinkSale(linkSale===s.id?"":s.id);setSelectedReceipt("");setConfirmed(false);void loadReceipts();
      }}>Collega ricevuta</button>}
      {linkSale===s.id&&!s.cancelled_at&&!s.existing_income&&<div>
@@ -159,7 +167,7 @@ export function FundraisingOperations({ project, api, canWrite, onAccountingChan
       const reason=window.prompt("Motivo dell'annullamento (minimo 10 caratteri):");
       if(reason===null)return;
       if(reason.trim().length<10){setMessage("Indica almeno 10 caratteri.");return;}
-      if(!window.confirm(s.existing_income?"Annullare la consegna e ripristinare i prodotti? La ricevuta e l’incasso restano validi.":"Annullare consegna e movimento contabile collegato?"))return;
+      if(!window.confirm(s.existing_income?"Annullare la consegna e ripristinare i prodotti? La ricevuta e l’incasso restano validi.":"Annullare l’intera consegna e il suo incasso? Se comprende panettoni e candele saranno ripristinati entrambi."))return;
       void doAction({action:"cancel",product:s.product,sale_id:s.id,reason},s.existing_income?"Consegna annullata e prodotti ripristinati; incasso e ricevuta restano validi.":"Consegna annullata, disponibilità ripristinata e contabilità aggiornata.");
      }}>Annulla</button>}</td>}
     </tr>)}</tbody>

@@ -49,6 +49,8 @@ export default function ReceiptsPanel({ api }: { api: Api }) {
   const [source, setSource] = useState("new");
   const [payment, setPayment] = useState("bank_transfer");
   const [email, setEmail] = useState("");
+  const [selectedMovement, setSelectedMovement] = useState("");
+  const [description, setDescription] = useState("");
   const [previewed, setPreviewed] = useState(false);
   const [requestId, setRequestId] = useState("");
   const [sending, setSending] = useState<Receipt | null>(null);
@@ -160,6 +162,8 @@ export default function ReceiptsPanel({ api }: { api: Api }) {
             setRequestId(crypto.randomUUID());
             setPreviewed(false);
             setEmail("");
+            setSelectedMovement("");
+            setDescription("");
             setSource("new");
             setPayment("bank_transfer");
           }}
@@ -288,7 +292,12 @@ export default function ReceiptsPanel({ api }: { api: Api }) {
           <h3>Nuova ricevuta</h3>
           <label>
             Gestione dell’incasso
-            <select value={source} onChange={(e) => setSource(e.target.value)}>
+            <select value={source} onChange={(e) => {
+              setSource(e.target.value);
+              setSelectedMovement("");
+              setDescription("");
+              setPreviewed(false);
+            }}>
               <option value="new">
                 Registra automaticamente un nuovo incasso
               </option>
@@ -334,7 +343,14 @@ export default function ReceiptsPanel({ api }: { api: Api }) {
           ) : (
             <label>
               Incasso registrato
-              <select name="movement_id" required defaultValue="">
+              <select name="movement_id" required value={selectedMovement} onChange={e => {
+                const movement = incomes.find(m => m.id === e.target.value);
+                setSelectedMovement(e.target.value);
+                setDescription(movement?.fundraising_description || movementText(movement?.description));
+                if (movement?.category === "Raccolta fondi" || movement?.fundraising_description) setType("fundraising");
+                if (movement) setPayment(movement.account === "cash" ? "cash" : "bank_transfer");
+                setPreviewed(false);
+              }}>
                 <option value="" disabled>
                   Seleziona l’entrata
                 </option>
@@ -391,8 +407,9 @@ export default function ReceiptsPanel({ api }: { api: Api }) {
             {type === "donation"
               ? "Causale della donazione"
               : "Iniziativa, quantità e descrizione dei beni consegnati"}
-            <textarea name="description" required maxLength={400} />
+            <textarea name="description" required maxLength={400} value={description} onChange={e => setDescription(e.target.value)} />
           </label>
+          {source === "existing" && selectedMovement && <p>La descrizione è compilata dall’incasso selezionato e dalle quantità della consegna, quando presenti. Puoi verificarla e modificarla prima dell’anteprima. Una consegna mista produce una sola ricevuta con entrambi i prodotti.</p>}
           <label className="soci-check">
             <input type="checkbox" name="confirmed" required />
             Confermo l’incasso effettivo, la correttezza dei dati e{" "}

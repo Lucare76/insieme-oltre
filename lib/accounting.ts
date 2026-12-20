@@ -38,6 +38,7 @@ export function accessLabel(user: { role: AssociationRole; psychologist?: boolea
 export const categories = [
   "Quote associative",
   "Donazioni",
+  "Offerte anonime",
   "Raccolta fondi",
   "Contributi",
   "Assicurazione",

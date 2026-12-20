@@ -10,11 +10,15 @@ test('la raccolta della consegna classifica il movimento senza cambiare la dicit
  global.fetch=async url=>{
   if(url.endsWith('/auth/v1/user'))return Response.json({id:'00000000-0000-4000-8000-000000000001',email:'owner@example.com'});
   if(url.includes('/association_movements?'))return Response.json([{id:'m1',project:'NATALE 2026'},{id:'m2',project:'ALTRO'}]);
-  if(url.includes('/association_fundraising_sales?'))return Response.json([{movement_id:'m1',project:'Natale Solidale 2026'}]);
+  if(url.includes('/association_fundraising_sales?'))return Response.json([
+   {movement_id:'m1',project:'Natale Solidale 2026',product:'panettone',quantity:2},
+   {movement_id:'m1',project:'Natale Solidale 2026',product:'candela',quantity:3},
+  ]);
   throw Error('Unexpected '+url);
  };
  const r=await GET(new Request('https://example.test/api/associazione/movements',{headers:{Authorization:'Bearer test'}}),{params:Promise.resolve({path:['movements']})});
  assert.equal(r.status,200);const data=await r.json();
  assert.equal(data.items[0].project,'NATALE 2026');assert.equal(data.items[0].fundraising_project,'Natale Solidale 2026');
  assert.equal(data.items[1].fundraising_project,undefined);
+ assert.equal(data.items[0].fundraising_description,'Natale Solidale 2026: 2 panettoni solidali + 3 candele solidali');
 });

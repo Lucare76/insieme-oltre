@@ -1,4 +1,4 @@
-import { authorize, service, jsonBody, privateHeaders, AssociationError } from "../../../../lib/associationServer";
+import { authorize, service, jsonBody, privateHeaders, AssociationError, uuid } from "../../../../lib/associationServer";
 import { validDate, parseCents } from "../../../../lib/accounting";
 export const runtime = "nodejs";
 const reply = (body: unknown, status = 200) => Response.json(body, { status, headers: privateHeaders });
@@ -24,13 +24,31 @@ async function handle(request: Request) {
     const p = encodeURIComponent(project);
     const [stocks, sales] = await Promise.all([
       service(`/rest/v1/association_fundraising_stock?project=eq.${p}&select=project,product,total_units,min_price_cents&order=product`),
-      service(`/rest/v1/association_fundraising_sales?project=eq.${p}&select=id,product,quantity,amount_cents,volunteer,sale_date,account,cancelled_at,created_at,existing_income&order=created_at.desc&limit=1000`),
+      service(`/rest/v1/association_fundraising_sales?project=eq.${p}&select=id,product,quantity,amount_cents,volunteer,sale_date,account,cancelled_at,created_at,existing_income,movement_id&order=created_at.desc&limit=1000`),
     ]);
     return reply({ stock: await stocks.json(), sales: await sales.json() });
   }
   if (request.method !== "POST") throw new AssociationError("Metodo non consentito.", 405);
   const b = await jsonBody(request);
   const project = validateProject(b.project);
+  if (b.action === "sell_mixed") {
+    if (!uuid(b.id) || !Number.isInteger(b.panettoni) || !Number.isInteger(b.candele) ||
+        Number(b.panettoni) < 1 || Number(b.panettoni) > 10000 ||
+        Number(b.candele) < 1 || Number(b.candele) > 10000 || !validDate(b.date) ||
+        !["cash", "bank"].includes(String(b.account)) ||
+        typeof b.volunteer !== "string" || !b.volunteer.trim() || b.volunteer.length > 120)
+      throw new AssociationError("Controlla quantità dei due prodotti, data, volontario e conto.");
+    const panettoneAmount = parseCents(b.panettone_amount);
+    const candelaAmount = parseCents(b.candela_amount);
+    if (!panettoneAmount || !candelaAmount) throw new AssociationError("Controlla gli importi dei prodotti.");
+    const result = await service("/rest/v1/rpc/association_fundraising_sell_mixed", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({p_id:b.id,p_project:project,p_panettoni:b.panettoni,p_candele:b.candele,
+        p_panettone_amount:panettoneAmount,p_candela_amount:candelaAmount,
+        p_volunteer:b.volunteer.trim(),p_date:b.date,p_account:b.account,p_actor:user.id}),
+    });
+    return reply({ok:true,movement_id:await result.json()});
+  }
   if (!validProduct(b.product)) throw new AssociationError("Prodotto non valido.");
   if (b.action === "stock") {
     if (!Number.isInteger(b.units) || Number(b.units) < 0 || Number(b.units) > 1000000)

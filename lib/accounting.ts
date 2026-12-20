@@ -15,6 +15,7 @@ export type Movement = {
   advance_managed?: boolean;
   created_at?: string;
   fundraising_project?: string;
+  fundraising_description?: string;
 };
 export const kindLabels = {
   income: "Entrata",

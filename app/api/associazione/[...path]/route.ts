@@ -15,6 +15,7 @@ import {
 } from "../../../../lib/accessServer";
 import { adminUsername } from "../../../../lib/adminAuth";
 import { parseCents, validDate } from "../../../../lib/accounting";
+import { fundraisingDescription, type FundraisingLine } from "../../../../lib/fundraisingDescription";
 import { normalizeEvents, validateEvents } from "../../../../lib/events";
 import { randomUUID } from "node:crypto";
 export const runtime = "nodejs";
@@ -183,13 +184,20 @@ async function handle(request: Request, path: string[]) {
     // La raccolta operativa può differire dalla dicitura storica del movimento
     // su cui è stata emessa una ricevuta. La classificazione originale resta intatta.
     const saleProjects = new Map<string, string>();
+    const saleLines = new Map<string, FundraisingLine[]>();
     for (let offset = 0; ; offset += 500) {
-      const res = await service(`/rest/v1/association_fundraising_sales?cancelled_at=is.null&select=movement_id,project&order=id&offset=${offset}&limit=500`);
-      const page = await res.json() as {movement_id:string; project:string}[];
-      for (const sale of page) saleProjects.set(sale.movement_id, sale.project);
+      const res = await service(`/rest/v1/association_fundraising_sales?cancelled_at=is.null&select=movement_id,project,product,quantity&order=id&offset=${offset}&limit=500`);
+      const page = await res.json() as (FundraisingLine & {movement_id:string; project:string})[];
+      for (const sale of page) {
+        saleProjects.set(sale.movement_id, sale.project);
+        saleLines.set(sale.movement_id, [...(saleLines.get(sale.movement_id) ?? []), sale]);
+      }
       if (page.length < 500) break;
     }
-    return reply({ items: items.map(item => ({...item, ...(saleProjects.has(String(item.id)) ? {fundraising_project: saleProjects.get(String(item.id))} : {})})) });
+    return reply({ items: items.map(item => ({...item, ...(saleProjects.has(String(item.id)) ? {
+      fundraising_project: saleProjects.get(String(item.id)),
+      fundraising_description: fundraisingDescription(saleLines.get(String(item.id)) ?? []),
+    } : {})})) });
   }
   if (route === "movements" && request.method === "POST") {
     const body = await jsonBody(request);

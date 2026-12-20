@@ -205,6 +205,8 @@ async function handle(request: Request) {
       throw new AssociationError("Per questa entrata seleziona Quota associativa nella schermata Ricevute.");
     if (movement.category === "Offerte anonime")
       throw new AssociationError("Le offerte anonime non prevedono ricevute nominative. Allega il conteggio al movimento.");
+    if (movement.category === "Raccolta fondi" && body.type !== "fundraising")
+      throw new AssociationError("Per questo incasso scegli Raccolta fondi con consegna di beni.");
     const issuer = issuerConfig();
     let data;
     try {

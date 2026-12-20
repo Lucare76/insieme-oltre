@@ -51,3 +51,22 @@ test('capability scaduta o errata non invia; un timeout resta incerto e non ripa
  const res=await POST(request());assert.equal(res.status,503);assert.equal(state,'unknown');
  assert.equal((await POST(request())).status,409);assert.equal(attempts,1);
 });
+test('la prova richiesta per Annalisa non riusa quella di Luca e resta vincolata al destinatario',async()=>{
+ let emails=[],claimed=false;
+ global.fetch=async(url,init={})=>{
+  if(url.includes('/association_christmas_test_deliveries')){
+   if(url.includes('status=eq.queued')){
+    assert.ok(url.includes('recipient_email=eq.annalisaileniaiacono%40gmail.com'));
+    assert.ok(url.includes('capability_hash=eq.'));
+    const found=!claimed;claimed=true;return Response.json(found?[{id:'annalisa-job'}]:[]);
+   }
+   return new Response(null,{status:204});
+  }
+  if(url==='https://api.brevo.com/v3/smtp/email'){emails.push(JSON.parse(init.body));return Response.json({messageId:'annalisa-1'},{status:201});}
+  throw Error('Unexpected request');
+ };
+ const input={confirm_recipient:'annalisaileniaiacono@gmail.com',test_token:'A'.repeat(43)};
+ const res=await POST(request(input,false));assert.equal(res.status,200);
+ assert.deepEqual(emails[0].to,[{email:'annalisaileniaiacono@gmail.com',name:'Annalisa'}]);
+ assert.equal((await POST(request(input,false))).status,409);assert.equal(emails.length,1);
+});

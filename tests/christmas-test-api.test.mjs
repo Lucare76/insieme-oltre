@@ -28,6 +28,8 @@ test('test fisso: autenticazione, singolo invio concorrente, testo e immagine, n
  assert.deepEqual(results.map(r=>r.status).sort(),[200,409]);assert.equal(emails.length,1);
  assert.deepEqual(emails[0].to,[{email:'luca_renna@hotmail.com',name:'Luca'}]);
  assert.ok(emails[0].htmlContent.includes('insieme-oltre-logo.png'));
+ assert.ok(emails[0].htmlContent.includes('natale-2026-oro.jpg'));
+ assert.ok(!emails[0].htmlContent.includes('/gruppo/'));
  assert.ok(emails[0].textContent.includes('Questa è una prova'));
  assert.ok(!emails[0].htmlContent.includes('{{ unsubscribe }}'));
  assert.equal((await POST(request())).status,409);assert.equal(emails.length,1);

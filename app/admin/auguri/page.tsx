@@ -40,7 +40,7 @@ export default function ChristmasTest() {
   return <main className="soci-wrap" style={{ maxWidth: 1000, margin: "40px auto", padding: 24 }}>
     <Link href="/admin">← Torna al gestionale</Link>
     <h1>Auguri di Natale</h1>
-    <p>Anteprima della cartolina con il logo e i nove personaggi natalizi.</p>
+    <p>Anteprima della cartolina con il logo originale e un albero di luce dorata.</p>
     {message && <p role="status">{message}</p>}
     {preview && <>
       <p><strong>Destinatario della prova:</strong> {preview.recipient}</p>

@@ -118,15 +118,20 @@ export async function receiptPdf(receipt: Receipt, preview = false) {
   if (receipt.cancelled)
     line(`Motivo annullamento: ${receipt.cancellation_reason ?? ""}`);
   y -= 24;
-  // Embed a vector illustration: the complete thank-you stays sharp in print.
   const [thanks] = await pdf.embedPdf(thanksBytes);
-  const cardWidth = 487;
+  const isSolidarity = receipt.data.type === "fundraising" && receipt.data.description.startsWith("Numeri solidali:");
+  const cardWidth = isSolidarity ? 210 : 487;
   const cardHeight = cardWidth * thanks.height / thanks.width;
-  if (y - cardHeight < 54) {
+  const photo = isSolidarity ? await pdf.embedJpg(await asset("numeri-solidali-natale.jpg")) : null;
+  const photoWidth = 263;
+  const photoHeight = photo ? photoWidth * photo.height / photo.width : 0;
+  const blockHeight = Math.max(cardHeight, photoHeight);
+  if (y - blockHeight < 54) {
     page = pdf.addPage([595.28, 841.89]);
     y = 785;
   }
   page.drawPage(thanks, { x: 54, y: y - cardHeight, width: cardWidth, height: cardHeight });
+  if (photo) page.drawImage(photo, { x: 278, y: y - photoHeight, width: photoWidth, height: photoHeight });
   pdf.setTitle(
     preview
       ? "Anteprima ricevuta"

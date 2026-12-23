@@ -23,6 +23,7 @@ import {
 const GeneralLedger = dynamic(() => import("./GeneralLedger"));
 const AdvancesPanel = dynamic(() => import("./AdvancesPanel"));
 const ContentEditor = dynamic(() => import("./ContentEditor"));
+const FiscalCompliancePanel = dynamic(() => import("./FiscalCompliancePanel"));
 const ReceiptsPanel = dynamic(() => import("./ReceiptsPanel"));
 const WhatsAppPanel = dynamic(() => import("./WhatsAppPanel"));
 const FundraisingPanel = dynamic(() => import("./FundraisingPanel").then(m => m.FundraisingPanel));
@@ -733,7 +734,7 @@ export default function AreaSoci() {
               </button>
               <span>{({
                 home: "Dashboard", register: "Contabilità", fundraising: "Raccolte fondi",
-                receipts: "Ricevute", whatsapp: "WhatsApp", requests: "Richieste di accesso",
+                receipts: "Ricevute", fiscal: "Adempimenti fiscali", whatsapp: "WhatsApp", requests: "Richieste di accesso",
                 contents: "Contenuti del sito", stories: "Storie delle famiglie", events: "Appuntamenti",
                 members: "Utenti e permessi", volunteers: "Candidature volontari", audit: "Storico operazioni",
               } as Record<string, string>)[tab] || "Area riservata"}</span>
@@ -770,6 +771,7 @@ export default function AreaSoci() {
              {tab === "volunteers" && user.role === "owner" && <VolunteersPanel api={api} />}
             {tab === "whatsapp" && whatsappAllowed && <WhatsAppPanel api={api} owner={user.role === "owner"} />}
             {tab === "receipts" && write && <ReceiptsPanel api={api} />}
+            {tab === "fiscal" && write && <FiscalCompliancePanel api={api} />}
             {tab === "fundraising" && <FundraisingPanel items={items} loaded={dataLoaded} onOpenAccounting={() => void openTab("register")} api={api} canWrite={Boolean(write)} onAccountingChange={load} />}
             {tab === "requests" && user.role === "owner" && (
               <AccessRequests api={api} onPending={setPending} />

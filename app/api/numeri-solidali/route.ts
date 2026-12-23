@@ -4,6 +4,8 @@ import { receiptPdf } from '../../../lib/receiptPdf';
 import { contactMailConfig } from '../../../lib/contactMail';
 import { solidarityTicketMessage } from '../../../lib/solidarityTicket';
 
+import { loadNumberCampaign, requireActiveCampaign } from '../../../lib/numberCampaignServer';
+
 export const runtime = 'nodejs';
 const reply = (data: unknown, status = 200) => Response.json(data, { status, headers: privateHeaders });
 const issuer = (): Issuer => {
@@ -15,9 +17,10 @@ export async function GET(request: Request) {
   try {
     const campaign = new URL(request.url).searchParams.get('campaign') || 'panettone';
     if (!['panettone', 'cesta'].includes(campaign)) return reply({ error: 'Iniziativa non valida.' }, 400);
+    const info = await loadNumberCampaign(campaign as 'panettone' | 'cesta');
     const table = campaign === 'cesta' ? 'association_basket_numbers' : 'association_solidarity_numbers';
     const rows = await (await service(`/rest/v1/${table}?select=number&order=number`)).json() as { number: number }[];
-    return reply({ assigned: rows.map(row => row.number) });
+    return reply({ assigned: info.status === 'archived' ? info.archived_numbers ?? rows.map(row => row.number) : rows.map(row => row.number), campaign: info });
   } catch { return reply({ error: 'Disponibilità temporaneamente non disponibile.' }, 503); }
 }
 export async function POST(request: Request) {
@@ -27,11 +30,13 @@ export async function POST(request: Request) {
     if (!uuid(body.id) || !Array.isArray(body.numbers) || body.confirmed !== true) throw new AssociationError('Conferma l’incasso in contanti e seleziona i numeri.');
     const campaign = body.campaign ?? 'panettone';
     if (campaign !== 'panettone' && campaign !== 'cesta') throw new AssociationError('Iniziativa non valida.');
+    const info = await loadNumberCampaign(campaign);
+    requireActiveCampaign(info);
     const numbers = body.numbers as number[];
     if (!numbers.length || numbers.length > 90 || numbers.some(x => !Number.isInteger(x) || x < 1 || x > 90) || new Set(numbers).size !== numbers.length) throw new AssociationError('Seleziona numeri distinti tra 1 e 90.');
-    const message = solidarityTicketMessage({ name: String(body.name ?? ''), numbers, confirmedPaid: true, campaign });
+    const message = solidarityTicketMessage({ name: String(body.name ?? ''), numbers, confirmedPaid: true, campaign, drawOn: info.draw_on, drawMethod: info.draw_method });
     let data;
-    try { data = receiptData({ type: 'fundraising', payment: 'cash', name: body.name, email: body.email, tax_code: '', address: '', reference: '', description: `${campaign === 'cesta' ? 'Numeri cesta solidale' : 'Numeri solidali'}: ${[...numbers].sort((a,b) => a-b).join(', ')}` }, { kind: 'income', cancelled: false, date: new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(new Date()), account: 'cash', financial: false }); }
+    try { data = receiptData({ type: 'fundraising', payment: 'cash', name: body.name, email: body.email, tax_code: '', address: '', reference: '', description: `${campaign === 'cesta' ? 'Numeri solidali - card spesa Decò da 25 €' : 'Numeri solidali'}: ${[...numbers].sort((a,b) => a-b).join(', ')}` }, { kind: 'income', cancelled: false, date: new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(new Date()), account: 'cash', financial: false }); }
     catch (e) { throw new AssociationError((e as Error).message); }
     const issuerData = issuer();
     if (!contactMailConfig()) throw new AssociationError('Invio email non configurato.', 503);

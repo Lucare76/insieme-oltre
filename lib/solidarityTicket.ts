@@ -1,8 +1,11 @@
+import { cardPrize, drawingRule, type DrawMethod } from './numberCampaign';
 export type SolidarityTicket = {
   name: string;
   numbers: number[];
   confirmedPaid: boolean;
   campaign?: 'panettone' | 'cesta';
+  drawOn?: string | null;
+  drawMethod?: DrawMethod;
 };
 
 /** Prepare one message only after an operator has confirmed the cash payment. */
@@ -19,10 +22,10 @@ export function solidarityTicketMessage(ticket: SolidarityTicket) {
       `Ciao ${name},`, "",
       `Numeri assegnati: ${numbers.map(n => String(n).padStart(2, "0")).join(", ")}`,
       `Importo ricevuto in contanti: ${numbers.length},00 €`, "",
-      ticket.campaign === 'cesta' ? "Premio: una cesta solidale." : "Premio: un panettone.",
+      ticket.campaign === 'cesta' ? `Premio: ${cardPrize}.` : "Premio: un panettone.",
       "Il ricavato è destinato alle attività di Insieme Oltre ODV.",
-      "È vincente il primo numero assegnato nell'ordine dei numeri estratti sulla ruota di Napoli il 22 dicembre 2026.",
-      "Se il primo numero estratto non è assegnato, si passa al successivo, seguendo l'ordine ufficiale di estrazione.",
+      drawingRule(ticket.drawOn === undefined ? (ticket.campaign === 'cesta' ? '2027-01-05' : '2026-12-22') : ticket.drawOn, ticket.drawMethod ?? 'napoli'),
+      ...(ticket.drawMethod === 'napoli' || !ticket.drawMethod ? ["Se il primo numero estratto non è assegnato, si passa al successivo, seguendo l'ordine ufficiale di estrazione."] : []),
       "", "Insieme Oltre ODV",
     ].join("\n"),
   };

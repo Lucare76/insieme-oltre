@@ -83,7 +83,7 @@ test('lo show non sceglie mai il numero: lo riceve dalla coda alimentata dal sis
   assert.doesNotMatch(scene, /Math\.random/, 'la scena usa solo casualità decorativa con seme');
   assert.match(stage, /engine\?\.setNumber\(item\.number\)/);
   assert.equal((stage.match(/setNumber\(/g) ?? []).length, 1, 'un solo punto imposta il numero');
-  for (const page of ['schermo', 'schermo-cesta']) {
+  for (const page of ['schermo-card-spesa']) {
     const src = await readFile(new URL(`../app/numeri-solidali/${page}/page.tsx`, import.meta.url), 'utf8');
     // In coda entrano solo gli annunci ricevuti e i numeri appena assegnati nel tabellone.
     const calls = src.match(/enqueue\([^)]*\)/g) ?? [];

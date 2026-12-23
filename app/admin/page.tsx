@@ -751,7 +751,7 @@ export default function AreaSoci() {
                 onDismiss={() => setMobileMenuOpen(false)}
               />
               <div className="admin-main-content">
-            {write && tab === "fundraising" && <p><a href="/admin/numeri-solidali">Gestisci i numeri solidali →</a></p>}
+            {write && tab === "fundraising" && <p><a href="/admin/card-spesa-solidale">Gestisci i numeri solidali · card spesa Decò da 25 € →</a></p>}
             {tab === "home" && (
               <AdminDashboard
                 user={user}

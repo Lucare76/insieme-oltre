@@ -26,7 +26,7 @@ try{
   await panel.getByLabel('Decisione').selectOption('opposed');
   await panel.getByLabel(/Motivazione/).fill('Opposizione documentata');
   await panel.getByRole('button',{name:'Salva verifica fiscale'}).click();
-  await panel.getByText('Opposizione registrata',{exact:true}).waitFor();
+  await panel.getByText('Verifica registrata.',{exact:true}).waitFor();assert.match(await panel.innerText(),/Opposizione registrata/);
   assert.ok(saved);assert.deepEqual(errors,[]);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
   await page.close();

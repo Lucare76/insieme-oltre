@@ -22,3 +22,10 @@ FISCAL_TEST_BUILD=/tmp/fiscal-build node --test tests/fiscal-compliance.test.mjs
 # dopo build, avviare next start -p 3108; usare browser locale e API simulate
 PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs UI_BASE_URL=http://127.0.0.1:3108 UI_BROWSER_EXECUTABLE_PATH=/path/to/chromium node tests/fiscal-compliance-ui.mjs
 ```
+
+## Verifica del 23 dicembre 2026
+- Build di produzione Next.js e TypeScript passati; lint mirato passato.
+- 5 test fiscali API/DB/unitari passati (PGlite locale, fetch simulato).
+- Test UI fiscale superato a 1440 e 390 px con API simulate e Chromium portatile, senza dati reali.
+- Suite `*.test.mjs`: 160/174 passati; gli stessi 14 fallimenti sono riprodotti su HEAD originale 776063e (155/169). Non comprendono il modulo fiscale.
+- Software ufficiale: modulo di controllo EON00 in Desktop Telematico (avviso 18/12/2024: https://telematici.agenziaentrate.gov.it/Main/Avviso?id=20241217121243). Verificare che sia aggiornato per il 2026 prima dell'invio.

@@ -21,5 +21,8 @@ test('migrazione isolata, RLS, revisione e opposizione',async()=>{
  await review('opposed');await assert.rejects(review('eligible',2),/Dati variati/);
  assert.equal((await db.query('select decision from association_fiscal_sources')).rows[0].decision,'opposed');
  await assert.rejects(db.query('delete from association_fiscal_reviews'),/permission denied/);
+ await assert.rejects(db.query("insert into association_fiscal_outcomes(tax_year,status,protocol,note,snapshot,recorded_by) values (2199,'accepted','123','test esito','[]','11111111-1111-4111-8111-111111111111')"),/Annualità non chiusa/);
+ await db.exec('reset role;set role anon');
+ await assert.rejects(db.query('select * from association_fiscal_outcomes'),/permission denied/);
  }finally{await db.close();}
 });

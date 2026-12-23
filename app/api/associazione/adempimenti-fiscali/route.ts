@@ -1,6 +1,8 @@
 import { authorize, AssociationError, jsonBody, privateHeaders, service, uuid } from "../../../../lib/associationServer";
 import { fiscalReport, fiscalCsv, validPersonalTaxCode, type FiscalSource } from "../../../../lib/fiscalCompliance";
 
+import { EON00_ISSUER, fiscalEon00, type EonRefund } from "../../../../lib/fiscalEon00";
+
 export const runtime = "nodejs";
 const reply = (data: unknown, status=200) => Response.json(data,{status,headers:privateHeaders});
 const currentYear = () => Number(new Intl.DateTimeFormat("it-IT",{year:"numeric",timeZone:"Europe/Rome"}).format(new Date()));
@@ -47,6 +49,20 @@ async function handle(request:Request) {
   }
   const body=await jsonBody(request);
   const year=yearOf(body.year);
+  if(body.action==="eon00") {
+    if(year>=currentYear()||body.confirmed!==true)throw new AssociationError("Conferma i dati di un’annualità chiusa, incluse tutte le restituzioni.");
+    if(typeof body.email!=="string"||!Array.isArray(body.refunds)||body.refunds.length>5000)throw new AssociationError("Dati del tracciato non validi.");
+    const refunds:EonRefund[]=body.refunds.map(r=>{
+      if(!r||typeof r!=="object"||typeof r.tax_code!=="string"||typeof r.original_year!=="number"||typeof r.amount_cents!=="number")throw new AssociationError("Restituzione non valida.");
+      return {tax_code:r.tax_code,original_year:r.original_year,amount_cents:r.amount_cents};
+    });
+    const [data,history]=await Promise.all([report(year),outcomes(year)]);
+    if(data.pending||history.some(h=>h.status==="accepted"))throw new AssociationError("Risolvi le anomalie; per annualità già acquisite gestisci la rettifica separatamente.",409);
+    let content:string;
+    try{content=fiscalEon00({year,issuer:EON00_ISSUER,email:body.email.trim(),donors:data.donors,refunds});}
+    catch(e){throw new AssociationError(e instanceof Error?e.message:"Tracciato non valido.");}
+    return new Response(content,{headers:{...privateHeaders,"Content-Type":"application/octet-stream","Content-Disposition":'attachment; filename="EON00-'+year+'-DA-CONTROLLARE.txt"'}});
+  }
   if(body.action==="review") {
     if(!uuid(body.id) || !["eligible","excluded","opposed"].includes(String(body.decision)) ||
       typeof body.reason!=="string" || body.reason.trim().length<5 || body.reason.length>500)
@@ -72,7 +88,7 @@ async function handle(request:Request) {
       (body.status!=="not_sent"&&!body.protocol.trim()))throw new AssociationError("Verifica protocollo ed esito.");
     const [data,history]=await Promise.all([report(year),outcomes(year)]);
     if(history.some(r=>r.status==="accepted"))throw new AssociationError("Annualità già acquisita.",409);
-    if(body.status==="accepted"&&(data.pending||!data.donors.length))throw new AssociationError("Prospetto non pronto.",409);
+    if(body.status==="accepted"&&(data.pending||(!data.donors.length&&body.refunds_only!==true)))throw new AssociationError("Prospetto non pronto; conferma eventuale invio di sole restituzioni.",409);
     await service("/rest/v1/association_fiscal_outcomes",post({tax_year:year,status:body.status,protocol:body.protocol.trim(),note:body.note.trim(),snapshot:data.donors,recorded_by:actor.id}));
     return reply({ok:true});
   }

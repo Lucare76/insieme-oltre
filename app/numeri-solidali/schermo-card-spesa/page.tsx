@@ -69,7 +69,7 @@ export default function SchermoNumeriSolidali() {
   const visible = Array.from({ length: showAll ? 90 : 30 }, (_, index) => index + 1 + (showAll ? 0 : group * 30));
   const status = connection === 'ok' ? 'Disponibilità aggiornata' : connection === 'loading' ? 'Caricamento disponibilità…' : 'Connessione assente: disponibilità da verificare';
   return <main className="screen">
-    <CinematicStage queue={show} visible={displayVisible} />
+    <CinematicStage queue={show} visible={displayVisible} connection={connection} />
     <header>
       <div><p className="eyebrow">INSIEME OLTRE ODV · Card spesa Decò · 25 €</p><h1>Un numero, un sorriso in più.</h1><p className="subtitle">Scegli un numero e sostieni le attività dell’associazione</p></div>
       <div className="price"><strong>1 €</strong><span>per numero</span></div>

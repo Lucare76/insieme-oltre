@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { publishNumberChoice } from '../../../lib/numberDisplayChannel';
-import { contributionOffer, contributionTotalCents, drawingRule, formatContribution, validContributionPricing, type NumberCampaign } from '../../../lib/numberCampaign';
+import { cardPrize, contributionOffer, contributionTotalCents, drawingRule, formatContribution, validContributionPricing, type NumberCampaign } from '../../../lib/numberCampaign';
 
 const DRAFT = 'insieme_oltre_cesta_cash_draft';
 type Draft = { id: string; numbers: number[]; name: string; email: string; confirmed: boolean; expected_contribution_cents: number; expected_bundle_size: number | null; expected_bundle_price_cents: number | null };
@@ -45,8 +45,8 @@ export default function NumeriSolidaliAdmin() {
   } catch {setNotice('Risposta non ricevuta. Riprova la stessa operazione: non modificare i dati e non registrarla una seconda volta.');} finally {setBusy(false);}
  }
  return <main style={{maxWidth:960,margin:'40px auto',padding:'0 20px',fontFamily:'Arial,sans-serif',color:'#263d30'}}>
-  <a href="/admin">← Area amministrativa</a><h1>Card spesa Decò da 25 € · incasso in contanti</h1><p>Registra i numeri solo dopo aver ricevuto il contante. L’operazione crea una ricevuta e invia una sola email con il riepilogo.</p>
-  <p><strong>Premio:</strong> card spesa Decò del valore di 25 €. {campaign ? drawingRule(campaign.draw_on,campaign.draw_method) : 'Caricamento della data di estrazione…'}</p><p><a href="/admin/numeri-solidali">Consulta il tabellone archiviato del panettone →</a></p>
+  <a href="/admin">← Area amministrativa</a><h1>Card Decò e scatola natalizia · incasso in contanti</h1><p>Registra i numeri solo dopo aver ricevuto il contante. L’operazione crea una ricevuta e invia una sola email con il riepilogo.</p>
+  <p><strong>Premio:</strong> {campaign?.prize || cardPrize}. {campaign ? drawingRule(campaign.draw_on,campaign.draw_method) : 'Caricamento della data di estrazione…'}</p><p><a href="/admin/numeri-solidali">Consulta il tabellone archiviato del panettone →</a></p>
   <section className="lookup" aria-labelledby="lookup-title">
    <h2 id="lookup-title">Cerca il numero estratto</h2>
    <p>Inserisci il numero per vedere a chi è assegnato.</p>
@@ -62,7 +62,7 @@ export default function NumeriSolidaliAdmin() {
   <p><a href="/numeri-solidali/schermo-card-spesa?attesa=1" target="_blank" rel="noopener noreferrer">Apri lo schermo del gazebo con il pre-show ↗</a></p>
   <section className="board" aria-labelledby="board-title">
    <header className="board-header">
-    <div><h2 id="board-title">Il tabellone della card spesa</h2><p>Scegli uno o più numeri · {validContributionPricing(campaign) ? contributionOffer(campaign) : 'Tariffa in caricamento…'}</p></div>
+    <div><h2 id="board-title">Il tabellone della card Decò e scatola natalizia</h2><p>Scegli uno o più numeri · {validContributionPricing(campaign) ? contributionOffer(campaign) : 'Tariffa in caricamento…'}</p></div>
     <div className="availability"><strong>{available ? 90 - assigned.length : '—'}</strong> liberi su 90</div>
    </header>
    <div className="legend" aria-label="Legenda">

@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { AssociationRole } from "../../lib/accounting";
 
 type Section = "home" | "register" | "fundraising" | "receipts" | "fiscal" | "whatsapp" | "requests" | "contents" | "stories" | "events" | "volunteers" | "members" | "audit";
-export type IconName = "home" | "wallet" | "heart" | "receipt" | "users" | "clipboard" | "chat" | "file" | "book" | "usercheck" | "shield" | "history" | "ideas" | "calendar" | "external" | "close" | "story" | "menu" | "plus" | "minus" | "arrow";
+export type IconName = "home" | "wallet" | "heart" | "receipt" | "users" | "clipboard" | "chat" | "file" | "book" | "usercheck" | "shield" | "history" | "ideas" | "calendar" | "external" | "screen" | "close" | "story" | "menu" | "plus" | "minus" | "arrow";
 
 /** Icone a tratto, 18px con tratto 1,5: un solo set in tutto il gestionale. */
 export function NavIcon({ name, size = 18 }: { name: IconName; size?: number }) {
@@ -25,6 +25,7 @@ export function NavIcon({ name, size = 18 }: { name: IconName; size?: number }) 
   calendar: <><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M8 3v4M16 3v4M3.5 10h17"/></>,
   story: <><path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v11.5H8.5A3.5 3.5 0 0 1 5 16Z"/><path d="M9 9h6M9 12.5h4"/></>,
   external: <><path d="M14 4h6v6M20 4l-8.5 8.5"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></>,
+  screen: <><rect x="3" y="4.5" width="18" height="12.5" rx="2"/><path d="M8.5 20.5h7M12 17v3.5"/></>,
   close: <path d="m6 6 12 12M18 6 6 18"/>,
   menu: <path d="M4 7h16M4 12h16M4 17h16"/>,
   plus: <path d="M12 5v14M5 12h14"/>,
@@ -48,6 +49,14 @@ function SideLink({ href, label, icon, onDismiss }: { href: string; label: strin
   <span className="admin-side-icon"><NavIcon name={icon}/></span><span className="admin-side-label">{label}</span>
   <span className="admin-side-link-mark" aria-hidden="true"><NavIcon name="arrow" size={14}/></span>
  </Link>;
+}
+
+/** Schermo pubblico: si apre in un'altra scheda, così il gestionale resta aperto per annunciare i numeri. */
+function SideScreenLink({ href, label, onDismiss }: { href: string; label: string; onDismiss: () => void }) {
+ return <a className="admin-side-item" href={href} target="_blank" rel="noopener noreferrer" onClick={onDismiss} aria-label={label + " (si apre in una nuova scheda)"}>
+  <span className="admin-side-icon"><NavIcon name="screen"/></span><span className="admin-side-label">{label}</span>
+  <span className="admin-side-link-mark" aria-hidden="true"><NavIcon name="external" size={14}/></span>
+ </a>;
 }
 
 /** Un gruppo compare solo se contiene almeno una voce autorizzata. */
@@ -93,6 +102,10 @@ export function AdminSidebar({
      <SideButton tab={tab} onSelect={select} id="fundraising" label="Raccolte fondi" icon="heart"/>
      {canWrite && <SideButton tab={tab} onSelect={select} id="receipts" label="Ricevute" icon="receipt"/>}
      {canWrite && <SideButton tab={tab} onSelect={select} id="fiscal" label="Adempimenti fiscali" icon="file"/>}
+    </Group>
+    <Group label="Numeri Solidali">
+     {canWrite && <SideLink onDismiss={onDismiss} href="/admin/card-spesa-solidale" label="Scegli i numeri" icon="heart"/>}
+     {canWrite && <SideScreenLink onDismiss={onDismiss} href="/numeri-solidali/schermo-card-spesa?attesa=1" label="Schermo e pre-show"/>}
     </Group>
     <Group label="Vita associativa">
      {canManageBooks && <SideLink onDismiss={onDismiss} href="/admin/libri-sociali" label="Libri sociali" icon="book"/>}

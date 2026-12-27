@@ -30,6 +30,8 @@ export type ShowEngine = {
    * sulla pallina protagonista. Serve a controllare che coincidano con il numero ricevuto.
    */
   shown(): { digits: string; ball: number } | null;
+  /** Cinematic wait loop: no chosen number, no hero/reveal. */
+  renderIdle(t: number): void;
   render(t: number): void;
   resize(): void;
   /** Rinuncia a bloom e risoluzione piena se il dispositivo non regge i 30 fotogrammi al secondo. */
@@ -1052,6 +1054,82 @@ export async function createShowEngine(canvas: HTMLCanvasElement, quality: Quali
     } else renderer.render(scene, camera);
   };
 
+  /**
+   * Pre-show a durata illimitata: riutilizza la macchina, le novanta palline, i
+   * riflettori e la postproduzione. Nessuna pallina viene scelta o isolata.
+   * t è un tempo crescente: non ci sono salti o reset a fine ciclo.
+   */
+  const renderIdle = (t: number) => {
+    const theta = t * 1.15;
+    backdropMat.uniforms.uLight.value = 0.88;
+    backdropMat.uniforms.uTime.value = t;
+    backdropMat.uniforms.uWarm.value = 0.17 + 0.13 * Math.sin(t * 0.22);
+    hemi.intensity = 0.92;
+    key.intensity = 2.15;
+    rim.intensity = 1.55;
+    scene.environmentIntensity = 0.72;
+    goldMetal.emissiveIntensity = 0.19;
+    orbitA.position.set(Math.cos(t * 0.27) * (R + 2), 1.9, Math.sin(t * 0.27) * (R + 2));
+    orbitB.position.set(Math.cos(t * 0.27 + Math.PI) * (R + 2), -0.8, Math.sin(t * 0.27 + Math.PI) * (R + 2));
+    orbitA.intensity = 13;
+    orbitB.intensity = 13;
+    beams.forEach((beam, i) => {
+      v1.set(Math.sin(t * 0.32 + i * 1.7) * 5, -2.0 + Math.sin(t * 0.28 + i) * 1.3, Math.cos(t * 0.2 + i * 2.1) * 2.5);
+      beam.lookAt(v1);
+      const mat = beam.material as THREE.ShaderMaterial;
+      mat.uniforms.uIntensity.value = 0.30 + 0.12 * Math.sin(t * 0.47 + i);
+      mat.uniforms.uTime.value = t;
+    });
+    dustMat.uniforms.uTime.value = t;
+    dustMat.uniforms.uSwirl.value = theta * 0.18;
+    dustMat.uniforms.uOpacity.value = high ? 0.45 : 0.57;
+    sweep.uniforms.uSweepStrength.value = 0;
+
+    medallion.visible = false;
+    countdownDigits.forEach(m => { m.visible = false; });
+    machine.visible = true;
+    machine.scale.setScalar(1);
+    machine.rotation.set(0.10 + 0.06 * Math.sin(t * 0.18), t * 0.075, 0.035 * Math.sin(t * 0.21));
+    (glass.material as THREE.MeshPhysicalMaterial).opacity = 0.035;
+    (rimGlass.material as THREE.ShaderMaterial).uniforms.uIntensity.value = 0.85;
+    ringA.rotation.z = t * 0.21;
+    ringB.rotation.set(0.35, t * 0.17, 0.2);
+    ringC.rotation.set(-0.5, -t * 0.14, 1.1);
+    (machineGlow.material as THREE.SpriteMaterial).opacity = 0.22 + 0.06 * Math.sin(t * 0.29);
+    ballMat.color.setScalar(0.95);
+    for (let i = 0; i < 90; i++) {
+      const o = orbits[i];
+      orbitPos(o, theta, t, v1);
+      e.set(o.spin.x * theta * 1.7 + o.phase, o.spin.y * theta * 2.1, o.spin.z * theta * 1.3);
+      q.setFromEuler(e);
+      m4.compose(v1, q, v2.set(1, 1, 1));
+      balls.setMatrixAt(i, m4);
+    }
+    balls.instanceMatrix.needsUpdate = true;
+
+    trails.visible = false;
+    hero.visible = false;
+    heroGlow.visible = false;
+    heroLight.intensity = 0;
+    spotBeam.visible = false;
+    numberRoot.visible = false;
+    sparks.visible = false;
+    confetti.visible = false;
+    shock1.visible = false;
+    shock2.visible = false;
+    shock3.visible = false;
+
+    const distance = dist.vortex * (1.14 + 0.06 * Math.sin(t * 0.16));
+    const azimuth = 0.18 * Math.sin(t * 0.12);
+    camera.position.set(Math.sin(azimuth) * distance, 0.9 + 0.55 * Math.sin(t * 0.14), Math.cos(azimuth) * distance);
+    camera.up.set(0, 1, 0);
+    camera.lookAt(0, 0, 0);
+    if (composer && bloom) {
+      bloom.strength = 0.19 + 0.08 * Math.sin(t * 0.4) ** 2;
+      composer.render();
+    } else renderer.render(scene, camera);
+  };
+
   const downgrade = () => {
     if (bloomOn) {
       bloomOn = false;
@@ -1084,6 +1162,7 @@ export async function createShowEngine(canvas: HTMLCanvasElement, quality: Quali
     setNumber,
     shown,
     render,
+    renderIdle,
     resize,
     downgrade,
     dispose() {

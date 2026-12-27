@@ -14,7 +14,7 @@ export default function IdleSpectacle({
   connection: 'loading' | 'ok' | 'error';
   onShowBoard: () => void;
 }) {
-  return <div className={'idle-show' + (paused ? ' paused' : '')} data-testid="numbers-idle-show" aria-label="Pre-show Numeri Solidali in attesa di un numero">
+  return <div className={'idle-show' + (three ? ' idle-three' : '') + (paused ? ' paused' : '')} data-testid="numbers-idle-show" aria-label="Pre-show Numeri Solidali in attesa di un numero">
     <div className="aurora" aria-hidden="true" />
     <div className="ambience" aria-hidden="true">
       {Array.from({ length: 36 }, (_, i) => <i key={i} style={{

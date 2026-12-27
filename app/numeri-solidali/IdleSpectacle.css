@@ -1,0 +1,45 @@
+/* Cinematic Numeri Solidali idle stage. Purely visual; no number selection. */
+.idle-show{position:absolute;inset:0;overflow:hidden;color:#fff6dd;font-family:Arial,Helvetica,sans-serif;pointer-events:none;isolation:isolate}
+.idle-show:before{content:"";position:absolute;inset:0;z-index:-3;background:radial-gradient(ellipse at 50% 45%,#13533caa,transparent 58%),radial-gradient(ellipse at 80% 8%,#ad7f2a40,transparent 40%),#010c0b}
+.idle-show .aurora{position:absolute;inset:-30%;background:conic-gradient(from 25deg at 50% 45%,transparent 0deg,#59b78418 45deg,transparent 88deg,#d9af3d13 140deg,transparent 210deg,#73d7a219 290deg,transparent 360deg);filter:blur(35px);animation:idleAuroraTurn 34s linear infinite}
+.idle-show .sweep{position:absolute;inset:-5%;background:linear-gradient(112deg,transparent 22%,#fff5b900 45%,#ffe4a511 49%,#fff4bf44 50%,#ffe4a511 51%,transparent 56%);mix-blend-mode:screen;animation:idleSweep 18s ease-in-out infinite}
+.idle-show .ambience{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.idle-show .ambience i{position:absolute;border-radius:50%;background:#ffe5a7;box-shadow:0 0 12px 3px #ffd65e77;opacity:.65;animation:idleMote 9s ease-in-out infinite alternate}
+.idle-show .logo{position:absolute;z-index:3;top:clamp(10px,2.4vh,24px);left:50%;transform:translateX(-50%);width:clamp(76px,10vh,122px);aspect-ratio:1;display:grid;place-items:center;filter:drop-shadow(0 6px 22px #000b);animation:idleLogoHover 9s ease-in-out infinite alternate}
+.idle-show .logo img{position:relative;z-index:2;max-height:100%;max-width:100%;object-fit:contain;filter:drop-shadow(0 0 12px #fff3a555)}
+.idle-show .logo-aura{position:absolute;inset:-20%;border-radius:50%;background:radial-gradient(circle,#fff6d455,#f6c04f21 37%,transparent 70%);animation:idleAura 5s ease-in-out infinite alternate}
+.idle-show .masthead{position:absolute;z-index:3;top:clamp(105px,17vh,178px);left:0;right:0;text-align:center;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:clamp(10px,2vw,24px);text-shadow:0 3px 20px #000}
+.idle-show .masthead strong{font:800 clamp(18px,3.8vw,52px)/1 Arial,Helvetica,sans-serif;letter-spacing:.18em;background:linear-gradient(180deg,#fff9de,#ffd064 65%,#c88a31);-webkit-background-clip:text;background-clip:text;color:transparent}
+.idle-show .masthead .line{height:1px;width:clamp(24px,7vw,125px);background:linear-gradient(90deg,transparent,#eccc82,transparent)}
+.idle-show .masthead p{flex-basis:100%;margin:-5px 0 0;color:#c2f0d7;font-weight:700;font-size:clamp(11px,1.3vw,20px);letter-spacing:.48em}
+.idle-show .captions{position:absolute;z-index:3;left:2%;right:2%;bottom:clamp(75px,15vh,155px);height:clamp(115px,21vh,210px);display:grid;place-items:center;text-align:center;text-shadow:0 3px 13px #000,0 0 32px #000}
+.idle-show .phrase{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:clamp(12px,2vh,24px);opacity:0;transform:translateY(25px) scale(.97)}
+.idle-show .phrase small{color:#f4d68e;font-size:clamp(10px,1.3vw,19px);font-weight:800;letter-spacing:.23em}
+.idle-show .phrase span{max-width:95vw;font-family:Georgia,'Times New Roman',serif;font-size:clamp(26px,4.7vw,75px);line-height:1.08;font-weight:700;letter-spacing:-.02em;color:#fffdf1}
+.idle-show .phrase em{font-weight:400;color:#ffe29d}
+.idle-show .phrase-one{animation:idlePhraseOne 36s infinite}
+.idle-show .phrase-two{animation:idlePhraseTwo 36s infinite}
+.idle-show .phrase-three{animation:idlePhraseThree 36s infinite}
+.idle-show .ambient-footer{position:absolute;z-index:4;bottom:clamp(14px,3vh,32px);left:clamp(14px,3vw,46px);right:clamp(14px,3vw,46px);display:flex;justify-content:space-between;align-items:center;gap:12px}
+.idle-show .status{font-size:clamp(10px,1.2vw,16px);letter-spacing:.18em;font-weight:800;color:#d9e7da;display:flex;align-items:center;gap:10px;text-shadow:0 2px 6px #000}
+.idle-show .status i{width:9px;height:9px;display:inline-block;flex:none;border-radius:50%;background:#8ff0b0;box-shadow:0 0 16px #75eb9b;animation:idleStatusPulse 2.8s ease-in-out infinite}
+.idle-show .status .offline{background:#ffb36b;box-shadow:0 0 16px #f57f4b}
+.idle-show button{pointer-events:auto;color:#fff9e6;background:#071e19b8;border:1px solid #e6cb8670;padding:10px 15px;border-radius:999px;font-size:clamp(12px,1.1vw,15px);font-weight:700;cursor:pointer;backdrop-filter:blur(12px)}
+.idle-show button:hover,.idle-show button:focus-visible{background:#18513c;border-color:#ffe8a3}
+.idle-show .fallback-arena{position:absolute;top:50%;left:50%;width:min(59vmin,510px);height:min(59vmin,510px);transform:translate(-50%,-46%);perspective:900px;display:grid;place-items:center;filter:drop-shadow(0 0 60px #e8ba5866)}
+.idle-show .fallback-halo{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 30% 25%,#d1fff023,#278b6a22 48%,#010d0900 70%);box-shadow:0 0 65px #ffdb8033,inset 0 0 45px #a0efc045;border:1px solid #e6cd8999}
+.idle-show .fallback-ring{position:absolute;inset:5%;border:5px solid #f1c966aa;border-radius:50%;box-shadow:0 0 22px #ffd76f7a,inset 0 0 18px #e9b64d55;transform-style:preserve-3d}
+.idle-show .ring-a{animation:idleRingA 21s linear infinite}.idle-show .ring-b{inset:2%;border-width:3px;animation:idleRingB 18s linear infinite}.idle-show .ring-c{inset:9%;border-width:2px;animation:idleRingC 27s linear infinite}
+.idle-show .orb{position:absolute;width:clamp(10px,2.8vmin,22px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 28% 22%,#fffef2,#f8d880 32%,#cc9228 85%);box-shadow:0 0 11px #ffd7759c;animation:idleFloatOrb 10s linear infinite;animation-delay:var(--delay)}
+@keyframes idleRingA{to{transform:rotateX(66deg) rotateZ(360deg)}}@keyframes idleRingB{to{transform:rotateY(64deg) rotateZ(-360deg)}}@keyframes idleRingC{to{transform:rotateX(-64deg) rotateY(23deg) rotateZ(360deg)}}
+@keyframes idleFloatOrb{0%{transform:rotate(0deg) translateX(var(--radius)) rotate(0deg) scale(.7)}50%{transform:rotate(180deg) translateX(var(--radius)) rotate(-180deg) scale(1.2)}100%{transform:rotate(360deg) translateX(var(--radius)) rotate(-360deg) scale(.7)}}
+@keyframes idleMote{from{transform:translateY(15px) scale(.7);opacity:.2}to{transform:translateY(-28px) scale(1.2);opacity:.85}}
+@keyframes idleLogoHover{to{transform:translateX(-50%) translateY(7px)}}@keyframes idleAura{to{transform:scale(1.16);opacity:.55}}
+@keyframes idleAuroraTurn{to{transform:rotate(360deg)}}@keyframes idleSweep{0%,10%{transform:translateX(-125%);opacity:0}32%{opacity:1}55%,100%{transform:translateX(125%);opacity:0}}
+@keyframes idleStatusPulse{50%{opacity:.42;box-shadow:0 0 4px #75eb9b}}
+@keyframes idlePhraseOne{0%,2%{opacity:0;transform:translateY(24px) scale(.97)}6%,25%{opacity:1;transform:translateY(0) scale(1)}31%,100%{opacity:0;transform:translateY(-20px) scale(1.02)}}
+@keyframes idlePhraseTwo{0%,32%{opacity:0;transform:translateY(24px) scale(.97)}38%,58%{opacity:1;transform:translateY(0) scale(1)}64%,100%{opacity:0;transform:translateY(-20px) scale(1.02)}}
+@keyframes idlePhraseThree{0%,65%{opacity:0;transform:translateY(24px) scale(.97)}72%,93%{opacity:1;transform:translateY(0) scale(1)}99%,100%{opacity:0;transform:translateY(-20px) scale(1.02)}}
+.idle-show.paused *{animation-play-state:paused!important}
+@media(max-width:600px){.idle-show .logo{width:80px}.idle-show .masthead{top:105px}.idle-show .masthead strong{letter-spacing:.12em}.idle-show .masthead p{letter-spacing:.18em}.idle-show .captions{bottom:76px;height:135px}.idle-show .phrase span{font-size:clamp(23px,6.6vw,36px)}.idle-show .phrase small{letter-spacing:.11em}.idle-show .ambient-footer{bottom:12px}.idle-show .status{max-width:60%;letter-spacing:.04em}.idle-show .fallback-arena{width:60vmin;height:60vmin}}
+@media(prefers-reduced-motion:reduce){.idle-show *, .idle-show:before{animation:none!important;transition:none!important}.idle-show .phrase-one{opacity:1;transform:none}.idle-show .phrase-two,.idle-show .phrase-three{display:none}.idle-show .sweep,.idle-show .ambience{display:none}}

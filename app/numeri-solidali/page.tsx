@@ -10,7 +10,6 @@ export default function NumeriSolidali() {
  const [sending,setSending]=useState(false), [feedback,setFeedback]=useState('');
  const [animated,setAnimated]=useState<{number:number; id:number}|null>(null);
  useEffect(()=>{ if(!animated)return; const timer=window.setTimeout(()=>setAnimated(null),1800); return()=>window.clearTimeout(timer); },[animated]);
- const unitPrice = campaign?.contribution_cents ?? 0;
  const priceReady = validContributionPricing(campaign);
  const total = priceReady ? contributionTotalCents(campaign, selected.length) : 0;
  async function submit(event: FormEvent<HTMLFormElement>) {

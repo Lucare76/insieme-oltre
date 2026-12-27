@@ -3,6 +3,7 @@ import { receiptData, type Issuer, type Receipt } from '../../../lib/receipts';
 import { receiptPdf } from '../../../lib/receiptPdf';
 import { contactMailConfig } from '../../../lib/contactMail';
 import { solidarityTicketMessage } from '../../../lib/solidarityTicket';
+import { offerTotalCents } from '../../../lib/numberPricing';
 
 import { loadNumberCampaign, requireActiveCampaign } from '../../../lib/numberCampaignServer';
 
@@ -34,15 +35,18 @@ export async function POST(request: Request) {
     requireActiveCampaign(info);
     const numbers = body.numbers as number[];
     if (!numbers.length || numbers.length > 90 || numbers.some(x => !Number.isInteger(x) || x < 1 || x > 90) || new Set(numbers).size !== numbers.length) throw new AssociationError('Seleziona numeri distinti tra 1 e 90.');
+    const amount = campaign === 'cesta' ? offerTotalCents(numbers.length) : numbers.length * 100;
+    // Una scheda rimasta aperta con il vecchio prezzo non deve registrare una cifra diversa da quella incassata.
+    if (campaign === 'cesta' && body.amount_cents !== amount) throw new AssociationError('Il prezzo è stato aggiornato. Ricarica la pagina e controlla il totale prima di incassare.', 409);
     const message = solidarityTicketMessage({ name: String(body.name ?? ''), numbers, confirmedPaid: true, campaign, drawOn: info.draw_on, drawMethod: info.draw_method });
     let data;
-    try { data = receiptData({ type: 'fundraising', payment: 'cash', name: body.name, email: body.email, tax_code: '', address: '', reference: '', description: `${campaign === 'cesta' ? 'Numeri solidali - card spesa Decò da 25 €' : 'Numeri solidali'}: ${[...numbers].sort((a,b) => a-b).join(', ')}` }, { kind: 'income', cancelled: false, date: new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(new Date()), account: 'cash', financial: false }); }
+    try { data = receiptData({ type: 'fundraising', payment: 'cash', name: body.name, email: body.email, tax_code: '', address: '', reference: '', description: `${campaign === 'cesta' ? 'Numeri solidali - card spesa Decò da 25 € e scatola natalizia' : 'Numeri solidali'}: ${[...numbers].sort((a,b) => a-b).join(', ')}` }, { kind: 'income', cancelled: false, date: new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(new Date()), account: 'cash', financial: false }); }
     catch (e) { throw new AssociationError((e as Error).message); }
     const issuerData = issuer();
     if (!contactMailConfig()) throw new AssociationError('Invio email non configurato.', 503);
     // Fail before creating any financial record if PDF generation is unavailable.
-    await receiptPdf({ id: '', number: 0, issued_on: new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(new Date()), movement_id: '', data, issuer: issuerData, amount_cents: numbers.length * 100, payment_date: new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(new Date()), cancelled: false, cancellation_reason: null, mail_status: 'pending', sent_at: null }, true);
-    const result = await (await service(campaign === 'cesta' ? '/rest/v1/rpc/association_basket_confirm_cash' : '/rest/v1/rpc/association_solidarity_confirm_cash', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p_id: body.id, p_actor: actor.id, p_numbers: numbers, p_data: data, p_issuer: issuerData }) })).json();
+    await receiptPdf({ id: '', number: 0, issued_on: new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(new Date()), movement_id: '', data, issuer: issuerData, amount_cents: amount, payment_date: new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(new Date()), cancelled: false, cancellation_reason: null, mail_status: 'pending', sent_at: null }, true);
+    const result = await (await service(campaign === 'cesta' ? '/rest/v1/rpc/association_basket_confirm_offer' : '/rest/v1/rpc/association_solidarity_confirm_cash', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p_id: body.id, p_actor: actor.id, p_numbers: numbers, p_data: data, p_issuer: issuerData, ...(campaign === 'cesta' ? { p_amount_cents: amount } : {}) }) })).json();
     const receipt = (Array.isArray(result) ? result[0] : result) as Receipt & { pdf_base64: string | null };
     let pdf = receipt.pdf_base64 ? Buffer.from(receipt.pdf_base64, 'base64') : await receiptPdf(receipt);
     if (!receipt.pdf_base64) {

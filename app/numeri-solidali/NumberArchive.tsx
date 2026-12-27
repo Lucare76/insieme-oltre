@@ -23,7 +23,7 @@ export default function NumberArchive() {
    <div className="archive-grid">{Array.from({length:90},(_,i)=>i+1).map(n=><div key={n} className={data.assigned.includes(n)?'taken':''} aria-label={`Numero ${n}, ${data.assigned.includes(n)?'assegnato alla chiusura':'non assegnato alla chiusura'}`}>{String(n).padStart(2,'0')}</div>)}</div>
    <p>Verde: assegnato alla chiusura · chiaro: non assegnato alla chiusura</p>
   </>}
-  <p><Link href="/numeri-solidali">Nuova iniziativa: card spesa Decò da 25 € →</Link></p>
+  <p><Link href="/numeri-solidali">Nuova iniziativa: card spesa Decò da 25 € e scatola natalizia →</Link></p>
   <p><Link href="/numeri-solidali/schermo-card-spesa">Apri lo schermo della card spesa →</Link></p>
   <style jsx>{`
    .archive{max-width:1000px;margin:0 auto;padding:36px 22px 60px;font-family:Arial,sans-serif;color:#173d2b}

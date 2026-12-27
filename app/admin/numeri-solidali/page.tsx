@@ -18,7 +18,7 @@ export default function ArchivedNumbersAdmin() {
   finally { setLooking(false); }
  }
  return <main style={{maxWidth:1000,margin:'32px auto',padding:'0 20px',color:'#173d2b'}}>
- <a href="/admin">← Area amministrativa</a><p><a href="/admin/card-spesa-solidale">Gestisci la card spesa Decò da 25 € →</a></p>
+ <a href="/admin">← Area amministrativa</a><p><a href="/admin/card-spesa-solidale">Gestisci la card spesa Decò da 25 € e la scatola natalizia →</a></p>
  <h2>Ricerca nello storico del panettone</h2><p>I dati dei partecipanti restano riservati all’associazione.</p>
  <form onSubmit={lookup}><label>Numero da 1 a 90 <input type="number" min="1" max="90" required value={lookupNumber} onChange={e=>{setLookupNumber(e.target.value);setLookupResult(null);setLookupError('');}} /></label><button disabled={looking} type="submit">{looking?'Ricerca…':'Cerca'}</button></form>
  <div role="status">{lookupError && <p>{lookupError}</p>}{lookupResult && (lookupResult.assigned?<p>Numero <strong>{lookupResult.number}</strong> assegnato a <strong>{lookupResult.name}</strong><br/>Email: {lookupResult.email}<br/>Ricevuta n. {lookupResult.receipt}/{lookupResult.issued_on?.slice(0,4)}</p>:<p>Numero non assegnato.</p>)}</div>

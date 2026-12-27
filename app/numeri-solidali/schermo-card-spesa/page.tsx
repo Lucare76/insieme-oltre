@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { subscribeToNumberChoices } from '../../../lib/numberDisplayChannel';
-import { drawingRule, type NumberCampaign } from '../../../lib/numberCampaign';
+import { drawingRule, formatContribution, type NumberCampaign } from '../../../lib/numberCampaign';
 import { CinematicStage, ShowControls, useShowQueue } from '../CinematicShow';
 
 const REFRESH_MS = 15000;
@@ -72,7 +72,7 @@ export default function SchermoNumeriSolidali() {
     <CinematicStage queue={show} visible={displayVisible} connection={connection} />
     <header>
       <div><p className="eyebrow">INSIEME OLTRE ODV · Card spesa Decò · 25 €</p><h1>Un numero, un sorriso in più.</h1><p className="subtitle">Scegli un numero e sostieni le attività dell’associazione</p></div>
-      <div className="price"><strong>1 €</strong><span>per numero</span></div>
+      <div className="price"><strong>{campaign && Number.isInteger(campaign.contribution_cents) && campaign.contribution_cents > 0 ? formatContribution(campaign.contribution_cents) : '—'}</strong><span>per numero</span></div>
     </header>
     <div className="layout">
       <section className="board" aria-label="Disponibilità dei numeri">

@@ -1,4 +1,4 @@
-import { cardPrize, drawingRule, type DrawMethod } from './numberCampaign';
+import { cardPrize, drawingRule, formatContribution, type DrawMethod } from './numberCampaign';
 export type SolidarityTicket = {
   name: string;
   numbers: number[];
@@ -6,6 +6,7 @@ export type SolidarityTicket = {
   campaign?: 'panettone' | 'cesta';
   drawOn?: string | null;
   drawMethod?: DrawMethod;
+  contributionCents?: number;
 };
 
 /** Prepare one message only after an operator has confirmed the cash payment. */
@@ -16,12 +17,14 @@ export function solidarityTicketMessage(ticket: SolidarityTicket) {
   if (!name || name.length > 120 || /[\u0000-\u001f\u007f]/u.test(name)) throw new Error("Nome non valido.");
   if (!numbers.length || numbers.some(n => !Number.isInteger(n) || n < 1 || n > 90) || new Set(numbers).size !== numbers.length)
     throw new Error("Seleziona numeri distinti compresi tra 1 e 90.");
+  const contributionCents = ticket.campaign === 'cesta' ? ticket.contributionCents : 100;
+  if (typeof contributionCents !== 'number' || !Number.isInteger(contributionCents) || contributionCents < 1) throw new Error('Prezzo del numero non configurato.');
   return {
     subject: "Insieme Oltre - riepilogo della partecipazione",
     text: [
       `Ciao ${name},`, "",
       `Numeri assegnati: ${numbers.map(n => String(n).padStart(2, "0")).join(", ")}`,
-      `Importo ricevuto in contanti: ${numbers.length},00 €`, "",
+      `Importo ricevuto in contanti: ${formatContribution(numbers.length * contributionCents)}`, "",
       ticket.campaign === 'cesta' ? `Premio: ${cardPrize}.` : "Premio: un panettone.",
       "Il ricavato è destinato alle attività di Insieme Oltre ODV.",
       drawingRule(ticket.drawOn === undefined ? (ticket.campaign === 'cesta' ? '2027-01-05' : '2026-12-22') : ticket.drawOn, ticket.drawMethod ?? 'napoli'),

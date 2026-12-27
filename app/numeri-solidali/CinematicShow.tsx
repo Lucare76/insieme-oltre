@@ -18,6 +18,7 @@
  */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { ShowEngine } from '../../lib/cinematicShow/scene';
+import IdleSpectacle from './IdleSpectacle';
 import { audioPreferred, renderSoundtrack, setAudioPreferred, showAudio } from '../../lib/cinematicShow/audio';
 import { SHOW, flashAt, numberDigits, showRange, window4, type ShowMode } from '../../lib/cinematicShow/timeline';
 import { hasHardwareWebGL, prefersSavingData, whenIdleAfterLoad } from '../../lib/webgl';
@@ -171,9 +172,28 @@ export function setClassicMode(on: boolean) {
 }
 export const useClassicMode = () => useSyncExternalStore(subscribeClassic, readClassic, () => false);
 
+// Attesa in loop, disattivabile sul display senza influenzare gli altri dispositivi.
+const IDLE_KEY = 'insieme-oltre-show-attesa';
+const idleListeners = new Set<() => void>();
+const readIdle = () => {
+  try { return localStorage.getItem(IDLE_KEY) !== '0'; } catch { return true; }
+};
+const subscribeIdle = (listener: () => void) => {
+  idleListeners.add(listener);
+  const onStorage = (event: StorageEvent) => { if (event.key === IDLE_KEY) listener(); };
+  window.addEventListener('storage', onStorage);
+  return () => { idleListeners.delete(listener); window.removeEventListener('storage', onStorage); };
+};
+export function setIdleMode(on: boolean) {
+  try { localStorage.setItem(IDLE_KEY, on ? '1' : '0'); } catch { /* dispositivo senza storage */ }
+  idleListeners.forEach(listener => listener());
+}
+export const useIdleMode = () => useSyncExternalStore(subscribeIdle, readIdle, () => true);
+
 export function ShowControls({ queue }: { queue: ShowQueue }) {
   const audio = useAudioState();
   const classic = useClassicMode();
+  const idle = useIdleMode();
   const [diagnostics, setDiagnostics] = useState(false);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- dipende dall'indirizzo, letto dopo il montaggio
@@ -181,6 +201,7 @@ export function ShowControls({ queue }: { queue: ShowQueue }) {
   }, []);
   return <>
     <button type="button" onClick={() => void toggleAudio()} aria-pressed={audio.on} disabled={classic}>{audio.on ? 'Audio show attivo' : 'Attiva audio show'}</button>
+    <button type="button" onClick={() => setIdleMode(!idle)} aria-pressed={idle} title="Tasto I">{idle ? 'Nascondi pre-show' : 'Avvia pre-show'}</button>
     <button type="button" onClick={queue.replay} disabled={queue.lastNumber === null}>{queue.lastNumber === null ? 'Rivedi l’ultimo numero' : `Rivedi il ${String(queue.lastNumber).padStart(2, '0')}`}</button>
     <button type="button" onClick={() => setClassicMode(!classic)} aria-pressed={classic} title="Tasto C">{classic ? 'Animazione classica attiva' : 'Usa animazione classica'}</button>
     {audio.needsGesture && !classic && <span className="audio-hint" role="status">Tocca lo schermo per riattivare l’audio</span>}
@@ -215,7 +236,7 @@ function pickTier(): Tier {
 
 // --- Palco --------------------------------------------------------------------------------
 
-export function CinematicStage({ queue, visible }: { queue: ShowQueue; visible: boolean }) {
+export function CinematicStage({ queue, visible, connection = 'ok' }: { queue: ShowQueue; visible: boolean; connection?: 'loading' | 'ok' | 'error' }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<ShowEngine | null>(null);
   const [tier, setTier] = useState<Tier | null>(null);
@@ -223,6 +244,7 @@ export function CinematicStage({ queue, visible }: { queue: ShowQueue; visible: 
   /** Numero (chiave) passato all'animazione classica perché il 3D non era pronto o non coincideva. */
   const [classicKey, setClassicKey] = useState<string | null>(null);
   const classic = useClassicMode();
+  const idleMode = useIdleMode();
   const audio = useAudioState();
   useAudioUnlockOnGesture();
 
@@ -236,6 +258,20 @@ export function CinematicStage({ queue, visible }: { queue: ShowQueue; visible: 
       const target = event.target as HTMLElement | null;
       if (target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
       setClassicMode(!readClassic());
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  // ?attesa=0 oppure tasto I: ritorno rapido al tabellone, senza disattivare gli annunci.
+  useEffect(() => {
+    const preference = new URLSearchParams(window.location.search).get('attesa');
+    if (preference === '0' || preference === '1') setIdleMode(preference === '1');
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.key !== 'i' && event.key !== 'I') || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.isContentEditable || ['INPUT','TEXTAREA','SELECT'].includes(target.tagName))) return;
+      setIdleMode(!readIdle());
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -292,6 +328,8 @@ export function CinematicStage({ queue, visible }: { queue: ShowQueue; visible: 
   const use3d = wants3d && classicKey !== current?.key;
   const ready = current !== null && tier !== null && (use3d ? engineState === 'ready' : true);
   const mode: ShowMode = current?.mode ?? (queue.items.length > 1 ? 'compact' : 'full');
+  const idle = current === null && idleMode;
+  const idleThree = idle && wants3d && engineState === 'ready';
 
   const outerRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -305,6 +343,34 @@ export function CinematicStage({ queue, visible }: { queue: ShowQueue; visible: 
     visibleRef.current = visible;
     if (!visible) showAudio.pause(); else showAudio.resume();
   }, [visible]);
+
+  // Regia del pre-show: la macchina 3D già caricata continua a muoversi a 22–30 fps.
+  // Non imposta numeri. Il primo annuncio interrompe l'animazione di attesa immediatamente.
+  useEffect(() => {
+    if (!idleThree || !visible) return;
+    const engine = engineRef.current;
+    if (!engine) return;
+    let raf = 0;
+    let last = 0;
+    let slow = 0;
+    let frames = 0;
+    const since = performance.now();
+    const interval = tier === 'lite' ? 1000 / 22 : 1000 / 30;
+    const tick = (now: number) => {
+      raf = requestAnimationFrame(tick);
+      if (now - last < interval || !visibleRef.current) return;
+      const dt = last ? now - last : interval;
+      last = now;
+      engine.renderIdle((now - since) / 1000);
+      if (dt > interval * 1.8) slow++;
+      if (++frames % 60 === 0) {
+        if (slow > 30) engine.downgrade();
+        slow = 0;
+      }
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [idleThree, visible, tier]);
 
   const { finish, started, report, resumeRef } = queue;
   const currentKey = current?.key ?? null;
@@ -410,7 +476,7 @@ export function CinematicStage({ queue, visible }: { queue: ShowQueue; visible: 
   const skip = () => { if (current) finish(current.key); };
   const active = ready && current !== null;
 
-  return <div ref={outerRef} className={`stage ${active ? 'on' : ''} ${use3d ? 'three' : 'flat'}`} data-number={active ? current.number : undefined} data-quality={tier ?? undefined} aria-hidden={!active}>
+  return <div ref={outerRef} className={`stage ${active ? 'on' : idle ? 'idle' : ''} ${use3d ? 'three' : 'flat'} ${idleThree ? 'idle-three' : ''}`} data-number={active ? current.number : undefined} data-quality={tier ?? undefined} aria-hidden={!active && !idle}>
     <div ref={stageRef} className="stage-inner">
       <canvas ref={canvasRef} className="stage-canvas" aria-hidden="true" />
       {active && use3d && <>
@@ -421,6 +487,7 @@ export function CinematicStage({ queue, visible }: { queue: ShowQueue; visible: 
         <div ref={messageRef} className="message" aria-hidden="true">INSIEME, OGNI NUMERO VALE DI PIÙ</div>
       </>}
     </div>
+    {idle && <IdleSpectacle three={idleThree} paused={!visible} connection={connection} onShowBoard={() => setIdleMode(false)} />}
     {active && !use3d && <ShowFallback key={current.key} number={current.number} paused={!visible} />}
     {active && <div className="sr-only" role="status" aria-live="polite">{announced}</div>}
     {active && current.test && <div className="test-badge">PROVA · non è un numero registrato</div>}
@@ -431,10 +498,11 @@ export function CinematicStage({ queue, visible }: { queue: ShowQueue; visible: 
     </div>}
     <style jsx>{`
       .stage{position:fixed;inset:0;z-index:100;visibility:hidden;pointer-events:none;background:transparent}
-      .stage.on{visibility:visible}
-      :global(html:has(.stage.on)){overflow:hidden}
-      .stage.on.three{background:#010b09}
+      .stage.on,.stage.idle{visibility:visible}
+      :global(html:has(.stage.on,.stage.idle)){overflow:hidden}
+      .stage.on.three,.stage.idle{background:#010b09}
       .stage-inner{position:absolute;inset:0;opacity:0}
+      .stage.idle.idle-three .stage-inner{opacity:1}
       .stage.flat .stage-inner{display:none}
       .stage-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
       .vignette{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,transparent 55%,#000a 100%);pointer-events:none}

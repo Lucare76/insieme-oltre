@@ -9,6 +9,7 @@
  * non preme "Attiva audio"; la preferenza resta salvata sul dispositivo.
  */
 import { rng, SHOW } from './timeline';
+import { PRESHOW } from './preshow';
 
 const SAMPLE_RATE = 32000;
 const PREF_KEY = 'insieme-oltre-show-audio';
@@ -23,7 +24,8 @@ class Score {
   private noise: AudioBuffer;
   private rand = rng(2212);
 
-  constructor(private ctx: Ctx) {
+  /** `limit: false` per il brano d'attesa: senza limitatore la coda si può ripiegare sull'inizio. */
+  constructor(private ctx: Ctx, limit = true) {
     const limiter = ctx.createDynamicsCompressor();
     limiter.threshold.value = -9;
     limiter.knee.value = 6;
@@ -33,7 +35,7 @@ class Score {
     limiter.connect(ctx.destination);
     this.out = ctx.createGain();
     this.out.gain.value = 0.62;
-    this.out.connect(limiter);
+    this.out.connect(limit ? limiter : ctx.destination);
     // Riverbero da arena: risposta all'impulso generata (rumore che decade in 3,2 s).
     const conv = ctx.createConvolver();
     const len = Math.floor(SAMPLE_RATE * 2.4);
@@ -275,6 +277,101 @@ class Score {
   }
 }
 
+/**
+ * Brano d'attesa originale: 12 misure in re maggiore a 72 battute al minuto (40 s esatti), la stessa
+ * tonalità dello show. Tappeto e campane mentre la luce si accende, arpeggio e basso quando l'arena
+ * prende vita, battito del cuore, crescendo prima del vortice, poi si distende e ricomincia.
+ */
+class IdleScore extends Score {
+  constructor(ctx: Ctx) { super(ctx, false); }
+
+  render() {
+    const B = PRESHOW.beat, M = PRESHOW.bar;
+    const chords = [
+      [50, 57, 62, 66], [50, 57, 62, 69], [43, 55, 59, 66], [45, 57, 61, 64],
+      [47, 54, 62, 66], [43, 55, 62, 67], [50, 57, 62, 66], [45, 57, 62, 64],
+      [43, 55, 59, 66], [45, 57, 61, 64], [47, 59, 62, 66], [45, 57, 62, 64],
+    ];
+    const level = [0.5, 0.6, 0.7, 0.8, 0.9, 0.9, 0.75, 0.8, 0.95, 1.05, 0.85, 0.55];
+    chords.forEach((c, m) => {
+      const at = m * M, k = level[m];
+      // Tappeto: ogni accordo sfuma dentro il successivo.
+      this.pad(at, c.map(n => n + 12), M * 1.45, 0.3 * k);
+      this.osc('sine', midi(c[0]), at, M * 1.2, 0.17 * k, { attack: 0.35, release: M * 0.7, wet: 0.15 });
+      // Arpeggio di celesta: rado nella navata, fitto nell'arena.
+      const notes = [c[1] + 12, c[2] + 12, c[3] + 12, c[2] + 24, c[3] + 12, c[2] + 12, c[1] + 24, c[3] + 12];
+      const every = m < 3 || m === 11 ? 2 : 1;
+      notes.forEach((n, i) => {
+        if (i % every) return;
+        const when = at + i * (B / 2);
+        this.osc('triangle', midi(n), when, 0.9, 0.05 * k, { release: 0.88, wet: 0.65, pan: Math.sin(i * 1.7) * 0.45, filter: 3200 });
+        this.osc('sine', midi(n + 12), when, 0.5, 0.022 * k, { release: 0.48, wet: 0.7, pan: -Math.sin(i * 1.7) * 0.45 });
+      });
+      // Accento di luce sul primo tempo.
+      if (m >= 1) this.bell(at, c[2] + 24, 0.05 * k, m % 2 ? 0.3 : -0.3);
+      if (m >= 4 && m < 11 && m !== 7 && m !== 8) for (const b of [0, 2]) this.osc('sine', 88, at + b * B, 0.34, 0.24 * k, { to: 44, wet: 0.08 });
+    });
+    // Melodia di campane: titolo, frasi, invito finale.
+    const tune: [number, number][] = [[5.25, 78], [6, 81], [7, 86], [17.5, 74], [18, 78], [19, 81], [21, 79], [22, 78], [37.5, 81], [38, 83], [39, 86], [41, 85], [42, 81]];
+    for (const [beat, n] of tune) this.bell(beat * B, n, 0.085, Math.sin(beat) * 0.35);
+    // Il cuore batte: «tum-tum» ogni due battiti, insieme alle palline (24–30 s).
+    for (let b = 29; b < 36; b += 1) if (b % 2 === 0) {
+      this.osc('sine', 74, b * B, 0.26, 0.42, { to: 42, wet: 0.1 });
+      this.osc('sine', 68, b * B + 0.36, 0.24, 0.3, { to: 40, wet: 0.1 });
+    }
+    // Fruscii della camera e crescendo verso il vortice.
+    this.whoosh(10.2, 3.4, 0.07, 260, 2600, -0.3);
+    this.whoosh(21.8, 2.4, 0.045, 500, 2400, 0.35);
+    this.noiseBurst(29.4, 4.3, 0.1, { type: 'bandpass', freq: 380, to: 5200, q: 0.9, attack: 4, wet: 0.6 });
+    this.brass(33.33, [50, 57, 62, 66, 69], 2.9, 0.17);
+    this.whoosh(35.6, 3.6, 0.06, 2600, 240, 0.2);
+  }
+}
+
+/** Il richiamo: un numero è arrivato. Salita di luce che si apre sull'inizio dello show. */
+class CueScore extends Score {
+  render() {
+    const G = PRESHOW.gather;
+    this.bell(0.01, 81, 0.3, -0.2);
+    this.bell(0.13, 86, 0.24, 0.2);
+    this.noiseBurst(0.05, G, 0.34, { type: 'bandpass', freq: 320, to: 7200, q: 0.9, attack: G * 0.92, wet: 0.5 });
+    for (const [i, n] of [50, 57, 62, 66].entries()) this.osc('sawtooth', midi(n), 0.05, G, 0.06, { to: midi(n + 12), attack: G * 0.9, release: G * 0.08, filter: 2200, wet: 0.5, pan: (i - 1.5) * 0.3 });
+  }
+}
+
+const toPeak = (buffer: AudioBuffer, target: number) => {
+  let peak = 0;
+  for (let c = 0; c < buffer.numberOfChannels; c++) for (const v of buffer.getChannelData(c)) peak = Math.max(peak, Math.abs(v));
+  if (peak > 0) for (let c = 0; c < buffer.numberOfChannels; c++) { const d = buffer.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] *= target / peak; }
+  return buffer;
+};
+
+let idleRendering: Promise<{ loop: AudioBuffer; cue: AudioBuffer }> | null = null;
+/** Brano d'attesa e richiamo, calcolati una volta per pagina. La coda del riverbero rientra all'inizio: il giro non si sente. */
+export function renderIdleTrack() {
+  if (!idleRendering) {
+    idleRendering = (async () => {
+      const tail = 5;
+      const ctx = new OfflineAudioContext(2, SAMPLE_RATE * (PRESHOW.loop + tail), SAMPLE_RATE);
+      new IdleScore(ctx).render();
+      const full = await ctx.startRendering();
+      const n = SAMPLE_RATE * PRESHOW.loop;
+      const loop = new AudioBuffer({ numberOfChannels: 2, length: n, sampleRate: SAMPLE_RATE });
+      for (let c = 0; c < 2; c++) {
+        const from = full.getChannelData(c), to = loop.getChannelData(c);
+        to.set(from.subarray(0, n));
+        for (let i = n; i < from.length; i++) to[i - n] += from[i];
+      }
+      const cueCtx = new OfflineAudioContext(2, SAMPLE_RATE * 4, SAMPLE_RATE);
+      new CueScore(cueCtx).render();
+      // L'attesa resta più bassa della rivelazione: il colpo dello show deve arrivare come un evento.
+      return { loop: toPeak(loop, 0.42), cue: toPeak(await cueCtx.startRendering(), 0.6) };
+    })();
+    idleRendering.catch(() => { idleRendering = null; });
+  }
+  return idleRendering;
+}
+
 let rendering: Promise<AudioBuffer> | null = null;
 
 /** Calcola (una volta per pagina) la colonna sonora completa da 28 s. */
@@ -324,7 +421,7 @@ class ShowAudioPlayer {
     try {
       this.ctx ??= new AudioContext({ latencyHint: 'playback' });
       if (this.ctx.state !== 'running') await this.ctx.resume();
-      void renderSoundtrack();
+      void renderSoundtrack().then(() => renderIdleTrack()).catch(() => {});
       return this.ctx.state === 'running';
     } catch {
       return false;
@@ -362,8 +459,64 @@ class ShowAudioPlayer {
     src.onended = () => { if (this.current?.src === src) this.current = null; };
   }
 
+  // --- Attesa ---
+  private idle: { src: AudioBufferSourceNode; gain: GainNode; at: number; from: number } | null = null;
+  private idleRequest = 0;
+
+  /** Musica d'attesa dal secondo del ciclo in cui sono le immagini. Gira senza interruzioni finché non si ferma. */
+  async startIdle(now: () => number) {
+    const id = ++this.idleRequest;
+    if (this.idle || !this.ctx) return;
+    const { loop } = await renderIdleTrack();
+    if (id !== this.idleRequest || this.idle || !this.ctx || this.ctx.state !== 'running') return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = loop;
+    src.loop = true;
+    const gain = this.ctx.createGain();
+    const at = this.ctx.currentTime + 0.05;
+    const from = (now() + 0.05) % PRESHOW.loop;
+    gain.gain.setValueAtTime(0, at);
+    gain.gain.linearRampToValueAtTime(1, at + 1.6);
+    src.connect(gain);
+    gain.connect(this.ctx.destination);
+    src.start(at, from);
+    this.idle = { src, gain, at, from };
+  }
+
+  stopIdle(fade = 1.1) {
+    this.idleRequest++;
+    const c = this.idle;
+    this.idle = null;
+    if (!c || !this.ctx) return;
+    try {
+      const now = this.ctx.currentTime;
+      c.gain.gain.cancelScheduledValues(now);
+      c.gain.gain.setTargetAtTime(0, now, fade / 3.5);
+      c.src.stop(now + fade * 1.6);
+    } catch { /* già fermo */ }
+  }
+
+  /** Secondo del ciclo che si sta ascoltando ora: le immagini si riallineano a questo, anche dopo ore. */
+  idlePhase(): number | null {
+    if (!this.idle || !this.ctx || this.ctx.state !== 'running') return null;
+    const heard = this.ctx.currentTime - (this.ctx.outputLatency || 0) - this.idle.at;
+    return heard < 0 ? null : (this.idle.from + heard) % PRESHOW.loop;
+  }
+
+  /** Un numero è arrivato: richiamo sopra la musica che si ritira. */
+  async cue() {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    const started = this.ctx.currentTime;
+    const { cue } = await renderIdleTrack();
+    if (!this.ctx || this.ctx.currentTime - started > 0.2) return; // troppo tardi per accompagnare le luci
+    const src = this.ctx.createBufferSource();
+    src.buffer = cue;
+    src.connect(this.ctx.destination);
+    src.start();
+  }
+
   private pausedByShow = false;
-  pause() { if (this.ctx?.state === 'running' && this.current) { this.pausedByShow = true; void this.ctx.suspend(); } }
+  pause() { if (this.ctx?.state === 'running' && (this.current || this.idle)) { this.pausedByShow = true; void this.ctx.suspend(); } }
   resume() { if (this.pausedByShow && this.ctx) { this.pausedByShow = false; void this.ctx.resume(); } }
 
   stop() {
@@ -381,7 +534,7 @@ class ShowAudioPlayer {
   }
 
   /** Spegne l'audio senza chiudere il contesto (si può riaccendere senza un nuovo gesto). */
-  mute() { this.stop(); }
+  mute() { this.stop(); this.stopIdle(0.3); }
 }
 
 export const showAudio = new ShowAudioPlayer();

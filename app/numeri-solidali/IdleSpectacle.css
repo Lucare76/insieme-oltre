@@ -1,0 +1,73 @@
+/* Pre-show dei Numeri Solidali: scritte, cornice e comandi sopra la scena. Nessuna selezione di numeri. */
+.idle-show{--gold:linear-gradient(180deg,#fffbe6 8%,#ffe09a 38%,#f5b53c 64%,#ffd98a 92%);position:absolute;inset:0;overflow:hidden;color:#fff9ea;opacity:1;transition:opacity .55s ease;font-family:var(--font-body),Arial,sans-serif;isolation:isolate}
+.idle-show.off{opacity:0;pointer-events:none}
+.idle-show .flat-canvas{position:absolute;inset:0;z-index:-2;width:100%;height:100%;opacity:1}
+/* Il 3D è pronto: la versione 2D, ferma sullo stesso istante, si dissolve sopra la scena. */
+.idle-show.idle-three .flat-canvas{opacity:0;visibility:hidden;transition:opacity 1.4s ease,visibility 0s 1.4s}
+.idle-show .lens{position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#000d0ae0 0%,#000d0a99 16%,transparent 38%),radial-gradient(ellipse at 50% 44%,transparent 52%,#000806b3 100%)}
+
+.idle-show .flat-logo{position:absolute;left:50%;top:41%;width:min(46vmin,480px);aspect-ratio:1;display:none;place-items:center;border-radius:50%;background:radial-gradient(circle at 40% 32%,#fffdf5,#e9dfc6 78%);border:clamp(5px,.9vmin,10px) solid #eab64f;box-shadow:0 0 90px #ffc45c66,0 30px 80px #000a;opacity:0;transform:translate(-50%,-50%) perspective(900px) rotateY(-80deg) scale(.55);transition:opacity 1s ease,transform 1.6s cubic-bezier(.2,.8,.2,1)}
+.idle-show.idle-flat .flat-logo{display:grid}
+.idle-show .flat-logo img{width:82%;height:82%;object-fit:contain}
+.idle-show[data-caption=title] .flat-logo{opacity:1;transform:translate(-50%,-50%) perspective(900px) rotateY(0) scale(1)}
+
+.idle-show .corner{position:absolute;top:clamp(14px,3.2vh,38px);left:clamp(14px,2.6vw,52px);display:flex;align-items:center;gap:clamp(8px,1vw,18px);opacity:0;transform:translateY(-10px);transition:opacity 1.2s ease,transform 1.2s ease}
+.idle-show:is([data-caption=one],[data-caption=two],[data-caption=three]) .corner{opacity:1;transform:none}
+.idle-show .corner-logo{display:grid;place-items:center;width:clamp(48px,8.6vh,96px);aspect-ratio:1;border-radius:50%;background:#fffaf0;box-shadow:0 0 0 2px #eab64f,0 6px 26px #0008}
+.idle-show .corner-logo img{width:80%;height:80%;object-fit:contain}
+.idle-show .corner-name{display:grid;font-weight:800;font-size:clamp(15px,2.3vh,26px);line-height:1.15;text-shadow:0 2px 10px #000a}
+.idle-show .corner-name b{font-weight:600;font-size:.82em;color:#ffdc95}
+
+.idle-show .captions{position:absolute;left:3vw;right:3vw;bottom:clamp(64px,8.6vh,100px);height:24vh;text-align:center}
+.idle-show .caption{position:absolute;inset:auto 0 0;margin:0}
+.idle-show .phrase{font-family:var(--font-display),Georgia,serif;font-weight:600;font-size:clamp(30px,min(5.5vw,10.4vh),118px);line-height:1.08;letter-spacing:-.018em;text-wrap:balance;filter:drop-shadow(0 3px 14px #000b)}
+.idle-show .phrase .turn{white-space:nowrap}
+.idle-show .title{display:grid;justify-items:center;gap:clamp(6px,1.3vh,16px);filter:drop-shadow(0 4px 18px #000b)}
+.idle-show .title strong{font-weight:800;font-size:clamp(34px,min(7.2vw,13vh),150px);line-height:1;letter-spacing:.045em;white-space:nowrap}
+.idle-show .title p{margin:0;font-family:var(--font-display),Georgia,serif;font-style:italic;font-weight:500;font-size:clamp(20px,min(3.1vw,5.6vh),64px);line-height:1.15;color:#eafbef}
+.idle-show .rule{display:block;height:2px;width:clamp(90px,17vw,340px);background:linear-gradient(90deg,transparent,#ffd57e,transparent);transform:scaleX(0);transition:transform .6s ease}
+.idle-show[data-caption=title] .rule{transform:none;transition:transform 1.4s .35s cubic-bezier(.2,.8,.2,1)}
+
+/* Ogni parola sale da dietro una linea invisibile; tutte escono insieme, più in fretta. */
+.idle-show .w{display:inline-block;overflow:hidden;padding:.1em .06em .16em;margin:-.1em -.06em -.16em;vertical-align:bottom;white-space:pre}
+.idle-show .w+.w,.idle-show wbr+.w{margin-left:.17em}
+.idle-show wbr+.turn{margin-left:.23em}
+.idle-show .w>span{display:inline-block;opacity:0;transform:translateY(-45%);transition:transform .55s cubic-bezier(.5,0,.8,.4),opacity .45s ease;transition-delay:0s!important}
+.idle-show .gold{background:var(--gold);-webkit-background-clip:text;background-clip:text;color:transparent;padding:.1em .04em .14em;margin:-.1em -.04em -.14em}
+.idle-show .phrase .gold{font-style:italic;font-weight:500}
+.idle-show[data-caption=title] [data-for=title] .w>span,
+.idle-show[data-caption=one] [data-for=one] .w>span,
+.idle-show[data-caption=two] [data-for=two] .w>span,
+.idle-show[data-caption=three] [data-for=three] .w>span{animation:idleWord 1s cubic-bezier(.16,.84,.24,1) both;animation-delay:inherit;opacity:1;transform:none}
+@keyframes idleWord{from{opacity:0;transform:translateY(105%) rotate(4deg)}to{opacity:1;transform:none}}
+
+.idle-show .ambient-footer{position:absolute;bottom:clamp(12px,2.4vh,28px);left:clamp(14px,2.6vw,52px);right:clamp(14px,2.6vw,52px);display:flex;justify-content:space-between;align-items:center;gap:12px}
+.idle-show .status{display:flex;align-items:center;gap:10px;font-size:clamp(13px,1.9vh,20px);font-weight:600;color:#dcebdf;text-shadow:0 2px 6px #000}
+.idle-show .status i{flex:none;width:.6em;height:.6em;border-radius:50%;background:#7fe3a4}
+.idle-show .status i.loading{background:#e8d9a8}
+.idle-show .status i.error{background:#ff8a5c}
+.idle-show .tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;transition:opacity .4s ease}
+.idle-show .hint{font-weight:700;font-size:14px;color:#ffdc95}
+.idle-show button{min-height:40px;padding:8px 16px;border:1px solid #e6cb8680;border-radius:999px;background:#04211ad9;color:#fff9e6;font:600 clamp(13px,1.6vh,16px)/1.2 var(--font-body),Arial,sans-serif;cursor:pointer}
+.idle-show button:hover{background:#18513c;border-color:#ffe8a3}
+.idle-show button:focus-visible{outline:3px solid #ffe8a3;outline-offset:2px}
+.idle-show button:disabled{opacity:.5;cursor:default}
+/* Mouse fermo: sul monitor in piazza restano solo lo spettacolo e lo stato della connessione. */
+html.show-quiet .idle-show .tools:not(:focus-within){opacity:0}
+html.show-quiet .stage.idle,html.show-quiet .stage.on,html.show-quiet .stage *{cursor:none}
+
+@media(max-aspect-ratio:4/5){
+  .idle-show .captions{bottom:max(124px,14vh)}
+  .idle-show .phrase{font-size:clamp(30px,10vw,76px)}
+  .idle-show .title strong{font-size:clamp(30px,10.4vw,86px);letter-spacing:.02em}
+  .idle-show .title p{font-size:clamp(20px,6vw,46px)}
+  .idle-show .ambient-footer{flex-direction:column;align-items:center}
+  .idle-show .tools{justify-content:center}
+  .idle-show .tools{gap:6px}
+  .idle-show button{padding:8px 9px;font-size:12.5px}
+}
+@media(max-height:520px){.idle-show .ambient-footer .status{font-size:12px}.idle-show .captions{bottom:58px}.idle-show button{min-height:34px;padding:5px 12px}}
+@media(prefers-reduced-motion:reduce){
+  .idle-show .w>span,.idle-show .flat-logo,.idle-show .corner,.idle-show .rule{animation:none!important;transform:none!important;transition:opacity .8s ease!important}
+  .idle-show .flat-logo{transform:translate(-50%,-50%)!important}
+}

@@ -19,6 +19,24 @@ rovescia, vortice, suspense, rivelazione, gran finale.
   "✦ NUMERO SCELTO ✦".
 - Test automatici: `node --test tests/cinematic-show.test.mjs`.
 
+## Pre-show (l'attesa)
+
+Quando nessun numero è in corso, lo schermo della card spesa mostra un ciclo di 40 secondi che si ripete
+senza stacchi: luci e logo, la macchina con le 90 palline, il cuore formato dai numeri, il ritorno al
+punto di partenza. Le palline sono scenografia: il pre-show non estrae e non annuncia numeri.
+
+- La regia è in `lib/cinematicShow/preshow.ts`: tempi, frasi, camera e posizioni dipendono solo dal
+  tempo. 3D, versione 2D, frasi e musica leggono lo stesso orologio.
+- Quando arriva un numero le luci convergono per 1,7 secondi, poi parte lo show. Alla fine l'attesa
+  riprende da sola, senza ricaricare la pagina.
+- La musica è originale, generata nel browser (72 battiti al minuto, 12 misure). Parte solo dopo
+  **Attiva audio**.
+- Se il computer rallenta, la qualità scende per gradi. Senza scheda grafica adatta, o con "riduci
+  movimento" attivo, si vede la versione 2D.
+- Se la connessione ha problemi compare "Connessione da verificare": nessun numero viene dato per registrato.
+- Tasto **I** o **Mostra tabellone**: spegne e riaccende il pre-show.
+- Test automatici: `node --test tests/preshow.test.mjs`.
+
 ## Modalità classica (emergenza)
 
 È l'animazione di prima dello show 3D, identica: 10 secondi, con la scritta "Un numero, un sorriso
@@ -49,6 +67,7 @@ movimento" attivo.
 | --- | --- |
 | `?prova=42` | show con il 42, marcato "PROVA · non è un numero registrato". Solo su quel dispositivo, non invia nulla. |
 | `&istante=20` | ferma lo show al secondo 20 (solo insieme a `prova`) |
+| `?attesa=1&scena=18` | ferma il pre-show al secondo 18 (da 0 a 40), per controllare un'immagine |
 | `?qualita=alta` / `leggera` / `2d` / `ridotto` | forza una qualità |
 | `?classica=1` / `?classica=0` | accende o spegne la modalità classica |
 | `?diagnostica=1` | sotto i comandi mostra modalità, audio, coda e ultimi numeri ricevuti con l'orario |

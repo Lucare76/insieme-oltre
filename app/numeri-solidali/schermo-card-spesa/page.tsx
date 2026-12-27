@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { subscribeToNumberChoices } from '../../../lib/numberDisplayChannel';
-import { contributionOffer, drawingRule, formatContribution, validContributionPricing, type NumberCampaign } from '../../../lib/numberCampaign';
+import { drawingRule, formatContribution, validContributionPricing, type NumberCampaign } from '../../../lib/numberCampaign';
 import { CinematicStage, ShowControls, useShowQueue } from '../CinematicShow';
 
 const REFRESH_MS = 15000;

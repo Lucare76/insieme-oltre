@@ -42,9 +42,9 @@ export async function POST(request: Request) {
     const numbers = body.numbers as number[];
     if (!numbers.length || numbers.length > 90 || numbers.some(x => !Number.isInteger(x) || x < 1 || x > 90) || new Set(numbers).size !== numbers.length) throw new AssociationError('Seleziona numeri distinti tra 1 e 90.');
     const amountCents = contributionTotalCents(info, numbers.length);
-    const message = solidarityTicketMessage({ name: String(body.name ?? ''), numbers, confirmedPaid: true, campaign, drawOn: info.draw_on, drawMethod: info.draw_method, contributionCents: info.contribution_cents, bundleSize: info.bundle_size, bundlePriceCents: info.bundle_price_cents });
+    const message = solidarityTicketMessage({ name: String(body.name ?? ''), numbers, confirmedPaid: true, campaign, drawOn: info.draw_on, drawMethod: info.draw_method, contributionCents: info.contribution_cents, bundleSize: info.bundle_size, bundlePriceCents: info.bundle_price_cents, prize: info.prize });
     let data;
-    try { data = receiptData({ type: 'fundraising', payment: 'cash', name: body.name, email: body.email, tax_code: '', address: '', reference: '', description: `${campaign === 'cesta' ? 'Numeri solidali - card spesa Decò da 25 €' : 'Numeri solidali'}: ${[...numbers].sort((a,b) => a-b).join(', ')}` }, { kind: 'income', cancelled: false, date: new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(new Date()), account: 'cash', financial: false }); }
+    try { data = receiptData({ type: 'fundraising', payment: 'cash', name: body.name, email: body.email, tax_code: '', address: '', reference: '', description: `${campaign === 'cesta' ? 'Numeri solidali - card Decò da 25 € e scatola con prodotti natalizi' : 'Numeri solidali'}: ${[...numbers].sort((a,b) => a-b).join(', ')}` }, { kind: 'income', cancelled: false, date: new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(new Date()), account: 'cash', financial: false }); }
     catch (e) { throw new AssociationError((e as Error).message); }
     const issuerData = issuer();
     if (!contactMailConfig()) throw new AssociationError('Invio email non configurato.', 503);

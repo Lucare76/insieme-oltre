@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { subscribeToNumberChoices } from '../../../lib/numberDisplayChannel';
-import { drawingRule, formatContribution, validContributionPricing, type NumberCampaign } from '../../../lib/numberCampaign';
+import { cardPrize, drawingRule, formatContribution, validContributionPricing, type NumberCampaign } from '../../../lib/numberCampaign';
 import { CinematicStage, ShowControls, useShowQueue } from '../CinematicShow';
 
 const REFRESH_MS = 15000;
@@ -71,7 +71,7 @@ export default function SchermoNumeriSolidali() {
   return <main className="screen">
     <CinematicStage queue={show} visible={displayVisible} connection={connection} />
     <header>
-      <div><p className="eyebrow">INSIEME OLTRE ODV · Card spesa Decò · 25 €</p><h1>Un numero, un sorriso in più.</h1><p className="subtitle">Scegli un numero e sostieni le attività dell’associazione</p></div>
+      <div><p className="eyebrow">INSIEME OLTRE ODV · CARD DECÒ DA 25 € + SCATOLA NATALIZIA</p><h1>Un numero, un sorriso in più.</h1><p className="subtitle">Scegli un numero e sostieni le attività dell’associazione</p></div>
       <div className="price"><strong>{validContributionPricing(campaign) ? formatContribution(campaign.contribution_cents) : '—'}</strong><span>per numero</span>{validContributionPricing(campaign) && campaign.bundle_size !== null && <small>{campaign.bundle_size} numeri a {formatContribution(campaign.bundle_price_cents!)}</small>}</div>
     </header>
     <div className="layout">
@@ -91,7 +91,7 @@ export default function SchermoNumeriSolidali() {
           <button type="button" onClick={() => { if (!document.fullscreenElement) void document.documentElement.requestFullscreen().catch(() => {}); else void document.exitFullscreen().catch(() => {}); }}>Schermo intero</button>
         </div>
       </section>
-      <aside><div className="gift-card" role="img" aria-label="Card spesa Decò del valore di 25 euro"><span>CARD SPESA</span><strong>Decò</strong><b>25 €</b></div><h2>Un piccolo gesto, insieme.</h2><p>Il premio è una card spesa Decò del valore di 25 €.</p><p className="details">{campaign ? drawingRule(campaign.draw_on,campaign.draw_method) : 'Caricamento della data di estrazione…'}</p></aside>
+      <aside><div className="gift-card" role="img" aria-label="Card spesa Decò del valore di 25 euro"><span>CARD SPESA</span><strong>Decò</strong><b>25 €</b></div><p className="extra-gift">+ Scatola con prodotti natalizi 🎁</p><h2>Un piccolo gesto, insieme.</h2><p>Il premio comprende <strong>{campaign?.prize || cardPrize}</strong>.</p><p className="details">{campaign ? drawingRule(campaign.draw_on,campaign.draw_method) : 'Caricamento della data di estrazione…'}</p></aside>
     </div>
     <style jsx>{`
       .screen{min-height:100vh;background:#092d27;color:#fff;padding:clamp(16px,2.2vw,32px);font-family:Arial,sans-serif;box-sizing:border-box}
@@ -106,7 +106,7 @@ export default function SchermoNumeriSolidali() {
       .grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:7px}.grid div{position:relative;text-align:center;border-radius:10px;padding:10px 0;font-weight:800;font-size:clamp(19px,2.6vw,42px);border:2px solid #c9dbca}.grid div span{position:absolute;right:5px;top:2px;font-size:.45em}.grid .free{background:white;color:#173d2b}.grid .taken{background:#a33138;color:white;border-color:#a33138}.grid .unknown{background:#d8dfd8;color:#48574c}.grid.all{gap:4px}.grid.all div{font-size:clamp(12px,1.25vw,20px);padding:4px 0;border-radius:6px}
       .legend{display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin-top:14px;font-weight:700;font-size:14px}.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:13px;height:13px;border-radius:50%;display:inline-block}.free-dot{background:#fff;border:1px solid #9cac9d}.taken-dot{background:#a33138}.error{color:#a12727}
       .controls{display:flex;gap:6px;flex-wrap:wrap;margin-top:16px}.controls a{padding:8px 10px;border:1px solid #96ad9a;border-radius:8px;background:#fff;color:#173d2b;text-decoration:none}.controls button{padding:8px 10px;border:1px solid #96ad9a;border-radius:8px;background:#fff;color:#173d2b;cursor:pointer}.controls button[aria-pressed=true]{background:#173d2b;color:#fff}.controls button:disabled{opacity:.5;cursor:default}.controls :global(.audio-hint){align-self:center;font-size:13px;font-weight:700;color:#8a5a00}
-      .gift-card{display:grid;gap:12px;text-align:left;background:linear-gradient(130deg,#174b38,#0d2f29);color:#fff;border:2px solid #ddbd6d;border-radius:20px;padding:28px;aspect-ratio:1.6}.gift-card span{letter-spacing:.16em;font-size:14px;color:#f8d679}.gift-card strong{font-size:clamp(30px,5vw,68px);font-family:Georgia,serif}.gift-card b{text-align:right;font-size:clamp(32px,5vw,64px);color:#f8d679} aside{align-self:start}aside img{display:block;width:100%;height:auto;border-radius:16px}aside h2{color:#173d2b;margin:18px 0 8px;font-size:clamp(21px,2.3vw,36px)}aside p{font-size:clamp(15px,1.5vw,23px);line-height:1.35;margin:8px 0}.details{color:#496759;font-size:clamp(13px,1.1vw,17px)}
+      .gift-card{display:grid;gap:12px;text-align:left;background:linear-gradient(130deg,#174b38,#0d2f29);color:#fff;border:2px solid #ddbd6d;border-radius:20px;padding:28px;aspect-ratio:1.6}.gift-card span{letter-spacing:.16em;font-size:14px;color:#f8d679}.gift-card strong{font-size:clamp(30px,5vw,68px);font-family:Georgia,serif}.gift-card b{text-align:right;font-size:clamp(32px,5vw,64px);color:#f8d679}.extra-gift{background:#e4eedf;color:#184d35;border:1px solid #8eac8a;padding:10px 12px;border-radius:12px;font-weight:800;text-align:center} aside{align-self:start}aside img{display:block;width:100%;height:auto;border-radius:16px}aside h2{color:#173d2b;margin:18px 0 8px;font-size:clamp(21px,2.3vw,36px)}aside p{font-size:clamp(15px,1.5vw,23px);line-height:1.35;margin:8px 0}.details{color:#496759;font-size:clamp(13px,1.1vw,17px)}
       @media(max-width:800px){.layout{grid-template-columns:1fr}aside{display:none}.grid{gap:4px}.grid div{font-size:clamp(14px,3.5vw,25px);padding:9px 0}.price{min-width:70px;padding:10px}.board-header p{font-size:13px}}
     `}</style>
   </main>;

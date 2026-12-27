@@ -1,6 +1,7 @@
 /* Cinematic Numeri Solidali idle stage. Purely visual; no number selection. */
 .idle-show{position:absolute;inset:0;overflow:hidden;color:#fff6dd;font-family:Arial,Helvetica,sans-serif;pointer-events:none;isolation:isolate}
 .idle-show:before{content:"";position:absolute;inset:0;z-index:-3;background:radial-gradient(ellipse at 50% 45%,#13533caa,transparent 58%),radial-gradient(ellipse at 80% 8%,#ad7f2a40,transparent 40%),#010c0b}
+.idle-show.idle-three:before{background:radial-gradient(ellipse at 50% 50%,transparent 35%,#010c0b66 100%)}
 .idle-show .aurora{position:absolute;inset:-30%;background:conic-gradient(from 25deg at 50% 45%,transparent 0deg,#59b78418 45deg,transparent 88deg,#d9af3d13 140deg,transparent 210deg,#73d7a219 290deg,transparent 360deg);filter:blur(35px);animation:idleAuroraTurn 34s linear infinite}
 .idle-show .sweep{position:absolute;inset:-5%;background:linear-gradient(112deg,transparent 22%,#fff5b900 45%,#ffe4a511 49%,#fff4bf44 50%,#ffe4a511 51%,transparent 56%);mix-blend-mode:screen;animation:idleSweep 18s ease-in-out infinite}
 .idle-show .ambience{position:absolute;inset:0;overflow:hidden;pointer-events:none}

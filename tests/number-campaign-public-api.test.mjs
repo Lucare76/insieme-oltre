@@ -14,7 +14,7 @@ async function load(path,mods){
 test('la disponibilità pubblica usa lo snapshot archiviato, senza dati dei partecipanti',async()=>{
  const mods={
   '../../../lib/associationServer':{AssociationError,privateHeaders:{},service:async()=>Response.json([{number:7}])},
-  '../../../lib/receipts':{},'../../../lib/receiptPdf':{},'../../../lib/contactMail':{},'../../../lib/solidarityTicket':{},
+  '../../../lib/receipts':{},'../../../lib/receiptPdf':{},'../../../lib/contactMail':{},'../../../lib/solidarityTicket':{},'../../../lib/numberPricing':{},
   '../../../lib/numberCampaignServer':{loadNumberCampaign:async id=>id==='panettone'?archived:active},
  };
  const {GET}=await load('app/api/numeri-solidali/route.ts',mods);

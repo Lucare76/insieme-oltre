@@ -1,4 +1,5 @@
 import { cardPrize, drawingRule, type DrawMethod } from './numberCampaign';
+import { euro, offerTotalCents } from './numberPricing';
 export type SolidarityTicket = {
   name: string;
   numbers: number[];
@@ -21,7 +22,7 @@ export function solidarityTicketMessage(ticket: SolidarityTicket) {
     text: [
       `Ciao ${name},`, "",
       `Numeri assegnati: ${numbers.map(n => String(n).padStart(2, "0")).join(", ")}`,
-      `Importo ricevuto in contanti: ${numbers.length},00 €`, "",
+      `Importo ricevuto in contanti: ${euro(ticket.campaign === 'cesta' ? offerTotalCents(numbers.length) : numbers.length * 100)}`, "",
       ticket.campaign === 'cesta' ? `Premio: ${cardPrize}.` : "Premio: un panettone.",
       "Il ricavato è destinato alle attività di Insieme Oltre ODV.",
       drawingRule(ticket.drawOn === undefined ? (ticket.campaign === 'cesta' ? '2027-01-05' : '2026-12-22') : ticket.drawOn, ticket.drawMethod ?? 'napoli'),

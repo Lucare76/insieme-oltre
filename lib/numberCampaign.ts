@@ -11,7 +11,7 @@ export type NumberCampaign = {
  winner_name: string | null;
  archived_numbers: number[] | null;
 };
-export const cardPrize = 'una card spesa Decò del valore di 25 €';
+export const cardPrize = 'una card spesa Decò del valore di 25 € e una scatola con prodotti natalizi';
 export function drawingRule(date: string | null, method: DrawMethod = 'napoli') {
  const label = date ? new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Rome' }).format(new Date(date + 'T12:00:00Z')) : null;
  if (method === 'pending') return `Estrazione${label ? ` prevista il ${label}` : ''}: modalità da confermare.`;

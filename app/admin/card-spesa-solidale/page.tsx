@@ -1,10 +1,10 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { publishNumberChoice } from '../../../lib/numberDisplayChannel';
-import { drawingRule, type NumberCampaign } from '../../../lib/numberCampaign';
+import { drawingRule, formatContribution, type NumberCampaign } from '../../../lib/numberCampaign';
 
 const DRAFT = 'insieme_oltre_cesta_cash_draft';
-type Draft = { id: string; numbers: number[]; name: string; email: string; confirmed: boolean };
+type Draft = { id: string; numbers: number[]; name: string; email: string; confirmed: boolean; expected_contribution_cents: number };
 export default function NumeriSolidaliAdmin() {
  const [campaign,setCampaign]=useState<NumberCampaign|null>(null);
  const [assigned,setAssigned]=useState<number[]>([]), [selected,setSelected]=useState<number[]>([]);
@@ -25,10 +25,11 @@ export default function NumeriSolidaliAdmin() {
   } catch (error) { setLookupError(error instanceof Error ? error.message : 'Ricerca non disponibile.'); }
   finally { setLooking(false); }
  }
- async function refresh() { try { const r=await fetch('/api/numeri-solidali?campaign=cesta',{cache:'no-store'}); const d=await r.json(); if(!r.ok) throw new Error(d.error); setAssigned(d.assigned); setCampaign(d.campaign); setAvailable(d.campaign?.status==='active'); } catch {setAvailable(false);setNotice('Disponibilità non disponibile. Riprova.');} }
+ async function refresh() { try { const r=await fetch('/api/numeri-solidali?campaign=cesta',{cache:'no-store'}); const d=await r.json(); if(!r.ok) throw new Error(d.error); setAssigned(d.assigned); setCampaign(d.campaign); setAvailable(d.campaign?.status==='active' && Number.isInteger(d.campaign?.contribution_cents) && d.campaign.contribution_cents > 0); } catch {setAvailable(false);setNotice('Disponibilità non disponibile. Riprova.');} }
  useEffect(()=>{ void refresh(); try {const d=JSON.parse(sessionStorage.getItem(DRAFT)||'null') as Draft|null; if(d) {setPending(d);setSelected(d.numbers);setName(d.name);setEmail(d.email);setConfirmed(d.confirmed);}}catch{} },[]);
  async function submit() {
-  const draft=pending ?? {id:crypto.randomUUID(),numbers:selected,name:name.trim(),email:email.trim(),confirmed};
+  const draft=pending ?? {id:crypto.randomUUID(),numbers:selected,name:name.trim(),email:email.trim(),confirmed,expected_contribution_cents:campaign?.contribution_cents};
+  if (!campaign || !Number.isInteger(campaign.contribution_cents) || campaign.contribution_cents < 1 || draft.expected_contribution_cents !== campaign.contribution_cents) {setNotice('Prezzo non verificato o cambiato: aggiorna la pagina, controlla il totale e verifica eventuali ricevute già registrate prima di riprovare.');return;}
   if(!draft.numbers.length || !draft.name || !draft.email || !draft.confirmed) {setNotice('Completa i dati e conferma di aver ricevuto il contante.');return;}
   let token=''; try {token=JSON.parse(localStorage.getItem('insieme_oltre_admin_session')||'null')?.access_token||'';}catch{}
   if(!token) {setNotice('Accedi prima dall’area amministrativa.');return;}
@@ -61,7 +62,7 @@ export default function NumeriSolidaliAdmin() {
   <p><a href="/numeri-solidali/schermo-card-spesa?attesa=1" target="_blank" rel="noopener noreferrer">Apri lo schermo del gazebo con il pre-show ↗</a></p>
   <section className="board" aria-labelledby="board-title">
    <header className="board-header">
-    <div><h2 id="board-title">Il tabellone della card spesa</h2><p>Scegli uno o più numeri · 1 € a numero</p></div>
+    <div><h2 id="board-title">Il tabellone della card spesa</h2><p>Scegli uno o più numeri · {campaign && Number.isInteger(campaign.contribution_cents) && campaign.contribution_cents > 0 ? formatContribution(campaign.contribution_cents) : '—'} a numero</p></div>
     <div className="availability"><strong>{available ? 90 - assigned.length : '—'}</strong> liberi su 90</div>
    </header>
    <div className="legend" aria-label="Legenda">
@@ -91,7 +92,7 @@ export default function NumeriSolidaliAdmin() {
    </div>
    <div className="selection-summary" aria-live="polite">
     <span>{selected.length === 1 ? '1 numero selezionato' : `${selected.length} numeri selezionati`}</span>
-    <strong>{selected.length},00 €</strong>
+    <strong>{campaign && Number.isInteger(campaign.contribution_cents) && campaign.contribution_cents > 0 ? formatContribution(selected.length * campaign.contribution_cents) : '—'}</strong>
    </div>
   </section>
   <style jsx>{`

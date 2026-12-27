@@ -28,7 +28,7 @@ export default function NumeriSolidaliAdmin() {
  async function refresh() { try { const r=await fetch('/api/numeri-solidali?campaign=cesta',{cache:'no-store'}); const d=await r.json(); if(!r.ok) throw new Error(d.error); setAssigned(d.assigned); setCampaign(d.campaign); setAvailable(d.campaign?.status==='active' && Number.isInteger(d.campaign?.contribution_cents) && d.campaign.contribution_cents > 0); } catch {setAvailable(false);setNotice('Disponibilità non disponibile. Riprova.');} }
  useEffect(()=>{ void refresh(); try {const d=JSON.parse(sessionStorage.getItem(DRAFT)||'null') as Draft|null; if(d) {setPending(d);setSelected(d.numbers);setName(d.name);setEmail(d.email);setConfirmed(d.confirmed);}}catch{} },[]);
  async function submit() {
-  const draft=pending ?? {id:crypto.randomUUID(),numbers:selected,name:name.trim(),email:email.trim(),confirmed,expected_contribution_cents:campaign?.contribution_cents};
+  const draft=pending ?? {id:crypto.randomUUID(),numbers:selected,name:name.trim(),email:email.trim(),confirmed,expected_contribution_cents:campaign?.contribution_cents ?? 0};
   if (!campaign || !Number.isInteger(campaign.contribution_cents) || campaign.contribution_cents < 1 || draft.expected_contribution_cents !== campaign.contribution_cents) {setNotice('Prezzo non verificato o cambiato: aggiorna la pagina, controlla il totale e verifica eventuali ricevute già registrate prima di riprovare.');return;}
   if(!draft.numbers.length || !draft.name || !draft.email || !draft.confirmed) {setNotice('Completa i dati e conferma di aver ricevuto il contante.');return;}
   let token=''; try {token=JSON.parse(localStorage.getItem('insieme_oltre_admin_session')||'null')?.access_token||'';}catch{}

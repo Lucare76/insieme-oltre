@@ -6,6 +6,8 @@
  *   aggiornamento della pagina riprende lo show dal punto in cui era.
  * - CinematicStage: lo show 3D (lib/cinematicShow/scene.ts) con colonna sonora e scritte; sui
  *   dispositivi senza scheda grafica o con "riduci movimento" resta l'animazione 2D leggera.
+ * - IdleSpectacle: il pre-show in attesa di un numero (regia in lib/cinematicShow/preshow.ts). All'arrivo
+ *   di un numero le luci convergono e una dissolvenza porta allo show; alla fine il pre-show riprende.
  * - ShowControls: audio, "Rivedi l'ultimo numero" e animazione classica per chi gestisce lo schermo.
  *
  * Modalità classica (emergenza): l'animazione 2D di prima, senza 3D né WebGL. Si attiva dal pulsante
@@ -18,8 +20,9 @@
  */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { ShowEngine } from '../../lib/cinematicShow/scene';
-import IdleSpectacle from './IdleSpectacle';
-import { audioPreferred, renderSoundtrack, setAudioPreferred, showAudio } from '../../lib/cinematicShow/audio';
+import IdleSpectacle, { type IdleDrive } from './IdleSpectacle';
+import { PACES, PRESHOW, createGovernor, loopTime } from '../../lib/cinematicShow/preshow';
+import { audioPreferred, renderIdleTrack, renderSoundtrack, setAudioPreferred, showAudio } from '../../lib/cinematicShow/audio';
 import { SHOW, flashAt, numberDigits, showRange, window4, type ShowMode } from '../../lib/cinematicShow/timeline';
 import { hasHardwareWebGL, prefersSavingData, whenIdleAfterLoad } from '../../lib/webgl';
 
@@ -140,7 +143,7 @@ function useAudioUnlockOnGesture() {
     if (!audioPreferred()) return;
     setAudioState({ on: false, needsGesture: true });
     // Colonna sonora calcolata in anticipo, a pagina ferma: pronta prima del primo numero.
-    void whenIdleAfterLoad(3000).then(() => renderSoundtrack()).catch(() => {});
+    void whenIdleAfterLoad(3000).then(() => renderSoundtrack()).then(() => renderIdleTrack()).catch(() => {});
     const events = ['pointerdown', 'keydown', 'touchend'] as const;
     const unlock = async () => {
       const ok = await showAudio.unlock();
@@ -328,8 +331,9 @@ export function CinematicStage({ queue, visible, connection = 'ok' }: { queue: S
   const use3d = wants3d && classicKey !== current?.key;
   const ready = current !== null && tier !== null && (use3d ? engineState === 'ready' : true);
   const mode: ShowMode = current?.mode ?? (queue.items.length > 1 ? 'compact' : 'full');
-  const idle = current === null && idleMode;
-  const idleThree = idle && wants3d && engineState === 'ready';
+  // Numero arrivato ma 3D non ancora pronto: resta il pre-show, non il tabellone.
+  const idle = idleMode && tier !== null && (current === null || !ready);
+  const idleThree = wants3d && engineState === 'ready';
 
   const outerRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -344,33 +348,99 @@ export function CinematicStage({ queue, visible, connection = 'ok' }: { queue: S
     if (!visible) showAudio.pause(); else showAudio.resume();
   }, [visible]);
 
-  // Regia del pre-show: la macchina 3D già caricata continua a muoversi a 22–30 fps.
-  // Non imposta numeri. Il primo annuncio interrompe l'animazione di attesa immediatamente.
+  // --- Attesa ---
+  const canvasLayer = useRef<HTMLCanvasElement>(null);
+  const gateRef = useRef<HTMLDivElement>(null);
+  const idleDrive = useRef<IdleDrive | null>(null);
+  /** Secondi dall'inizio del pre-show: unico orologio di scena, scritte e musica. */
+  const idleClock = useRef({ t: 0, three: false, at: -1e9 });
+  /** Lo show precedente è finito in dissolvenza: il prossimo non riparte dal buio. */
+  const chained = useRef(false);
+  const continues = useRef({ idleMode, waiting: 0 });
+  useEffect(() => { continues.current = { idleMode, waiting: queue.items.length - 1 }; }, [idleMode, queue.items.length]);
+
+  /** Dissolvenza incrociata: l'ultimo fotogramma resta sopra la scena nuova e svanisce. Mai uno schermo nero. */
+  /** Va chiamata subito dopo un render, nello stesso istante: poi il browser svuota l'immagine WebGL. */
+  const holdFrame = useCallback((seconds: number = PRESHOW.crossfade) => {
+    const from = canvasRef.current, to = canvasLayer.current;
+    if (!from || !to || !from.width) return;
+    if (to.width !== from.width || to.height !== from.height) { to.width = from.width; to.height = from.height; }
+    to.getContext('2d')?.drawImage(from, 0, 0);
+    to.getAnimations().forEach(a => a.cancel());
+    to.animate([{ opacity: 1 }, { opacity: 0 }], { duration: seconds * 1000, easing: 'ease-in-out', fill: 'backwards' });
+  }, []);
+
+  // Orologio del pre-show. Non imposta numeri; si ferma appena uno show è pronto a partire.
   useEffect(() => {
-    if (!idleThree || !visible) return;
-    const engine = engineRef.current;
-    if (!engine) return;
+    if (!idle || !visible) return;
+    const engine = idleThree ? engineRef.current : null;
+    const clock = idleClock.current;
+    const still = tier === 'reduced';
+    const params = new URLSearchParams(window.location.search);
+    // Solo per controllo: ?attesa=1&scena=27 ferma il pre-show a quel secondo del ciclo.
+    const frozen = params.has('scena') ? Number(params.get('scena')) : NaN;
+    const governor = createGovernor(PACES[engine && tier === 'high' ? 'high' : 'lite']);
     let raf = 0;
     let last = 0;
-    let slow = 0;
-    let frames = 0;
-    const since = performance.now();
-    const interval = tier === 'lite' ? 1000 / 22 : 1000 / 30;
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
-      if (now - last < interval || !visibleRef.current) return;
-      const dt = last ? now - last : interval;
+      const fps = still ? 4 : governor.pace.fps;
+      // Margine di 4 ms: senza, a 60 Hz un fotogramma su due arriva "troppo presto" e il ritmo zoppica.
+      if (last && now - last < 1000 / fps - 4) return;
+      const ms = last ? now - last : 1000 / fps;
       last = now;
-      engine.renderIdle((now - since) / 1000);
-      if (dt > interval * 1.8) slow++;
-      if (++frames % 60 === 0) {
-        if (slow > 30) engine.downgrade();
-        slow = 0;
+      let dt = Math.min(0.1, ms / 1000);
+      const heard = showAudio.idlePhase();
+      if (heard !== null) {
+        // Piccola correzione verso la musica: dopo ore, luci e accenti coincidono ancora.
+        const gap = ((heard - loopTime(clock.t) + PRESHOW.loop * 1.5) % PRESHOW.loop) - PRESHOW.loop / 2;
+        dt += Math.max(-0.4 * dt, Math.min(0.4 * dt, gap * 0.04));
       }
+      clock.t = Number.isFinite(frozen) ? frozen : clock.t + dt;
+      clock.three = !!engine;
+      clock.at = now;
+      engine?.renderIdle(clock.t);
+      idleDrive.current?.frame(clock.t, !engine, still);
+      if (!still && governor.push(ms) && engine) engine.setPace(governor.pace.scale, governor.pace.bloom);
+      if (outerRef.current) outerRef.current.dataset.pace = String(governor.level);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [idleThree, visible, tier]);
+    const onResize = () => idleDrive.current?.resize();
+    window.addEventListener('resize', onResize);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); };
+  }, [idle, idleThree, visible, tier]);
+
+  // Musica d'attesa: solo dopo il gesto che ha acceso l'audio.
+  useEffect(() => {
+    if (!idle || !audio.on || classic) return;
+    void showAudio.startIdle(() => loopTime(idleClock.current.t)).catch(() => {});
+    return () => showAudio.stopIdle();
+  }, [idle, audio.on, classic]);
+
+  // Lo schermo del portatile non si spegne mentre la pagina è in mostra; il puntatore sparisce da solo.
+  useEffect(() => {
+    if (!visible || !idleMode) return;
+    let lock: WakeLockSentinel | null = null;
+    let done = false;
+    navigator.wakeLock?.request('screen').then(l => { if (done) void l.release(); else lock = l; }).catch(() => {});
+    let timer = 0;
+    const root = document.documentElement;
+    const awake = () => {
+      root.classList.remove('show-quiet');
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => root.classList.add('show-quiet'), 4000);
+    };
+    awake();
+    const events = ['pointermove', 'pointerdown', 'keydown'] as const;
+    events.forEach(ev => window.addEventListener(ev, awake, { passive: true }));
+    return () => {
+      done = true;
+      void lock?.release().catch(() => {});
+      window.clearTimeout(timer);
+      root.classList.remove('show-quiet');
+      events.forEach(ev => window.removeEventListener(ev, awake));
+    };
+  }, [visible, idleMode]);
 
   const { finish, started, report, resumeRef } = queue;
   const currentKey = current?.key ?? null;
@@ -390,6 +460,7 @@ export function CinematicStage({ queue, visible, connection = 'ok' }: { queue: S
     const item: ShowItem = { key: currentKey, number: currentNumber, test: currentTest };
     const range = use3d ? showRange(mode) : { from: 0, to: FALLBACK_SECONDS };
     let t = resumeRef.current?.key === item.key ? Math.min(Math.max(resumeRef.current.t, range.from), range.to - 0.5) : range.from;
+    const resumed = resumeRef.current?.key === item.key;
     resumeRef.current = null;
     started(item, mode);
     const engine = use3d ? engineRef.current : null;
@@ -406,28 +477,51 @@ export function CinematicStage({ queue, visible, connection = 'ok' }: { queue: S
     engine?.resize();
     setAnnounced(use3d ? '' : `Numero scelto: ${item.number}`);
     live.t = t; live.to = range.to; live.running = true; live.sound = use3d;
-    if (use3d && audioState.on && showAudio.unlocked) void showAudio.play(() => live.t, range.to);
+    // Solo nelle prove: ?prova=NN&istante=19 ferma lo show a quel secondo, per controllare un'inquadratura.
+    const frozen = item.test ? Number(new URLSearchParams(window.location.search).get('istante')) : NaN;
+    const isFrozen = Number.isFinite(frozen) && frozen > 0;
+    // Dal pre-show 3D: prima le luci convergono (gather), poi lo show parte dal suo primo secondo.
+    const clock = idleClock.current;
+    const linked = !!engine && clock.three && performance.now() - clock.at < 500 && !resumed && !isFrozen;
+    let lead = linked ? PRESHOW.gather : 0;
+    const music = () => { if (use3d && audioState.on && showAudio.unlocked) void showAudio.play(() => live.t, range.to); };
+    if (linked) { live.running = false; if (audioState.on) void showAudio.cue().catch(() => {}); } else music();
     let last = performance.now();
     let raf = 0;
     let lastReport = 0;
     let slowFrames = 0;
     let frames = 0;
     let said = false;
-    // Solo nelle prove: ?prova=NN&istante=19 ferma lo show a quel secondo, per controllare un'inquadratura.
-    const frozenAt = () => (item.test ? Number(new URLSearchParams(window.location.search).get('istante')) : NaN);
     const fadeIn = range.from + 0.6;
+    const smoothIn = linked || chained.current;
+    chained.current = false;
     const fadeOutFrom = mode === 'compact' ? range.to - 0.8 : SHOW.fadeOut;
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       if (!visibleRef.current) return;
-      const frozen = frozenAt();
-      t = Number.isFinite(frozen) && frozen > 0 ? Math.min(frozen, range.to - 0.01) : t + dt;
+      const stage = stageRef.current;
+      const gate = gateRef.current;
+      if (lead > 0 && engine) {
+        lead -= dt;
+        clock.t += dt;
+        const k = 1 - Math.max(0, lead) / PRESHOW.gather;
+        engine.renderIdle(clock.t, k);
+        if (stage) stage.style.opacity = '1';
+        if (gate) gate.style.opacity = String(0.9 * k ** 5);
+        if (lead <= 0) { holdFrame(0.75); live.running = true; music(); }
+        return;
+      }
+      t = isFrozen ? Math.min(frozen, range.to - 0.01) : t + dt;
       live.t = t;
+      // Dopo questo numero riprende il pre-show o arriva il prossimo: si passa in dissolvenza, senza buio.
+      const flowsOn = !!engine && (continues.current.idleMode || continues.current.waiting > 0);
       if (t >= range.to) {
         cancelAnimationFrame(raf);
         live.running = false;
+        if (flowsOn) { engine.render(range.to - 0.001); holdFrame(); chained.current = true; }
+        clock.t = 0;
         finish(item.key);
         return;
       }
@@ -435,13 +529,16 @@ export function CinematicStage({ queue, visible, connection = 'ok' }: { queue: S
       if (!engine) return;
       engine.render(t);
       // Dispositivo in affanno: meno effetti, numero sempre leggibile.
-      if (dt > 0.034) slowFrames++;
+      // 42 ms e non 34: su monitor a 30 Hz ogni fotogramma dura 33 ms e gli effetti si spegnevano senza motivo.
+      if (dt > 0.042) slowFrames++;
       if (++frames % 60 === 0) {
         if (slowFrames > 30) engine.downgrade();
         slowFrames = 0;
       }
-      const stage = stageRef.current;
-      if (stage) stage.style.opacity = String(window4(t, range.from - 0.01, fadeIn, fadeOutFrom, range.to + 0.0001));
+      const fade = window4(t, range.from - 0.01, fadeIn, fadeOutFrom, range.to + 0.0001);
+      const textOut = t > fadeOutFrom ? fade : 1;
+      if (stage) stage.style.opacity = String((t < fadeIn && smoothIn) || (t > fadeOutFrom && flowsOn) ? 1 : fade);
+      if (gate) gate.style.opacity = String(linked ? 0.9 * Math.exp(-(t - range.from) * 2.3) : 0);
       const title = titleRef.current;
       if (title) {
         const k = window4(t, SHOW.title, SHOW.title + 0.45, SHOW.logoOut + 0.1, SHOW.countdown);
@@ -452,13 +549,13 @@ export function CinematicStage({ queue, visible, connection = 'ok' }: { queue: S
       const label = labelRef.current;
       if (label) {
         const k = window4(t, SHOW.reveal + 0.5, SHOW.reveal + 1.0, SHOW.end, SHOW.end + 1);
-        label.style.opacity = String(k);
+        label.style.opacity = String(k * textOut);
         label.style.transform = `translate(-50%, ${(1 - k) * -14}px)`;
       }
       const message = messageRef.current;
       if (message) {
         const k = window4(t, SHOW.message, SHOW.message + 0.8, SHOW.end, SHOW.end + 1);
-        message.style.opacity = String(k);
+        message.style.opacity = String(k * textOut);
         message.style.transform = `translate(-50%, ${(1 - k) * 22}px) scale(${0.96 + 0.04 * k})`;
       }
       const flash = flashRef.current;
@@ -471,14 +568,16 @@ export function CinematicStage({ queue, visible, connection = 'ok' }: { queue: S
       live.running = false;
       showAudio.stop();
     };
-  }, [ready, currentKey, currentNumber, currentTest, use3d, mode, finish, started, report, resumeRef]);
+  }, [ready, currentKey, currentNumber, currentTest, use3d, mode, finish, started, report, resumeRef, holdFrame]);
 
   const skip = () => { if (current) finish(current.key); };
   const active = ready && current !== null;
 
-  return <div ref={outerRef} className={`stage ${active ? 'on' : idle ? 'idle' : ''} ${use3d ? 'three' : 'flat'} ${idleThree ? 'idle-three' : ''}`} data-number={active ? current.number : undefined} data-quality={tier ?? undefined} aria-hidden={!active && !idle}>
+  return <div ref={outerRef} className={`stage ${active ? 'on' : idle ? 'idle' : ''} ${use3d ? 'three' : 'flat'} ${idle && idleThree ? 'idle-three' : ''}`} data-number={active ? current.number : undefined} data-quality={tier ?? undefined} aria-hidden={!active && !idle}>
     <div ref={stageRef} className="stage-inner">
-      <canvas ref={canvasRef} className="stage-canvas" aria-hidden="true" />
+      <canvas key={classic ? 'classica' : 'show'} ref={canvasRef} className="stage-canvas" aria-hidden="true" />
+      <canvas ref={canvasLayer} className="stage-canvas hold" aria-hidden="true" />
+      <div ref={gateRef} className="gate" aria-hidden="true" />
       {active && use3d && <>
         <div className="vignette" aria-hidden="true" />
         <div ref={flashRef} className="flash" aria-hidden="true" />
@@ -487,7 +586,7 @@ export function CinematicStage({ queue, visible, connection = 'ok' }: { queue: S
         <div ref={messageRef} className="message" aria-hidden="true">INSIEME, OGNI NUMERO VALE DI PIÙ</div>
       </>}
     </div>
-    {idle && <IdleSpectacle three={idleThree} paused={!visible} connection={connection} onShowBoard={() => setIdleMode(false)} />}
+    {idleMode && tier !== null && <IdleSpectacle driveRef={idleDrive} active={idle} three={idleThree} connection={connection} audioOn={audio.on} audioHint={audio.needsGesture && !classic} audioDisabled={classic} onAudio={() => void toggleAudio()} onShowBoard={() => setIdleMode(false)} />}
     {active && !use3d && <ShowFallback key={current.key} number={current.number} paused={!visible} />}
     {active && <div className="sr-only" role="status" aria-live="polite">{announced}</div>}
     {active && current.test && <div className="test-badge">PROVA · non è un numero registrato</div>}
@@ -498,13 +597,15 @@ export function CinematicStage({ queue, visible, connection = 'ok' }: { queue: S
     </div>}
     <style jsx>{`
       .stage{position:fixed;inset:0;z-index:100;visibility:hidden;pointer-events:none;background:transparent}
-      .stage.on,.stage.idle{visibility:visible}
+      .stage.on,.stage.idle{visibility:visible;pointer-events:auto}
       :global(html:has(.stage.on,.stage.idle)){overflow:hidden}
       .stage.on.three,.stage.idle{background:#010b09}
       .stage-inner{position:absolute;inset:0;opacity:0}
-      .stage.idle.idle-three .stage-inner{opacity:1}
+      .stage.idle.idle-three .stage-inner{opacity:1!important}
       .stage.flat .stage-inner{display:none}
       .stage-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+      .hold{opacity:0;pointer-events:none}
+      .gate{position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(circle at 50% 50%,#fffdf2 0%,#ffe9b0 14%,#ffc45c99 32%,#1f7a4d55 62%,transparent 88%);mix-blend-mode:screen}
       .vignette{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,transparent 55%,#000a 100%);pointer-events:none}
       .flash{position:absolute;inset:0;opacity:0;background:radial-gradient(circle at 50% 50%,#fff 0%,#fff6d0 18%,#ffd36a99 40%,#5fd08a33 65%,transparent 85%);mix-blend-mode:screen;pointer-events:none}
       .title{position:absolute;left:50%;bottom:clamp(40px,13vh,150px);display:grid;justify-items:center;gap:clamp(4px,1vh,12px);opacity:0;text-align:center;white-space:nowrap;font-family:var(--font-body),Arial,sans-serif;color:#fff8e8;text-shadow:0 0 24px #ffcf6b88,0 2px 2px #0008}

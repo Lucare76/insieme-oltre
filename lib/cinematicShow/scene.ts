@@ -19,6 +19,8 @@ import {
   SHOW, cameraTrauma, countdownAt, easeInOutCubic, easeOutBack, easeOutCubic, easeOutExpo, lerp,
   atlasCell, lightLevel, needsUnderline, numberAtCell, numberDigits, progress, rng, smooth, spring, vortexAngle, vortexSpeed, window4,
 } from './timeline';
+import { ARENA, ballPose, beamOn, makePose, preshowAt, swirl } from './preshow';
+import { createArena } from './arena';
 
 export type Quality = 'high' | 'lite';
 
@@ -30,8 +32,13 @@ export type ShowEngine = {
    * sulla pallina protagonista. Serve a controllare che coincidano con il numero ricevuto.
    */
   shown(): { digits: string; ball: number } | null;
-  /** Cinematic wait loop: no chosen number, no hero/reveal. */
-  renderIdle(t: number): void;
+  /**
+   * Pre-show (regia in preshow.ts): nessun numero scelto, nessuna pallina isolata.
+   * `gather` (0–1) è la risposta all'arrivo di un numero: luci, palline e camera stringono al centro.
+   */
+  renderIdle(t: number, gather?: number): void;
+  /** Risoluzione interna (1 = piena) e bagliori: i gradini del regolatore di fluidità del pre-show. */
+  setPace(scale: number, bloom: boolean): void;
   render(t: number): void;
   resize(): void;
   /** Rinuncia a bloom e risoluzione piena se il dispositivo non regge i 30 fotogrammi al secondo. */
@@ -125,7 +132,7 @@ function makeBallAtlas(cellW: number) {
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.anisotropy = 8;
   return tex;
 }
 
@@ -160,8 +167,8 @@ const beamFragment = /* glsl */ `
   varying vec2 vUv; varying vec3 vN; varying vec3 vW;
   void main() {
     vec3 v = normalize(cameraPosition - vW);
-    float edge = pow(abs(dot(normalize(vN), v)), 1.7);
-    float along = pow(vUv.y, uPow);
+    float edge = pow(min(1.0, abs(dot(normalize(vN), v))), 1.7);
+    float along = pow(clamp(vUv.y, 0.0, 1.0), uPow);
     float shimmer = 0.85 + 0.15 * sin(vUv.y * 22.0 - uTime * 2.3 + vUv.x * 9.0);
     float a = uIntensity * edge * along * shimmer;
     gl_FragColor = vec4(uColor * a, a);
@@ -225,6 +232,8 @@ const backdropFragment = /* glsl */ `
     col += vec3(0.03, 0.07, 0.05) * haze * (1.0 - smoothstep(0.1, 0.9, r)) * 0.6;
     col += vec3(0.16, 0.11, 0.02) * pow(max(0.0, 1.0 - length(p - vec2(0.0, 0.62))), 3.0) * 0.5;
     gl_FragColor = vec4(col * (0.25 + 0.85 * uLight), 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
   }`;
 
 export async function createShowEngine(canvas: HTMLCanvasElement, quality: Quality): Promise<ShowEngine> {
@@ -235,6 +244,9 @@ export async function createShowEngine(canvas: HTMLCanvasElement, quality: Quali
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.05;
   let maxDpr = high ? 1.75 : 1.25;
+  let renderScale = 1;
+  /** Tetto di pixel disegnati: su uno schermo 4K il costo resta quello di un Full HD abbondante. */
+  const maxPixels = high ? 2.4e6 : 1.3e6;
   let bloomOn = high;
 
   const scene = new THREE.Scene();
@@ -424,7 +436,7 @@ export async function createShowEngine(canvas: HTMLCanvasElement, quality: Quali
   const rimGlass = new THREE.Mesh(glass.geometry, keep(new THREE.ShaderMaterial({
     uniforms: { uColor: { value: new THREE.Color('#bff5d2') }, uIntensity: { value: 1 } },
     vertexShader: 'varying vec3 vN; varying vec3 vW; void main(){ vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: 'uniform vec3 uColor; uniform float uIntensity; varying vec3 vN; varying vec3 vW; void main(){ float f = 1.0 - abs(dot(normalize(vN), normalize(cameraPosition - vW))); float a = pow(f, 3.5) * 0.6 * uIntensity; gl_FragColor = vec4(uColor * a, a); }',
+    fragmentShader: 'uniform vec3 uColor; uniform float uIntensity; varying vec3 vN; varying vec3 vW; void main(){ float f = clamp(1.0 - abs(dot(normalize(vN), normalize(cameraPosition - vW))), 0.0, 1.0); float a = pow(f, 3.5) * 0.6 * uIntensity; gl_FragColor = vec4(uColor * a, a); }',
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   })));
   rimGlass.renderOrder = 3;
@@ -438,7 +450,7 @@ export async function createShowEngine(canvas: HTMLCanvasElement, quality: Quali
   machineGlow.position.z = -R - 0.5;
   machine.add(machineGlow, glass, rimGlass, ringA, ringB, ringC);
 
-  const atlas = keep(makeBallAtlas(high ? 256 : 128));
+  const atlas = keep(makeBallAtlas(high ? 384 : 224));
   const ballSeg = high ? 28 : 16;
   const ballGeo = keep(new THREE.SphereGeometry(BALL_R, ballSeg, Math.round(ballSeg * 0.66)));
   const ballMat = keep(new THREE.MeshPhysicalMaterial({ map: atlas, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.05, metalness: 0, envMapIntensity: 0.55 }));
@@ -456,6 +468,19 @@ export async function createShowEngine(canvas: HTMLCanvasElement, quality: Quali
   const balls = new THREE.InstancedMesh(ballGeo, ballMat, 90);
   balls.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   balls.frustumCulled = false;
+  // Tinta per pallina: bianca (nessun effetto) nello show, colorata mentre formano il cuore.
+  const white = new THREE.Color(1, 1, 1);
+  const heartTint = BALL_COLORS.map(c => new THREE.Color(c).lerp(white, 0.12));
+  for (let i = 0; i < 90; i++) balls.setColorAt(i, white);
+  balls.instanceColor!.setUsage(THREE.DynamicDrawUsage);
+  let tinted = 0;
+  const tintBalls = (k: number) => {
+    if (k === tinted) return;
+    tinted = k;
+    for (let i = 0; i < 90; i++) balls.setColorAt(i, tint.copy(white).lerp(heartTint[Math.floor(i / 10)], k));
+    balls.instanceColor!.needsUpdate = true;
+  };
+  const tint = new THREE.Color();
   machine.add(balls);
 
   const orbits: Orbit[] = [];
@@ -603,11 +628,19 @@ export async function createShowEngine(canvas: HTMLCanvasElement, quality: Quali
   const shock2 = makeRing(C.gold);
   const shock3 = makeRing(C.green);
 
+  // --- Arena del pre-show -----------------------------------------------------------------
+  const arena = createArena({
+    high, keep, colors: C, balls, ballMat, rings: [ringA, ringB, ringC], ringMat: goldMetal,
+    beamGeo, beamMat: makeBeamMat,
+  });
+  scene.add(arena.group);
+
   // --- Postproduzione ---------------------------------------------------------------------
   let composer: EffectComposer | null = null;
   let bloom: UnrealBloomPass | null = null;
   const setupComposer = () => {
-    composer = new EffectComposer(renderer);
+    // Quattro campioni per pixel: senza, i bordi di anelli e cifre risultano seghettati.
+    composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
     composer.addPass(new RenderPass(scene, camera));
     bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.5, 0.5, 2.2);
     composer.addPass(bloom);
@@ -619,7 +652,7 @@ export async function createShowEngine(canvas: HTMLCanvasElement, quality: Quali
   let width = 1;
   let height = 1;
   let side = false; // finale affiancato (schermi larghi) o in colonna (telefoni)
-  const dist = { intro: 12, vortex: 14, reveal: 14, finale: 16 };
+  const dist = { intro: 12, vortex: 14, reveal: 14, finale: 16, idle: 15, logo: 12 };
   const finalePose = { numPos: new THREE.Vector3(0, 1.6, 0), numScale: 0.78, logoPos: new THREE.Vector3(0, -2.05, 0), logoScale: 0.82 };
   const viewHalf = { w: 8, h: 5 };
 
@@ -669,15 +702,24 @@ export async function createShowEngine(canvas: HTMLCanvasElement, quality: Quali
       frameTargets[i * 3 + 1] = finalePose.numPos.y + y;
       frameTargets[i * 3 + 2] = 0.3;
     }
+    // Pre-show: il soggetto sta nei due terzi alti, le scritte in basso non lo coprono mai.
+    dist.idle = Math.max(fitDistance(camera, R + 1.1, R + 1.75), 13);
+    dist.logo = fitDistance(camera, 2.7, 3.7);
+    arena.layout(dist.idle + 6 + dist.logo * 1.25, dustMat.uniforms.uScale.value);
     const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
     viewHalf.h = tan * dist.reveal;
     viewHalf.w = viewHalf.h * camera.aspect;
   };
 
+  let sized = '';
   const resize = () => {
     width = Math.max(1, canvas.clientWidth);
     height = Math.max(1, canvas.clientHeight);
-    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr, Math.sqrt(maxPixels / (width * height))) * renderScale;
+    // Stessa misura: non si riallocano le immagini interne e il canvas non si svuota per un fotogramma.
+    const size = `${width}x${height}@${dpr.toFixed(4)}${composer ? 'b' : ''}`;
+    if (size === sized) { layout(); return; }
+    sized = size;
     renderer.setPixelRatio(dpr);
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
@@ -724,9 +766,32 @@ export async function createShowEngine(canvas: HTMLCanvasElement, quality: Quali
   const v1 = new THREE.Vector3();
   const v2 = new THREE.Vector3();
   const v3 = new THREE.Vector3();
+  const trailPoint = new THREE.Vector3();
+  const trailDir = new THREE.Vector3();
   const camTarget = new THREE.Vector3();
   const heroPos = new THREE.Vector3();
   const heroStart = new THREE.Vector3();
+
+  /** Scie luminose: ogni nastro segue la posizione passata della sua pallina, portata sul vetro. */
+  const drawTrails = (alpha: number, step: number, at: (ribbon: number, j: number) => THREE.Vector3) => {
+    if (step <= 0) return;
+    for (let k = 0; k < TRAILS; k++) {
+      const head = trailPoint.copy(at(k, 0)).setLength(R - 0.12);
+      for (let j = 0; j < SEG; j++) {
+        const next = v2.copy(at(k, j + 1)).setLength(R - 0.12);
+        trailDir.copy(next).sub(head).normalize();
+        v3.copy(camera.position).sub(head).normalize().cross(trailDir).normalize();
+        const w = 0.045 * (1 - j / SEG);
+        const base = (k * SEG + j) * 2;
+        trailPos[base * 3] = head.x + v3.x * w; trailPos[base * 3 + 1] = head.y + v3.y * w; trailPos[base * 3 + 2] = head.z + v3.z * w;
+        trailPos[base * 3 + 3] = head.x - v3.x * w; trailPos[base * 3 + 4] = head.y - v3.y * w; trailPos[base * 3 + 5] = head.z - v3.z * w;
+        trailAlpha[base] = trailAlpha[base + 1] = Math.pow(1 - j / SEG, 2) * 0.9 * alpha;
+        head.copy(next);
+      }
+    }
+    trailGeo.attributes.position.needsUpdate = true;
+    trailGeo.attributes.aAlpha.needsUpdate = true;
+  };
 
   /** Distanza della camera: fotogrammi chiave interpolati, sempre continui. */
   const camKeys = () => [
@@ -737,6 +802,17 @@ export async function createShowEngine(canvas: HTMLCanvasElement, quality: Quali
   ];
 
   const render = (t: number) => {
+    arena.group.visible = false;
+    ringA.scale.setScalar(1); ringB.scale.setScalar(1); ringC.scale.setScalar(1);
+    ringA.rotation.x = Math.PI / 2;
+    (machineGlow.material as THREE.SpriteMaterial).color.copy(C.green);
+    machineGlow.scale.setScalar(R * 4.2);
+    machine.position.y = 0;
+    ringA.position.y = ringB.position.y = ringC.position.y = 0;
+    tintBalls(0);
+    ballMat.clearcoat = 1;
+    ballMat.roughness = 0.3;
+    orbitA.color.setHex(0x6fe39a);
     const L = lightLevel(t);
     const theta = vortexAngle(t);
     const omega = vortexSpeed(t);
@@ -861,24 +937,7 @@ export async function createShowEngine(canvas: HTMLCanvasElement, quality: Quali
       trails.visible = trailK > 0.01;
       if (trails.visible) {
         const step = 0.014 * omega;
-        for (let k = 0; k < TRAILS; k++) {
-          const o = orbits[(k * 7) % 90];
-          for (let j = 0; j < SEG; j++) {
-            orbitPos(o, theta - j * step, t - j * 0.01, v1).setLength(R - 0.12);
-            orbitPos(o, theta - (j + 1) * step, t, v2).setLength(R - 0.12);
-            v2.sub(v1).normalize();
-            v3.copy(camera.position).sub(v1).normalize().cross(v2).normalize();
-            const w = 0.045 * (1 - j / SEG);
-            const base = (k * SEG + j) * 2;
-            trailPos[base * 3] = v1.x + v3.x * w; trailPos[base * 3 + 1] = v1.y + v3.y * w; trailPos[base * 3 + 2] = v1.z + v3.z * w;
-            trailPos[base * 3 + 3] = v1.x - v3.x * w; trailPos[base * 3 + 4] = v1.y - v3.y * w; trailPos[base * 3 + 5] = v1.z - v3.z * w;
-            const a = Math.pow(1 - j / SEG, 2) * 0.9 * trailK;
-            trailAlpha[base] = a;
-            trailAlpha[base + 1] = a;
-          }
-        }
-        trailGeo.attributes.position.needsUpdate = true;
-        trailGeo.attributes.aAlpha.needsUpdate = true;
+        drawTrails(trailK, step, (k, j) => orbitPos(orbits[(k * 7) % 90], theta - j * step, j ? t - j * 0.01 : t, v1));
       }
     }
 
@@ -1054,80 +1113,149 @@ export async function createShowEngine(canvas: HTMLCanvasElement, quality: Quali
     } else renderer.render(scene, camera);
   };
 
-  /**
-   * Pre-show a durata illimitata: riutilizza la macchina, le novanta palline, i
-   * riflettori e la postproduzione. Nessuna pallina viene scelta o isolata.
-   * t è un tempo crescente: non ci sono salti o reset a fine ciclo.
-   */
-  const renderIdle = (t: number) => {
-    const theta = t * 1.15;
-    backdropMat.uniforms.uLight.value = 0.88;
+  const pose = makePose();
+  const faceQ = new THREE.Quaternion();
+  const flatQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0));
+  const logoPos = new THREE.Vector3();
+  const coral = new THREE.Color('#ff6a55');
+  const swirlAt = { x: 0, y: 0, z: 0 };
+
+  const renderIdle = (t: number, gather = 0) => {
+    const s = preshowAt(t);
+    const g = smooth(gather);
+    const L = lerp(s.light, 1.1, g);
+    const pulse = s.pulse * (1 - g);
+    const calm = 1 - g;
+    arena.group.visible = true;
+
+    backdropMat.uniforms.uLight.value = 0.75 * L;
     backdropMat.uniforms.uTime.value = t;
-    backdropMat.uniforms.uWarm.value = 0.17 + 0.13 * Math.sin(t * 0.22);
-    hemi.intensity = 0.92;
-    key.intensity = 2.15;
-    rim.intensity = 1.55;
-    scene.environmentIntensity = 0.72;
-    goldMetal.emissiveIntensity = 0.19;
-    orbitA.position.set(Math.cos(t * 0.27) * (R + 2), 1.9, Math.sin(t * 0.27) * (R + 2));
-    orbitB.position.set(Math.cos(t * 0.27 + Math.PI) * (R + 2), -0.8, Math.sin(t * 0.27 + Math.PI) * (R + 2));
-    orbitA.intensity = 13;
-    orbitB.intensity = 13;
+    backdropMat.uniforms.uWarm.value = 0.12 + 0.25 * s.energy + 0.3 * g;
+    hemi.intensity = 0.16 + 0.42 * L;
+    key.intensity = 0.25 + 1.75 * L * L;
+    rim.intensity = 0.7 + 1.5 * L;
+    scene.environmentIntensity = 0.12 + 0.5 * L;
+    goldMetal.emissiveIntensity = 0.1 + 0.12 * L + 0.18 * pulse;
+    const oa = (s.u / 40) * Math.PI * 6;
+    orbitA.position.set(Math.cos(oa) * (R + 1.8), 1.9, Math.sin(oa) * (R + 1.8));
+    orbitB.position.set(-Math.cos(oa) * (R + 1.8), -1.2, -Math.sin(oa) * (R + 1.8));
+    orbitA.color.setHex(0x6fe39a).lerp(coral, s.coral);
+    orbitA.intensity = 16 * L + 14 * s.coral * pulse;
+    orbitB.intensity = 14 * L;
+
+    // Riflettori: si accendono uno per battito, disegnano incroci lenti, convergono all'arrivo del numero.
     beams.forEach((beam, i) => {
-      v1.set(Math.sin(t * 0.32 + i * 1.7) * 5, -2.0 + Math.sin(t * 0.28 + i) * 1.3, Math.cos(t * 0.2 + i * 2.1) * 2.5);
+      const sideX = beam.position.x < 0 ? 1 : -1;
+      v1.set(
+        sideX * (1.5 + 4.5 * Math.sin(s.u * 0.3142 + i * 1.1)) * (1 - 0.7 * s.heart),
+        ARENA.floor,
+        2.5 * Math.cos(s.u * 0.4712 + i * 2.1) + 1.5,
+      );
+      const on = beamOn(i, s.u);
+      arena.pool(i, v1.x, v1.z, on * L * calm);
+      v1.multiplyScalar(calm);
       beam.lookAt(v1);
       const mat = beam.material as THREE.ShaderMaterial;
-      mat.uniforms.uIntensity.value = 0.30 + 0.12 * Math.sin(t * 0.47 + i);
+      mat.uniforms.uIntensity.value = (0.24 + 0.16 * s.energy + 0.12 * pulse) * lerp(on, 1, g) * (high ? 1 : 1.25) + 0.55 * g;
       mat.uniforms.uTime.value = t;
     });
     dustMat.uniforms.uTime.value = t;
-    dustMat.uniforms.uSwirl.value = theta * 0.18;
-    dustMat.uniforms.uOpacity.value = high ? 0.45 : 0.57;
-    sweep.uniforms.uSweepStrength.value = 0;
+    dustMat.uniforms.uSwirl.value = s.theta * 0.05;
+    dustMat.uniforms.uOpacity.value = (high ? 0.32 : 0.5) * (0.4 + 0.6 * L);
 
-    medallion.visible = false;
+    // Il logo ufficiale: affiora girando nella navata, poi vola oltre la camera che avanza.
+    const near = dist.idle + 6;
+    const logoK = s.logo * (1 - smooth(Math.min(1, gather * 2.5)));
+    medallion.visible = logoK > 0.004;
+    logoPos.set(0, 0.95 + s.logoAway * 6.5, near);
+    if (medallion.visible) {
+      medallion.position.copy(logoPos);
+      medallion.position.z = near - (1 - Math.min(1, s.logo + s.logoAway)) * 5;
+      medallion.rotation.set(0.07 * Math.sin(s.u * 0.9) - s.logoAway * 0.9, -s.logoTurn * Math.PI * 0.62 + 0.2 * Math.sin((s.u - 5) * 0.62), 0);
+      medallion.scale.setScalar(Math.max(0.001, 0.35 + 0.65 * smooth(logoK)) * (logoK < 0.2 ? logoK * 5 : 1));
+    }
+    const pass = (from: number, dur: number) => { const k = progress(s.u, from, from + dur); return k > 0 && k < 1 ? k : 0; };
+    const k1 = pass(4.6, 1.5), k2 = pass(8.2, 1.4);
+    const k = k1 || k2;
+    sweep.uniforms.uSweepPos.value = lerp(-4.5, 5.5, k);
+    sweep.uniforms.uSweepStrength.value = 0.4 * Math.sin(k * Math.PI) * calm;
+
+    // La macchina
     countdownDigits.forEach(m => { m.visible = false; });
     machine.visible = true;
+    machine.position.y = 0;
     machine.scale.setScalar(1);
-    machine.rotation.set(0.10 + 0.06 * Math.sin(t * 0.18), t * 0.075, 0.035 * Math.sin(t * 0.21));
-    (glass.material as THREE.MeshPhysicalMaterial).opacity = 0.035;
-    (rimGlass.material as THREE.ShaderMaterial).uniforms.uIntensity.value = 0.85;
-    ringA.rotation.z = t * 0.21;
-    ringB.rotation.set(0.35, t * 0.17, 0.2);
-    ringC.rotation.set(-0.5, -t * 0.14, 1.1);
-    (machineGlow.material as THREE.SpriteMaterial).opacity = 0.22 + 0.06 * Math.sin(t * 0.29);
-    ballMat.color.setScalar(0.95);
+    machine.rotation.set(0, 0, 0);
+    const open = smooth(s.heart) * calm;
+    (glass.material as THREE.MeshPhysicalMaterial).opacity = 0.03 * (1 - open) * calm;
+    (rimGlass.material as THREE.ShaderMaterial).uniforms.uIntensity.value = (0.35 + 0.65 * L + 0.4 * pulse) * (1 - 0.85 * open);
+    // Per il cuore gli anelli scendono e diventano il suo podio; con l'arrivo del numero si stringono.
+    tintBalls(Math.round(open * 50) / 50);
+    // Nel cuore i numeri guardano la sala: palline satinate, o il riflesso cancella un tratto e il 68 sembra 63.
+    ballMat.clearcoat = lerp(1, 0.04, open);
+    ballMat.roughness = lerp(0.3, 0.72, open);
+    const spin = (s.u / 40) * Math.PI * 2;
+    const wide = 1 - 0.5 * g;
+    ringA.rotation.set(Math.PI / 2 + 0.16 * Math.sin(spin), 0, spin * 2);
+    ringB.rotation.set(0.35 + g * 3, spin * 3, 0.2);
+    ringC.rotation.set(-0.5, -spin * 2 - g * 4, 1.1);
+    [ringA, ringB, ringC].forEach((ring, i) => {
+      ring.scale.setScalar(wide * (1 + open * (0.28 * i - 0.2)));
+      ring.position.y = -open * (3.75 + 0.12 * i);
+      if (open > 0) ring.quaternion.slerp(flatQ, open);
+    });
+    const glowMat = machineGlow.material as THREE.SpriteMaterial;
+    glowMat.color.copy(C.green).lerp(C.gold, Math.min(1, s.energy * 0.8 + g)).lerp(coral, s.coral * 0.75 * calm);
+    glowMat.opacity = (0.08 + 0.12 * L + 0.1 * pulse) * (1 - 0.35 * s.energy) + 0.55 * g;
+    machineGlow.scale.setScalar(R * (3.5 + 0.2 * pulse)); // non arriva al pavimento, che lo taglierebbe di netto
+    ballMat.color.setScalar(0.45 + 0.5 * L);
     for (let i = 0; i < 90; i++) {
-      const o = orbits[i];
-      orbitPos(o, theta, t, v1);
-      e.set(o.spin.x * theta * 1.7 + o.phase, o.spin.y * theta * 2.1, o.spin.z * theta * 1.3);
-      q.setFromEuler(e);
-      m4.compose(v1, q, v2.set(1, 1, 1));
+      ballPose(i, t, s, gather, pose);
+      q.setFromEuler(e.set(pose.spinX, pose.spinY, 0, 'XYZ'));
+      if (pose.face > 0) q.slerp(faceQ.setFromEuler(e.set(pose.pitch, pose.yaw, 0, 'YXZ')), pose.face);
+      m4.compose(v1.set(pose.x, pose.y, pose.z), q, v2.setScalar(pose.scale));
       balls.setMatrixAt(i, m4);
     }
+    e.order = 'XYZ';
     balls.instanceMatrix.needsUpdate = true;
 
-    trails.visible = false;
-    hero.visible = false;
-    heroGlow.visible = false;
-    heroLight.intensity = 0;
-    spotBeam.visible = false;
-    numberRoot.visible = false;
-    sparks.visible = false;
-    confetti.visible = false;
-    shock1.visible = false;
-    shock2.visible = false;
-    shock3.visible = false;
+    // Camera: un solo piano sequenza, dalla navata alla macchina e ritorno.
+    const far = near + dist.logo * 1.25;
+    const d = lerp(lerp(far, dist.idle * s.zoom, s.nave), dist.idle * 0.8, easeInOutCubic(gather));
+    const az = s.azimuth * calm;
+    const el = lerp(s.elevation, 0.04, g);
+    camTarget.set(0, lerp(lerp(-0.35, -0.85, s.nave), 0, g), 0);
+    camera.position.set(Math.sin(az) * Math.cos(el) * d, Math.max(ARENA.floor + 0.8, camTarget.y + Math.sin(el) * d), Math.cos(az) * Math.cos(el) * d);
+    // In fondo alla navata lo sguardo resta orizzontale, così il logo è centrato.
+    camTarget.y = lerp(camera.position.y - 0.02 * d, camTarget.y, Math.max(s.nave, g));
+    camera.up.set(Math.sin(s.roll * calm), Math.cos(s.roll * calm), 0);
+    camera.lookAt(camTarget);
 
-    const distance = dist.vortex * (1.14 + 0.06 * Math.sin(t * 0.16));
-    const azimuth = 0.18 * Math.sin(t * 0.12);
-    camera.position.set(Math.sin(azimuth) * distance, 0.9 + 0.55 * Math.sin(t * 0.14), Math.cos(azimuth) * distance);
-    camera.up.set(0, 1, 0);
-    camera.lookAt(0, 0, 0);
-    if (composer && bloom) {
-      bloom.strength = 0.19 + 0.08 * Math.sin(t * 0.4) ** 2;
+    // Scie del vortice, quando accelera
+    const trailK = smooth(progress(s.omega, 1.8, 4.6)) * (1 - s.heart) * (1 - s.globe) * calm;
+    trails.visible = trailK > 0.01;
+    if (trails.visible) drawTrails(trailK, 0.012 * s.omega, (n, j) => {
+      const at = swirl((n * 7) % 90, s.theta - j * 0.012 * s.omega, t - j * 0.01, swirlAt);
+      return v1.set(at.x, at.y, at.z);
+    });
+
+    hero.visible = heroGlow.visible = spotBeam.visible = numberRoot.visible = sparks.visible = confetti.visible = false;
+    shock1.visible = shock2.visible = shock3.visible = false;
+    heroLight.position.set(0, 0, 0.5);
+    heroLight.intensity = 60 * g;
+
+    machine.updateMatrix();
+    arena.update(s, t, g, logoPos, machine.matrix, [ringA, ringB, ringC]);
+
+    if (composer && bloom && bloomOn) {
+      bloom.strength = 0.32 + 0.12 * pulse + 0.5 * g;
       composer.render();
     } else renderer.render(scene, camera);
+  };
+
+  const setPace = (scale: number, withBloom: boolean) => {
+    if (!withBloom && bloomOn) { bloomOn = false; composer?.dispose(); composer = null; bloom = null; }
+    if (scale !== renderScale) { renderScale = scale; resize(); }
   };
 
   const downgrade = () => {
@@ -1155,7 +1283,10 @@ export async function createShowEngine(canvas: HTMLCanvasElement, quality: Quali
   // Shader compilati prima dello show: niente scatti al primo fotogramma.
   for (const o of [medallion, machine, hero, numberRoot, confetti, spotBeam, trails, sparks, ...countdownDigits, shock1]) o.visible = true;
   try { await renderer.compileAsync(scene, camera); } catch { /* si compilano al primo uso */ }
+  // Un fotogramma di ciascuna modalità, fuori scena: nessuna compilazione quando arriva il primo numero.
+  render(SHOW.reveal + 0.3);
   render(0);
+  renderIdle(27);
 
   return {
     quality,
@@ -1163,6 +1294,7 @@ export async function createShowEngine(canvas: HTMLCanvasElement, quality: Quali
     shown,
     render,
     renderIdle,
+    setPace,
     resize,
     downgrade,
     dispose() {

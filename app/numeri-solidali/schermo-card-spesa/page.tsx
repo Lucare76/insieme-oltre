@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { subscribeToNumberChoices } from '../../../lib/numberDisplayChannel';
-import { drawingRule, formatContribution, type NumberCampaign } from '../../../lib/numberCampaign';
+import { contributionOffer, drawingRule, formatContribution, validContributionPricing, type NumberCampaign } from '../../../lib/numberCampaign';
 import { CinematicStage, ShowControls, useShowQueue } from '../CinematicShow';
 
 const REFRESH_MS = 15000;
@@ -72,7 +72,7 @@ export default function SchermoNumeriSolidali() {
     <CinematicStage queue={show} visible={displayVisible} connection={connection} />
     <header>
       <div><p className="eyebrow">INSIEME OLTRE ODV · Card spesa Decò · 25 €</p><h1>Un numero, un sorriso in più.</h1><p className="subtitle">Scegli un numero e sostieni le attività dell’associazione</p></div>
-      <div className="price"><strong>{campaign && Number.isInteger(campaign.contribution_cents) && campaign.contribution_cents > 0 ? formatContribution(campaign.contribution_cents) : '—'}</strong><span>per numero</span></div>
+      <div className="price"><strong>{validContributionPricing(campaign) ? formatContribution(campaign.contribution_cents) : '—'}</strong><span>per numero</span>{validContributionPricing(campaign) && campaign.bundle_size !== null && <small>{campaign.bundle_size} numeri a {formatContribution(campaign.bundle_price_cents!)}</small>}</div>
     </header>
     <div className="layout">
       <section className="board" aria-label="Disponibilità dei numeri">
@@ -98,7 +98,7 @@ export default function SchermoNumeriSolidali() {
       header{display:flex;justify-content:space-between;align-items:center;gap:20px;margin:0 auto 20px;max-width:1600px}
       .eyebrow{letter-spacing:.15em;font-weight:700;color:#f5ce70;margin:0 0 8px;font-size:clamp(13px,1.3vw,20px)}
       h1{font-size:clamp(27px,3.8vw,60px);line-height:1.04;margin:0;color:#fff}.subtitle{font-size:clamp(14px,1.5vw,23px);margin:8px 0 0;color:#ddede3}
-      .price{background:#f8d679;color:#173b2c;border-radius:20px;padding:12px 22px;display:grid;text-align:center;min-width:105px}.price strong{font-size:clamp(36px,4vw,62px);line-height:1}.price span{font-weight:700}
+      .price{background:#f8d679;color:#173b2c;border-radius:20px;padding:12px 22px;display:grid;text-align:center;min-width:105px}.price strong{font-size:clamp(36px,4vw,62px);line-height:1}.price span{font-weight:700}.price small{font-weight:800;font-size:clamp(14px,1.35vw,22px);white-space:nowrap;margin-top:8px;color:#24513a}
       .layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(220px,1fr);gap:20px;max-width:1600px;margin:auto}
       .board,aside{background:#f5f8ee;color:#173d2b;border-radius:24px;padding:clamp(16px,2vw,28px)}
       .board-header{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:16px}.board h2{margin:0;font-size:clamp(20px,2.2vw,32px);color:#173d2b}.board-header p{margin:5px 0 0;color:#496759}

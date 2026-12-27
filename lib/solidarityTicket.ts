@@ -9,6 +9,7 @@ export type SolidarityTicket = {
   contributionCents?: number;
   bundleSize?: number | null;
   bundlePriceCents?: number | null;
+  prize?: string;
 };
 
 /** Prepare one message only after an operator has confirmed the cash payment. */
@@ -30,7 +31,7 @@ export function solidarityTicketMessage(ticket: SolidarityTicket) {
       `Ciao ${name},`, "",
       `Numeri assegnati: ${numbers.map(n => String(n).padStart(2, "0")).join(", ")}`,
       `Importo ricevuto in contanti: ${formatContribution(total)}`, "",
-      ticket.campaign === 'cesta' ? `Premio: ${cardPrize}.` : "Premio: un panettone.",
+      ticket.campaign === 'cesta' ? `Premio: ${ticket.prize?.trim() || cardPrize}.` : "Premio: un panettone.",
       "Il ricavato è destinato alle attività di Insieme Oltre ODV.",
       drawingRule(ticket.drawOn === undefined ? (ticket.campaign === 'cesta' ? '2027-01-05' : '2026-12-22') : ticket.drawOn, ticket.drawMethod ?? 'napoli'),
       ...(ticket.drawMethod === 'napoli' || !ticket.drawMethod ? ["Se il primo numero estratto non è assegnato, si passa al successivo, seguendo l'ordine ufficiale di estrazione."] : []),

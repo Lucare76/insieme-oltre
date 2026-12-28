@@ -21,6 +21,7 @@ import {
   SESSION_TIMES_KEY,
 } from "./sessionTimeout";
 const GeneralLedger = dynamic(() => import("./GeneralLedger"));
+const AnnualReportPanel = dynamic(() => import("./AnnualReportPanel"));
 const AdvancesPanel = dynamic(() => import("./AdvancesPanel"));
 const ContentEditor = dynamic(() => import("./ContentEditor"));
 const FiscalCompliancePanel = dynamic(() => import("./FiscalCompliancePanel"));
@@ -546,7 +547,7 @@ export default function AreaSoci() {
     if (value === "contents" || value === "stories") setContentVisited(true);
     setTab(value);
     await run(async () => {
-      if (value === "register" || value === "fundraising") await load();
+      if (value === "register" || value === "fundraising" || value === "annual") await load();
       if (value === "members")
         setMembers((await (await api("members")).json()).items);
       if (value === "audit")
@@ -734,7 +735,7 @@ export default function AreaSoci() {
               </button>
               <span>{({
                 home: "Dashboard", register: "Contabilità", fundraising: "Raccolte fondi",
-                receipts: "Ricevute", fiscal: "Adempimenti fiscali", whatsapp: "WhatsApp", requests: "Richieste di accesso",
+                receipts: "Ricevute", annual: "Bilancio annuale", fiscal: "Adempimenti fiscali", whatsapp: "WhatsApp", requests: "Richieste di accesso",
                 contents: "Contenuti del sito", stories: "Storie delle famiglie", events: "Appuntamenti",
                 members: "Utenti e permessi", volunteers: "Candidature volontari", audit: "Storico operazioni",
               } as Record<string, string>)[tab] || "Area riservata"}</span>
@@ -772,6 +773,7 @@ export default function AreaSoci() {
             {tab === "whatsapp" && whatsappAllowed && <WhatsAppPanel api={api} owner={user.role === "owner"} />}
             {tab === "receipts" && write && <ReceiptsPanel api={api} />}
             {tab === "fiscal" && write && <FiscalCompliancePanel api={api} />}
+            {tab === "annual" && write && <AnnualReportPanel items={items} loaded={dataLoaded} onRefresh={loadDashboard} />}
             {tab === "fundraising" && <FundraisingPanel items={items} loaded={dataLoaded} onOpenAccounting={() => void openTab("register")} api={api} canWrite={Boolean(write)} onAccountingChange={load} />}
             {tab === "requests" && user.role === "owner" && (
               <AccessRequests api={api} onPending={setPending} />

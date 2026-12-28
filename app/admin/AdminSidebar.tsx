@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { AssociationRole } from "../../lib/accounting";
 
-type Section = "home" | "register" | "fundraising" | "receipts" | "fiscal" | "whatsapp" | "requests" | "contents" | "stories" | "events" | "volunteers" | "members" | "audit";
+type Section = "home" | "register" | "fundraising" | "receipts" | "annual" | "fiscal" | "whatsapp" | "requests" | "contents" | "stories" | "events" | "volunteers" | "members" | "audit";
 export type IconName = "home" | "wallet" | "heart" | "receipt" | "users" | "clipboard" | "chat" | "file" | "book" | "usercheck" | "shield" | "history" | "ideas" | "calendar" | "external" | "screen" | "close" | "story" | "menu" | "plus" | "minus" | "arrow";
 
 /** Icone a tratto, 18px con tratto 1,5: un solo set in tutto il gestionale. */
@@ -101,6 +101,7 @@ export function AdminSidebar({
      <SideButton tab={tab} onSelect={select} id="register" label="Contabilità" icon="wallet"/>
      <SideButton tab={tab} onSelect={select} id="fundraising" label="Raccolte fondi" icon="heart"/>
      {canWrite && <SideButton tab={tab} onSelect={select} id="receipts" label="Ricevute" icon="receipt"/>}
+     {canWrite && <SideButton tab={tab} onSelect={select} id="annual" label="Bilancio annuale" icon="book"/>}
      {canWrite && <SideButton tab={tab} onSelect={select} id="fiscal" label="Adempimenti fiscali" icon="file"/>}
     </Group>
     <Group label="Numeri Solidali">

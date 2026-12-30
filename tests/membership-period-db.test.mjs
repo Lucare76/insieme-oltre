@@ -17,7 +17,7 @@ test("migrazione 2026/27: quota esistente, chiave unica e scadenza", async()=>{
    ('11111111-1111-4111-8111-111111111111','soci','Mario Rossi','2026-10-17',null),
    ('22222222-2222-4222-8222-222222222222','soci','Anna Rossi','2026-10-17',null);
    insert into public.association_membership_fees(person_id,fee_year,amount_cents,paid_on) values('11111111-1111-4111-8111-111111111111',2026,2000,'2026-11-07');`);
-  await db.exec(readFileSync(new URL("../supabase/migrations/20261230163000_membership_period_2026_2027.sql",import.meta.url),"utf8"));
+  await db.exec(readFileSync(new URL("../supabase/migrations/20261230160256_membership_period_2026_2027.sql",import.meta.url),"utf8"));
   const cfg=(await db.query("select fee_year,due_on::text,enabled from public.association_fee_reminder_settings")).rows[0];
   assert.deepEqual(cfg,{fee_year:2026,due_on:"2027-12-31",enabled:true});
   await assert.rejects(db.exec("insert into public.association_fee_reminder_settings values(2027,'2027-12-31',true,now())"));

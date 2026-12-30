@@ -22,11 +22,12 @@ async function handle(request: Request) {
     }
     const project = validateProject(params.get("project"));
     const p = encodeURIComponent(project);
-    const [stocks, sales] = await Promise.all([
-      service(`/rest/v1/association_fundraising_stock?project=eq.${p}&select=project,product,total_units,min_price_cents&order=product`),
+    const [stocks, sales, adjustments] = await Promise.all([
+      service(`/rest/v1/association_fundraising_stock?project=eq.${p}&select=project,product,total_units,min_price_cents,inventory_adjustment_units&order=product`),
       service(`/rest/v1/association_fundraising_sales?project=eq.${p}&select=id,product,quantity,amount_cents,volunteer,sale_date,account,cancelled_at,created_at,existing_income,movement_id&order=created_at.desc&limit=1000`),
+      service(`/rest/v1/association_fundraising_inventory_adjustments?project=eq.${p}&select=id,product,before_units,counted_units,delta_units,reason,created_at&order=created_at.desc&limit=1000`),
     ]);
-    return reply({ stock: await stocks.json(), sales: await sales.json() });
+    return reply({ stock: await stocks.json(), sales: await sales.json(), adjustments: await adjustments.json() });
   }
   if (request.method !== "POST") throw new AssociationError("Metodo non consentito.", 405);
   const b = await jsonBody(request);
@@ -50,6 +51,19 @@ async function handle(request: Request) {
     return reply({ok:true,movement_id:await result.json()});
   }
   if (!validProduct(b.product)) throw new AssociationError("Prodotto non valido.");
+  if (b.action === "reconcile_stock") {
+    if (!uuid(b.id) || !Number.isInteger(b.expected_available) || Number(b.expected_available) < 0 ||
+        !Number.isInteger(b.counted) || Number(b.counted) < 0 || Number(b.counted) > 1000000 ||
+        typeof b.reason !== "string" || b.reason.trim().length < 10 || b.reason.trim().length > 500 ||
+        b.confirm !== true)
+      throw new AssociationError("Indica la giacenza contata, una motivazione e conferma la rettifica.");
+    const result = await service("/rest/v1/rpc/association_fundraising_reconcile_stock", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({p_id:b.id,p_project:project,p_product:b.product,
+        p_expected_available:b.expected_available,p_counted:b.counted,p_reason:b.reason.trim(),p_actor:user.id}),
+    });
+    return reply({ok:true,id:await result.json()});
+  }
   if (b.action === "stock") {
     if (!Number.isInteger(b.units) || Number(b.units) < 0 || Number(b.units) > 1000000)
       throw new AssociationError("Indica una quantità totale valida.");

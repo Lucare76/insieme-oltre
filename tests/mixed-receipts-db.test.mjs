@@ -16,7 +16,7 @@ test("Ricevuta mista: un numero, due movimenti, quota fiscale separata", {skip:!
       await db.exec(await readFile(new URL("../supabase/migrations/"+file,import.meta.url),"utf8"));
     // La colonna esiste già nel DB reale (anticipazioni/rimborsi).
     await db.exec("alter table public.association_movements add column if not exists financial boolean not null default false");
-    for (const file of ["20261223110000_fiscal_compliance.sql","20261230160000_association_mixed_receipt.sql"])
+    for (const file of ["20261223110000_fiscal_compliance.sql","20261230160252_association_mixed_receipt.sql"])
       await db.exec(await readFile(new URL("../supabase/migrations/"+file,import.meta.url),"utf8"));
     const actor="00000000-0000-0000-0000-000000000001";
     const id="00000000-0000-0000-0000-000000000002";

@@ -31,7 +31,8 @@ test("registrazione solo con conferma e validazione; PDF senza donazione",()=>{
  assert.match(pdf,/Codice fiscale del socio/);
  assert.match(pdf,/receiptNumber = "QA\/" \+ fee.fee_year \+ "\/" \+ fee.id.toUpperCase/);
  assert.match(route,/filename="ricevuta-quota-associativa-/);
- assert.match(ui,/Scarica ricevuta PDF/);
+ assert.match(ui,/onClick=\{\(\)=>void pdf\(fee\.id\)\}>Ricevuta PDF/);
  assert.match(pdf,/logo\.png/);
- assert.match(ui,/non è già stata registrata in Contabilità/);
+ assert.match(ui,/Confermo che la quota è stata realmente incassata e non è già stata registrata/);
+ assert.match(ui,/Non creare un\x27altra entrata per lo stesso importo/);
 });

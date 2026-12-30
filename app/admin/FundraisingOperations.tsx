@@ -2,7 +2,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { MixedFundraisingDelivery } from "./MixedFundraisingDelivery";
 type Product = "panettone" | "candela";
-type Stock = { project: string; product: Product; total_units: number; min_price_cents: number };
+type Stock = { project: string; product: Product; total_units: number; min_price_cents: number; inventory_adjustment_units?: number };
+type Adjustment = { id: string; product: Product; before_units: number; counted_units: number; delta_units: number; reason: string; created_at:string };
 type Sale = { id: string; product: Product; quantity: number; amount_cents: number; volunteer: string; sale_date: string; account: "cash" | "bank"; cancelled_at: string | null; created_at: string; existing_income: boolean; movement_id: string };
 type Receipt = {id:string;number:number;issued_on:string;amount_cents:number;name:string;description:string};
 const name: Record<Product, string> = { panettone: "Panettoni", candela: "Candele" };
@@ -28,6 +29,10 @@ export function FundraisingOperations({ project, api, canWrite, onAccountingChan
  };
  const [stock, setStock] = useState<Stock[]>([]);
  const [sales, setSales] = useState<Sale[]>([]);
+ const [adjustments,setAdjustments] = useState<Adjustment[]>([]);
+ const [adjustProduct,setAdjustProduct] = useState<Product>("panettone");
+ const [counted,setCounted] = useState("");
+ const [adjustReason,setAdjustReason] = useState("");
  const [loaded,setLoaded] = useState(false);
  const [busy,setBusy] = useState(false);
  const [message,setMessage] = useState("");
@@ -41,8 +46,8 @@ export function FundraisingOperations({ project, api, canWrite, onAccountingChan
  const [units,setUnits] = useState("0");
  const refresh = useCallback(async () => {
   const r = await api("fundraising?project="+encodeURIComponent(project));
-  const data = await r.json() as {stock:Stock[],sales:Sale[]};
-  setStock(data.stock); setSales(data.sales); setLoaded(true);
+  const data = await r.json() as {stock:Stock[],sales:Sale[],adjustments?:Adjustment[]};
+  setStock(data.stock); setSales(data.sales); setAdjustments(data.adjustments??[]); setLoaded(true);
  },[project,api]);
  useEffect(()=>{ let active=true; queueMicrotask(()=>{setLoaded(false); setMessage("");});
   void refresh().catch(e=>{if(active)setMessage(e instanceof Error?e.message:"Impossibile caricare le consegne.");});
@@ -50,7 +55,11 @@ export function FundraisingOperations({ project, api, canWrite, onAccountingChan
  },[refresh]);
  const sold = (p:Product) => sales.filter(s=>s.product===p && !s.cancelled_at).reduce((n,s)=>n+s.quantity,0);
  const total = (p:Product) => stock.find(s=>s.product===p)?.total_units ?? 0;
- const available = (p:Product) => total(p)-sold(p);
+ const adjustment = (p:Product) => stock.find(s=>s.product===p)?.inventory_adjustment_units ?? 0;
+ const available = (p:Product) => total(p)+adjustment(p)-sold(p);
+ const minReceived = (p:Product) => Math.max(0,sold(p)-adjustment(p));
+ const countedNumber=Number(counted);
+ const canAdjust=counted.trim()!=="" && Number.isInteger(countedNumber) && countedNumber>=0 && countedNumber<=1000000 && available(adjustProduct)>=0 && stock.some(s=>s.product===adjustProduct) && countedNumber!==available(adjustProduct) && adjustReason.trim().length>=10 && adjustReason.trim().length<=500;
  const doAction = async (payload:Record<string,unknown>, success:string) => {
   if(busy)return false;
   setBusy(true);setMessage("");
@@ -83,7 +92,7 @@ export function FundraisingOperations({ project, api, canWrite, onAccountingChan
     {(["panettone","candela"] as Product[]).map(p=><div key={p}>
      <span>{name[p]} disponibili</span>
      <strong>{available(p)} / {total(p)}</strong>
-     <small>Consegnati: {sold(p)}</small>
+     <small>Consegnati: {sold(p)}{adjustment(p)!==0 && <> · Rettifiche: {adjustment(p)>0?"+":""}{adjustment(p)}</>}</small>
     </div>)}
    </div>
    {canWrite && <>
@@ -129,17 +138,43 @@ export function FundraisingOperations({ project, api, canWrite, onAccountingChan
     </>}
     <details style={{marginTop:24}}>
      <summary><strong>Gestisci quantità disponibili</strong></summary>
-     <p>Inserisci il totale dei prodotti ricevuti dall'associazione, non soltanto quelli rimasti. Le consegne vengono sottratte automaticamente. L'acquisto va registrato come spesa nella Contabilità.</p>
+     <p>Inserisci il totale dei prodotti ricevuti dall'associazione, non soltanto quelli rimasti. Le consegne e le rettifiche vengono conteggiate automaticamente. L'acquisto va registrato come spesa nella Contabilità.</p>
      <form onSubmit={e=>{e.preventDefault();void doAction({action:"stock",product:stockProduct,units:Number(units)},"Disponibilità aggiornata.");}}>
       <div className="soci-grid">
        <label>Prodotto<select value={stockProduct} onChange={e=>{const p=e.target.value as Product;setStockProduct(p);setUnits(String(total(p)));}}>
         <option value="panettone">Panettoni</option><option value="candela">Candele</option>
        </select></label>
-       <label>Totale prodotti ricevuti<input type="number" min={sold(stockProduct)} max={1000000} step={1} required value={units} onChange={e=>setUnits(e.target.value)}/></label>
+       <label>Totale prodotti ricevuti<input type="number" min={minReceived(stockProduct)} max={1000000} step={1} required value={units} onChange={e=>setUnits(e.target.value)}/></label>
       </div>
-      <button type="submit" disabled={busy || !Number.isInteger(Number(units)) || Number(units)<sold(stockProduct)}>Aggiorna disponibilità</button>
+      <button type="submit" disabled={busy || !Number.isInteger(Number(units)) || Number(units)<minReceived(stockProduct)}>Aggiorna disponibilità</button>
      </form>
     </details>
+    <details style={{marginTop:24}}>
+     <summary><strong>Rettifica inventariale (senza incasso)</strong></summary>
+     <p>Indica la quantità effettivamente disponibile dopo il conteggio. Le differenze (ad esempio omaggi non registrati) restano separate dalle consegne, dalle ricevute e dalla contabilità.</p>
+     <form onSubmit={async e=>{
+      e.preventDefault();if(!canAdjust||busy)return;
+      if(!window.confirm(`Confermi la rettifica di ${name[adjustProduct]} da ${available(adjustProduct)} a ${countedNumber} disponibili, senza modificare incassi o ricevute?`))return;
+      if(await doAction({action:"reconcile_stock",id:crypto.randomUUID(),product:adjustProduct,expected_available:available(adjustProduct),counted:countedNumber,reason:adjustReason,confirm:true},"Rettifica inventariale registrata, nessun incasso modificato.")){setCounted("");setAdjustReason("");}
+     }}>
+      <div className="soci-grid">
+       <label>Prodotto<select value={adjustProduct} onChange={e=>{setAdjustProduct(e.target.value as Product);setCounted("");}}>
+        <option value="panettone">Panettoni</option><option value="candela">Candele</option>
+       </select></label>
+       <label>Giacenza fisica contata<input type="number" min={0} max={1000000} step={1} required value={counted} onChange={e=>setCounted(e.target.value)}/></label>
+       <label>Motivazione<input required minLength={10} maxLength={500} value={adjustReason} onChange={e=>setAdjustReason(e.target.value)} placeholder="Es. verifica fisica / omaggi"/></label>
+      </div>
+      <p>Disponibilità registrata: <strong>{available(adjustProduct)}</strong>{counted.trim()!=="" && Number.isInteger(countedNumber) && <> · Differenza: <strong>{countedNumber-available(adjustProduct)}</strong></>}</p>
+      <button type="submit" disabled={busy||!canAdjust}>Registra rettifica</button>
+     </form>
+    </details>
+   </>}
+   {adjustments.length>0&&<>
+    <h4 style={{marginTop:24}}>Rettifiche inventariali</h4>
+    <div className="soci-table-wrap"><table>
+     <thead><tr><th>Data</th><th>Prodotto</th><th>Prima</th><th>Conteggiati</th><th>Differenza</th><th>Motivo</th></tr></thead>
+     <tbody>{adjustments.map(a=><tr key={a.id}><td>{new Date(a.created_at).toLocaleDateString("it-IT",{timeZone:"Europe/Rome"})}</td><td>{name[a.product]}</td><td>{a.before_units}</td><td>{a.counted_units}</td><td>{a.delta_units>0?"+":""}{a.delta_units}</td><td>{a.reason}</td></tr>)}</tbody>
+    </table></div>
    </>}
    <h4 style={{marginTop:24}}>Ultime consegne</h4>
    {!sales.length?<p>Nessuna consegna registrata.</p>:

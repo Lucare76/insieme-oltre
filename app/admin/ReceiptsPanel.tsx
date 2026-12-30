@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { movementText } from "../../lib/movementText";
-import type { Movement } from "../../lib/accounting";
+import { parseCents, type Movement } from "../../lib/accounting";
 import { receiptTitle, type Receipt } from "../../lib/receipts";
 import MembershipReceiptForm from "./MembershipReceiptForm";
 type Api = (path: string, init?: RequestInit) => Promise<Response>;
@@ -51,6 +51,8 @@ export default function ReceiptsPanel({ api }: { api: Api }) {
   const [email, setEmail] = useState("");
   const [selectedMovement, setSelectedMovement] = useState("");
   const [description, setDescription] = useState("");
+  const [donationAmount, setDonationAmount] = useState("");
+  const [donationMovementId, setDonationMovementId] = useState("");
   const [previewed, setPreviewed] = useState(false);
   const [requestId, setRequestId] = useState("");
   const [sending, setSending] = useState<Receipt | null>(null);
@@ -140,6 +142,8 @@ export default function ReceiptsPanel({ api }: { api: Api }) {
       !issuedMovementIds.has(m.id) &&
       !items.some((r) => r.movement_id === m.id && !r.cancelled),
   );
+  const selectedIncome = incomes.find(m => m.id === selectedMovement);
+  const donationCents = parseCents(donationAmount);
   return (
     <section className="soci-card" aria-label="Ricevute">
       <div className="soci-toolbar">
@@ -164,6 +168,8 @@ export default function ReceiptsPanel({ api }: { api: Api }) {
             setEmail("");
             setSelectedMovement("");
             setDescription("");
+            setDonationAmount("");
+            setDonationMovementId("");
             setSource("new");
             setPayment("bank_transfer");
           }}
@@ -210,6 +216,8 @@ export default function ReceiptsPanel({ api }: { api: Api }) {
               value={type}
               onChange={(e) => {
                 setType(e.target.value);
+                setDonationAmount("");
+                setDonationMovementId("");
                 setPreviewed(false);
               }}
             >
@@ -295,6 +303,8 @@ export default function ReceiptsPanel({ api }: { api: Api }) {
             <select value={source} onChange={(e) => {
               setSource(e.target.value);
               setSelectedMovement("");
+              setDonationAmount("");
+              setDonationMovementId("");
               setDescription("");
               setPreviewed(false);
             }}>
@@ -346,6 +356,8 @@ export default function ReceiptsPanel({ api }: { api: Api }) {
               <select name="movement_id" required value={selectedMovement} onChange={e => {
                 const movement = incomes.find(m => m.id === e.target.value);
                 setSelectedMovement(e.target.value);
+                setDonationAmount("");
+                setDonationMovementId("");
                 setDescription(movement?.fundraising_description || movementText(movement?.description));
                 if (movement?.category === "Raccolta fondi" || movement?.fundraising_description) setType("fundraising");
                 if (movement) setPayment(movement.account === "cash" ? "cash" : "bank_transfer");
@@ -364,6 +376,33 @@ export default function ReceiptsPanel({ api }: { api: Api }) {
             </label>
           )}
 
+          {type === "fundraising" && source === "existing" && selectedIncome?.category === "Raccolta fondi" && (
+            <>
+              <label>
+                Donazione libera aggiuntiva (€) — facoltativa
+                <input name="donation_amount" inputMode="decimal" maxLength={11} value={donationAmount} placeholder="Es. 10,00" onChange={e => setDonationAmount(e.target.value)} />
+              </label>
+              {donationAmount.trim() && <>
+                <label>
+                  Contabilizzazione della donazione
+                  <select name="donation_movement_id" value={donationMovementId} onChange={e => {
+                    setDonationMovementId(e.target.value);
+                    const donation = incomes.find(m => m.id === e.target.value);
+                    if (donation) setDonationAmount((donation.amount_cents / 100).toFixed(2).replace(".", ","));
+                  }}>
+                    <option value="">Registra una nuova donazione</option>
+                    {incomes.filter(m => {
+                      const sale = incomes.find(x => x.id === selectedMovement);
+                      return m.category === "Donazioni" && m.date === sale?.date && m.account === sale?.account;
+                    }).map(m => <option key={m.id} value={m.id}>{money(m.amount_cents)} · {movementText(m.description)}</option>)}
+                  </select>
+                </label>
+                {donationCents && <p><strong>{money(selectedIncome.amount_cents)} raccolta fondi + {money(donationCents)} donazione = {money(selectedIncome.amount_cents + donationCents)} totale</strong></p>}
+                <label className="soci-check"><input name="donation_confirmed" type="checkbox" required />Confermo che la donazione è libera, spontanea e non è il prezzo dei beni.</label>
+                <p>Un’unica ricevuta per i beni e la libera donazione. La donazione deve essere spontanea e indipendente dai beni ricevuti. Se l’hai già registrata, selezionala per non duplicarla. Il pagamento deve essere unico, con la stessa data e lo stesso conto.</p>
+              </>}
+            </>
+          )}
           <label>
             Nome e cognome / ragione sociale
             <input name="name" required maxLength={120} />
@@ -599,7 +638,7 @@ export default function ReceiptsPanel({ api }: { api: Api }) {
                     {r.cancelled && <strong> · Annullata</strong>}
                   </td>
                   <td>{r.data.name}</td>
-                  <td>{receiptTitle(r.data.type)}</td>
+                  <td>{receiptTitle(r.data.type, r.data.donation_amount_cents)}</td>
                   <td>{money(r.amount_cents)}</td>
                   <td>
                     {labels[r.mail_status]}

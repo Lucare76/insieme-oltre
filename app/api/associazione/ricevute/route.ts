@@ -8,6 +8,7 @@ import {
 } from "../../../../lib/associationServer";
 import {
   receiptData,
+  additionalDonation,
   receiptIncome,
   receiptTitle,
   type Issuer,
@@ -86,11 +87,12 @@ async function issuedMovementIds(): Promise<string[]> {
   for (let offset = 0; ; offset += pageSize) {
     const page = (await (
       await service(
-        `/rest/v1/association_receipts?select=movement_id&cancelled=eq.false&order=number.asc&offset=${offset}&limit=${pageSize}`,
+        `/rest/v1/association_receipts?select=movement_id,data&cancelled=eq.false&order=number.asc&offset=${offset}&limit=${pageSize}`,
       )
-    ).json()) as { movement_id: string }[];
+    ).json()) as { movement_id: string; data?: {donation_movement_id?: string} }[];
     for (const receipt of page) {
       if (uuid(receipt.movement_id)) ids.add(receipt.movement_id);
+      if (receipt.data?.donation_movement_id && uuid(receipt.data.donation_movement_id)) ids.add(receipt.data.donation_movement_id);
     }
     if (page.length < pageSize) break;
   }
@@ -209,8 +211,22 @@ async function handle(request: Request) {
       throw new AssociationError("Per questo incasso scegli Raccolta fondi con consegna di beni.");
     const issuer = issuerConfig();
     let data;
+    let donation: number | undefined;
+    let donationMovement: Movement | undefined;
     try {
       data = receiptData(body, movement);
+      donation = additionalDonation(body, movement);
+      if (body.donation_movement_id) {
+        if (!donation || !uuid(body.donation_movement_id)) throw new Error("Seleziona la donazione registrata.");
+        const [existing] = (await (await service(`/rest/v1/association_movements?id=eq.${body.donation_movement_id}&select=*`)).json()) as Movement[];
+        if (!existing || existing.kind !== "income" || existing.cancelled || existing.financial || existing.category !== "Donazioni" || existing.date !== movement.date || existing.account !== movement.account || existing.amount_cents !== donation)
+          throw new Error("La donazione già registrata deve avere la stessa data, conto e importo indicato.");
+        donationMovement = existing;
+      }
+      if (donation) {
+        if (body.donation_confirmed !== "on" && body.donation_confirmed !== true) throw new Error("Conferma la natura libera della donazione.");
+        data = {...data, donation_amount_cents: donation};
+      }
     } catch (e) {
       throw new AssociationError((e as Error).message);
     }
@@ -228,7 +244,7 @@ async function handle(request: Request) {
           movement_id: movement.id,
           data,
           issuer,
-          amount_cents: movement.amount_cents,
+          amount_cents: movement.amount_cents + (donation ?? 0),
           payment_date: movement.date,
           cancelled: false,
           cancellation_reason: null,
@@ -255,7 +271,7 @@ async function handle(request: Request) {
       throw new AssociationError("Identificativo richiesta mancante.");
     const result = await (
       await service(
-        source === "new"
+        donation ? "/rest/v1/rpc/association_issue_mixed_receipt" : source === "new"
           ? "/rest/v1/rpc/association_issue_receipt_with_income"
           : "/rest/v1/rpc/association_issue_receipt",
         {
@@ -266,6 +282,7 @@ async function handle(request: Request) {
             ...(source === "new"
               ? { p_income: income }
               : { p_movement: movement.id, p_version: movement.version }),
+            ...(donation ? {p_donation: donationMovement?.id ?? null, p_donation_version: donationMovement?.version ?? null} : {}),
             p_actor: user.id,
             p_data: data,
             p_issuer: issuer,
@@ -350,7 +367,7 @@ async function handle(request: Request) {
         sender: { name: "Insieme Oltre", email: config.from },
         to: [{ email: r.data.email, name: r.data.name }],
         subject: `Ricevuta ${r.number}/${r.issued_on.slice(0, 4)} - Insieme Oltre`,
-        textContent: `Gentile ${r.data.name},\n\nin allegato trovi la ${receiptTitle(r.data.type).toLowerCase()} n. ${r.number}/${r.issued_on.slice(0, 4)}.\n\nGrazie per il tuo sostegno.\n${r.issuer.name}`,
+        textContent: `Gentile ${r.data.name},\n\nin allegato trovi la ${receiptTitle(r.data.type, r.data.donation_amount_cents).toLowerCase()} n. ${r.number}/${r.issued_on.slice(0, 4)}.\n\nGrazie per il tuo sostegno.\n${r.issuer.name}`,
         attachment: [
           {
             name: `ricevuta-${r.number}-${r.issued_on.slice(0, 4)}.pdf`,

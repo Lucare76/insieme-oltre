@@ -81,6 +81,7 @@ export function FundraisingOperations({ project, api, canWrite, onAccountingChan
  return <section className="soci-card" aria-label="Gestione consegne solidali">
   <h3>Gestione prodotti e consegne</h3>
   <p>Registra qui una consegna: l'incasso entra automaticamente nella Contabilità e nel rendiconto. Non registrarlo una seconda volta.</p>
+  <p>Se il versante lascia anche una donazione libera, registra solo il contributo dei beni qui. In Ricevute, collega l’incasso e compila «Donazione libera aggiuntiva» per emettere un unico documento.</p>
   {!loaded ? <div role="status">
    <p>{message ? "Impossibile caricare le giacenze." : "Caricamento giacenze…"}</p>
    {message && <button type="button" disabled={busy} onClick={() => {

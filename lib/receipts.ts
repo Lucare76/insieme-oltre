@@ -43,6 +43,7 @@ export type ReceiptData = {
   description: string;
   payment: "bank_transfer" | "cash" | "card";
   reference: string;
+  donation_amount_cents?: number;
 };
 export type Issuer = {
   name: string;
@@ -55,6 +56,7 @@ export type Receipt = {
   number: number;
   issued_on: string;
   movement_id: string;
+  donation_movement_id?: string | null;
   data: ReceiptData;
   issuer: Issuer;
   amount_cents: number;
@@ -64,8 +66,8 @@ export type Receipt = {
   mail_status: "pending" | "sending" | "sent" | "unknown";
   sent_at: string | null;
 };
-export const receiptTitle = (type: ReceiptData["type"]) =>
-  type === "donation"
+export const receiptTitle = (type: ReceiptData["type"], donationAmount?: number) =>
+  donationAmount ? "Ricevuta per raccolta fondi ed erogazione liberale" : type === "donation"
     ? "Ricevuta di erogazione liberale"
     : "Ricevuta di partecipazione alla raccolta fondi";
 export function receiptData(
@@ -135,3 +137,14 @@ export const paymentLabel = (value: ReceiptData["payment"]) =>
   ({ bank_transfer: "Bonifico bancario", cash: "Contanti", card: "Carta" })[
     value
   ];
+
+/** La quota libera è distinta dal corrispettivo dei beni. I centesimi sono interi. */
+export function additionalDonation(body: Record<string, unknown>, movement: Movement): number | undefined {
+  if (body.donation_amount == null || body.donation_amount === "") return undefined;
+  if (body.type !== "fundraising" || body.source !== "existing" || movement.category !== "Raccolta fondi")
+    throw new Error("Per la ricevuta mista seleziona un incasso della raccolta fondi già registrato.");
+  const amount = parseCents(body.donation_amount);
+  if (!amount || !Number.isSafeInteger(amount + movement.amount_cents))
+    throw new Error("Importo della donazione non valido.");
+  return amount;
+}

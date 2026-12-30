@@ -17,8 +17,8 @@ async function handle(request: Request) {
     if (params.get("view") === "receipts") {
       await authorize(request, true);
       const response = await service("/rest/v1/association_receipts?cancelled=eq.false&data->>type=eq.fundraising&select=id,number,issued_on,amount_cents,data,movement_id&order=issued_on.desc,number.desc&limit=1000");
-      const receipts = await response.json() as {id:string;number:number;issued_on:string;amount_cents:number;movement_id:string;data:{name?:string;description?:string}}[];
-      return reply({receipts:receipts.map(r=>({id:r.id,number:r.number,issued_on:r.issued_on,amount_cents:r.amount_cents,name:r.data?.name||"",description:r.data?.description||""}))});
+      const receipts = await response.json() as {id:string;number:number;issued_on:string;amount_cents:number;movement_id:string;data:{name?:string;description?:string;donation_amount_cents?:number}}[];
+      return reply({receipts:receipts.filter(r=>!r.data?.donation_amount_cents).map(r=>({id:r.id,number:r.number,issued_on:r.issued_on,amount_cents:r.amount_cents,name:r.data?.name||"",description:r.data?.description||""}))});
     }
     const project = validateProject(params.get("project"));
     const p = encodeURIComponent(project);

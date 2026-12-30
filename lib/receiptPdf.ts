@@ -81,7 +81,7 @@ export async function receiptPdf(receipt: Receipt, preview = false) {
       ? "ANTEPRIMA - DOCUMENTO NON EMESSO"
       : receipt.cancelled
         ? "RICEVUTA ANNULLATA"
-        : receiptTitle(receipt.data.type),
+        : receiptTitle(receipt.data.type, receipt.data.donation_amount_cents),
     15,
     true,
   );
@@ -99,6 +99,11 @@ export async function receiptPdf(receipt: Receipt, preview = false) {
     15,
     true,
   );
+  if (receipt.data.donation_amount_cents) {
+    const format = (cents: number) => (cents / 100).toLocaleString("it-IT", {style: "currency", currency: "EUR"});
+    line(`Partecipazione alla raccolta fondi: ${format(receipt.amount_cents - receipt.data.donation_amount_cents)}`);
+    line(`Erogazione liberale aggiuntiva: ${format(receipt.data.donation_amount_cents)}`);
+  }
   line(`Data incasso: ${receipt.payment_date.split("-").reverse().join("/")}`);
   line(`Pagamento: ${paymentLabel(receipt.data.payment)}`);
   if (receipt.data.reference) line(`Riferimento: ${receipt.data.reference}`);
@@ -110,6 +115,10 @@ export async function receiptPdf(receipt: Receipt, preview = false) {
       ? "Versamento liberale senza corrispettivo né consegna di beni o servizi."
       : "Partecipazione alla raccolta fondi con consegna dei beni descritti.",
   );
+  if (receipt.data.donation_amount_cents) {
+    line("La sola erogazione liberale aggiuntiva è volontaria, senza beni o servizi in cambio.");
+    line("La quota relativa ai beni non è attestata come erogazione liberale.");
+  }
   line("Il documento attesta l’incasso e non costituisce fattura.");
   line(
     "Non attesta automaticamente il diritto a detrazioni o deduzioni fiscali.",

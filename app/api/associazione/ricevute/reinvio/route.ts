@@ -1,3 +1,4 @@
+import { membershipYearLabel } from "../../../../../lib/membershipPeriod";
 import { authorize, AssociationError, jsonBody, privateHeaders, service, uuid } from "../../../../../lib/associationServer";
 import { contactMailConfig } from "../../../../../lib/contactMail";
 import { receiptPdf } from "../../../../../lib/receiptPdf";
@@ -56,8 +57,8 @@ async function handle(req:Request) {
     if(!recipient)throw new AssociationError("Indirizzo ufficiale mancante nella rubrica soci.",409);
     try { pdf=await membershipFeePdf({...fee,full_name:person.full_name,fiscal_code:person.fiscal_code}); }
     catch {throw new AssociationError("Ricevuta PDF non generabile: verifica i dati dell'associazione.",503);}
-    subject="Reinvio ricevuta quota associativa "+fee.fee_year+" — Insieme Oltre ODV";
-    message="Come richiesto, inviamo nuovamente la ricevuta relativa alla quota associativa "+fee.fee_year+
+    subject="Reinvio ricevuta quota associativa "+membershipYearLabel(fee.fee_year)+" — Insieme Oltre ODV";
+    message="Come richiesto, inviamo nuovamente la ricevuta relativa alla quota associativa "+membershipYearLabel(fee.fee_year)+
       ", già registrata. Non si tratta di un nuovo versamento.";
     filename="ricevuta-quota-"+fee.fee_year+"-"+fee.id.slice(0,8)+".pdf";
   }else{

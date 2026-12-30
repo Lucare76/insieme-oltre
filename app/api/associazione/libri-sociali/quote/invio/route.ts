@@ -1,3 +1,4 @@
+import { membershipYearLabel } from "../../../../../../lib/membershipPeriod";
 import { authorize, AssociationError, jsonBody, privateHeaders, service, uuid } from "../../../../../../lib/associationServer";
 import { membershipFeePdf } from "../../../../../../lib/membershipFeePdf";
 import { contactMailConfig } from "../../../../../../lib/contactMail";
@@ -66,8 +67,8 @@ async function handle(req:Request) {
       body:JSON.stringify({
         sender:{name:"Insieme Oltre ODV",email:config.from},
         to:[{email,name:person.full_name}],
-        subject:"Ricevuta quota associativa "+fee.fee_year+" — Insieme Oltre ODV",
-        textContent:"Gentile "+person.full_name+",\n\nin allegato trovi la ricevuta relativa alla quota associativa "+fee.fee_year+
+        subject:"Ricevuta quota associativa "+membershipYearLabel(fee.fee_year)+" — Insieme Oltre ODV",
+        textContent:"Gentile "+person.full_name+",\n\nin allegato trovi la ricevuta relativa alla quota associativa "+membershipYearLabel(fee.fee_year)+
           ", versata il "+fee.paid_on.split("-").reverse().join("/")+".\n\n"+
           "Questa quota non costituisce una donazione fiscalmente agevolata.\n\nInsieme Oltre ODV",
         attachment:[{name:"ricevuta-quota-"+fee.fee_year+".pdf",content:pdf.toString("base64")}]

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 
-type Result = { valid: boolean; message: string; year?: number; code?: string };
+type Result = { valid: boolean; message: string; year?: number; year_label?: string; valid_until?: string; code?: string };
 
 export default function Page() {
   const [result, setResult] = useState<Result | null>(null);
@@ -34,7 +34,8 @@ export default function Page() {
       {!result ? <p role="status">Verifica in corso…</p> : <>
         <h2 style={{ color: result.valid ? "#1e724f" : "#9b3b2e" }}>{result.valid ? "Tessera valida" : "Tessera non valida"}</h2>
         <p role="status">{result.message}</p>
-        {result.year && <p>Anno associativo: <strong>{result.year}</strong></p>}
+        {result.year && <p>Anno associativo: <strong>{result.year_label || result.year}</strong></p>}
+        {result.valid_until && <p>Termine del periodo associativo: <strong>{result.valid_until.split("-").reverse().join("/")}</strong></p>}
         {result.code && <p>Codice: <strong>{result.code}</strong></p>}
       </>}
       <p><Link href="/">Torna al sito di Insieme Oltre</Link></p>

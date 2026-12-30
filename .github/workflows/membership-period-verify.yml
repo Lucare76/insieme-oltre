@@ -1,0 +1,24 @@
+name: Verifica anno associativo
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "lib/membershipPeriod.ts"
+      - "lib/membershipCard.ts"
+      - "supabase/migrations/*membership_period*.sql"
+      - "tests/membership-period*.test.mjs"
+      - ".github/workflows/membership-period-verify.yml"
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - name: Verifica periodo e database isolato
+        run: node --experimental-strip-types --test tests/membership-period.test.mjs tests/membership-period-db.test.mjs tests/digital-membership-card-contract.test.mjs tests/membership-fees-contract.test.mjs tests/membership-reminders-contract.test.mjs tests/receipt-membership-ui-contract.test.mjs

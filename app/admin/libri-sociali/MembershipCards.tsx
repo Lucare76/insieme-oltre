@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { currentMembershipYear, membershipYearLabel, membershipYearOptions } from "../../../lib/membershipPeriod";
 import { membershipCardCode, canIssueMembershipCard, todayInRome } from "../../../lib/membershipCard";
 import { uppercasePersonName } from "../../../lib/personName";
 
@@ -120,7 +121,7 @@ async function renderCard(person: Required<Pick<Person, "id" | "full_name" | "ad
   ctx.fillText(person.admitted_on.split("-").reverse().join("/"), 380, 700);
 
   rect(ctx, 76, 728, 568, 52, 26, "#eaf4ed");
-  drawCentered(ctx, "ANNO ASSOCIATIVO " + year, 763, "bold 23px Arial, sans-serif", "#225b45");
+  drawCentered(ctx, "ANNO ASSOCIATIVO " + membershipYearLabel(year), 763, "bold 23px Arial, sans-serif", "#225b45");
 
   const url = SITE + "/verifica-tessera?codice=" + encodeURIComponent(person.id) + "&anno=" + year;
   const qr = await import("qrcode");
@@ -158,7 +159,7 @@ async function renderCard(person: Required<Pick<Person, "id" | "full_name" | "ad
 }
 
 export default function MembershipCards({ people }: Props) {
-  const current = Number(todayInRome().slice(0, 4));
+  const current = currentMembershipYear(todayInRome());
   const [year, setYear] = useState(current);
   const [selected, setSelected] = useState("");
   const [image, setImage] = useState("");
@@ -206,7 +207,7 @@ export default function MembershipCards({ people }: Props) {
     <div className="soci-filters">
       <label>Anno associativo
         <select value={year} onChange={event => { setYear(Number(event.target.value)); setSelected(""); setImage(""); setMessage(""); }}>
-          {[current, current + 1].map(value => <option key={value} value={value}>{value}</option>)}
+          {membershipYearOptions(todayInRome(), false).map(value => <option key={value} value={value}>{membershipYearLabel(value)}</option>)}
         </select>
       </label>
       <label>Seleziona socio

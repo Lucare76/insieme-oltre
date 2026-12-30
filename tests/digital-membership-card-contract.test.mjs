@@ -23,5 +23,5 @@ test("verifica pubblica non espone dati anagrafici e rifiuta tessere scadute", (
   assert.match(verify, /isMembershipCardValid/);
   assert.doesNotMatch(verify, /select=full_name|select=\*/);
   assert.match(util, /person\.ended_on >= today/);
-  assert.match(util, /Number\(today\.slice\(0, 4\)\) === year/);
+  assert.match(util, /membershipDateInPeriod\(year, today\)/);
 });

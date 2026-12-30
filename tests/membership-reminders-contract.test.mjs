@@ -28,5 +28,5 @@ test("scadenza per anno con attivazione espressa e tabelle protette",()=>{
  assert.match(sql,/enable row level security/g);
  assert.match(sql,/revoke all on public\.association_fee_reminder_settings,public\.association_fee_reminder_deliveries from public,anon,authenticated/);
  assert.match(api,/b\.confirm!==true/);
- assert.match(api,/b\.due_on\.startsWith\(year\+"-"\)/);
+ assert.match(api,/membershipDateInPeriod\(year,b\.due_on\)/);
 });

@@ -1,4 +1,5 @@
 "use client";
+import { currentMembershipYear, membershipYearLabel, membershipYearOptions } from "../../lib/membershipPeriod";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -26,7 +27,7 @@ function download(blob: Blob, filename: string) {
  * per le quote esistenti viene riscaricato il PDF senza una nuova entrata.
  */
 export default function MembershipReceiptForm({ api, onClose }: { api: Api; onClose: () => void }) {
-  const [year, setYear] = useState(() => Number(localToday().slice(0, 4)));
+  const [year, setYear] = useState(() => currentMembershipYear(localToday()));
   const [data, setData] = useState<FeesData | null>(null);
   const [mode, setMode] = useState<"new" | "existing">("new");
   const [personId, setPersonId] = useState("");
@@ -125,7 +126,7 @@ export default function MembershipReceiptForm({ api, onClose }: { api: Api; onCl
       <p>Questa ricevuta è distinta dalle donazioni. Puoi registrare il pagamento e scaricarla, oppure ristampare quella di una quota già incassata. Ogni registrazione genera una sola entrata in Contabilità.</p>
       <label>Anno associativo
         <select value={year} onChange={e => { setYear(Number(e.target.value)); setConfirmed(false); }}>
-          {Array.from({ length: 6 }, (_, i) => Number(localToday().slice(0, 4)) + 1 - i).map(y => <option value={y} key={y}>{y}</option>)}
+          {membershipYearOptions(localToday()).map(y => <option value={y} key={y}>{membershipYearLabel(y)}</option>)}
         </select>
       </label>
       <label>Operazione

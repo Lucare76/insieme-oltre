@@ -1,5 +1,6 @@
 "use client";
 import {Fragment,useCallback,useEffect,useRef,useState} from "react";
+import { currentMembershipYear, membershipYearLabel, membershipYearOptions, membershipPeriodStart, membershipPeriodEnd } from "../../../lib/membershipPeriod";
 import { uppercasePersonName } from "../../../lib/personName";
 import "./quote-associative.css";
 type Person={id:string;full_name:string;admitted_on:string;ended_on:string|null;paid:boolean};
@@ -12,7 +13,7 @@ const eur=(c:number)=>(c/100).toLocaleString("it-IT",{style:"currency",currency:
 const todayRome=()=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Rome"}).format(new Date());
 const validMoney=(value:string)=>/^\d{1,8}([.,]\d{1,2})?$/.test(value.trim()) && Number(value.replace(",","."))>0;
 export default function MembershipFees({canCancelFees=false}:{canCancelFees?:boolean}){
- const [year,setYear]=useState(Number(todayRome().slice(0,4)));
+ const [year,setYear]=useState(() => currentMembershipYear(todayRome()));
  const [data,setData]=useState<Data|null>(null);
  const [reminder,setReminder]=useState<Reminder|null>(null);
  const [dueOn,setDueOn]=useState("");
@@ -116,7 +117,7 @@ export default function MembershipFees({canCancelFees=false}:{canCancelFees?:boo
   }
  }
  async function cancelUnpaid(fee:Fee){
-  if(!window.confirm("Annullare la quota di "+fee.full_name+" per il "+fee.fee_year+"? Usa questa funzione solo se il versamento non è mai stato incassato. La quota e la relativa entrata saranno annullate e resteranno nello storico."))return;
+  if(!window.confirm("Annullare la quota di "+fee.full_name+" per il "+membershipYearLabel(fee.fee_year)+"? Usa questa funzione solo se il versamento non è mai stato incassato. La quota e la relativa entrata saranno annullate e resteranno nello storico."))return;
   if(fee.mail_status && !window.confirm("Per questa quota risulta un tentativo di invio della ricevuta. La ricevuta relativa alla quota annullata non è valida: occorre informare il destinatario. Confermi di aver verificato che il pagamento non è mai stato ricevuto e di voler annullare la registrazione?"))return;
   setBusy(true);setMessage("");
   try{
@@ -157,7 +158,7 @@ export default function MembershipFees({canCancelFees=false}:{canCancelFees?:boo
    accepted=true;
    setResendFeeId("");setResendEmail("");setResendConfirmed(false);
    await refresh().catch(()=>undefined);
-   setMessage("Ricevuta della quota "+fee.fee_year+" reinviata a "+fee.email+
+   setMessage("Ricevuta della quota "+membershipYearLabel(fee.fee_year)+" reinviata a "+fee.email+
     " (accettata da Brevo). Nessun nuovo incasso o nuova ricevuta creata.");
   }catch(e){
    if(!accepted)await refresh().catch(()=>undefined);
@@ -205,17 +206,17 @@ export default function MembershipFees({canCancelFees=false}:{canCancelFees?:boo
     <label htmlFor="fees-year-select">Anno associativo
      <select id="fees-year-select" value={year} disabled={busy}
       onChange={e=>{setYear(Number(e.target.value));setData(null);setView("overview");setQuery("");setFilter("all");setMessage("");setPaymentMessage("");}}>
-      {Array.from({length:6},(_,i)=>Number(todayRome().slice(0,4))+1-i).map(y=><option key={y} value={y}>{y}</option>)}
+      {membershipYearOptions(todayRome()).map(y=><option key={y} value={y}>{membershipYearLabel(y)}</option>)}
      </select>
     </label>
    </div>
   </div>
   {data ? <>
-   <div className="fees-kpis" aria-label={"Riepilogo quote "+year}>
+   <div className="fees-kpis" aria-label={"Riepilogo quote "+membershipYearLabel(year)}>
     <div className="fees-kpi"><span>Soci nel libro</span><strong>{total}</strong><small>Anagrafica del registro</small></div>
-    <div className="fees-kpi"><span>Quote registrate</span><strong>{data.count}</strong><small>Anno {year}</small></div>
+    <div className="fees-kpi"><span>Quote registrate</span><strong>{data.count}</strong><small>Anno {membershipYearLabel(year)}</small></div>
     <div className="fees-kpi"><span>Senza quota registrata</span><strong>{Math.max(0,total-data.count)}</strong><small>Verifica eventuali pagamenti precedenti</small></div>
-    <div className="fees-kpi fees-kpi-total"><span>Incassi contabilizzati</span><strong>{eur(data.total_cents)}</strong><small>Quote associative · {year}</small></div>
+    <div className="fees-kpi fees-kpi-total"><span>Incassi contabilizzati</span><strong>{eur(data.total_cents)}</strong><small>Quote associative · {membershipYearLabel(year)}</small></div>
    </div>
    <nav className="fees-navigation" aria-label="Strumenti quote associative">
     {views.map(v=><button key={v.key} type="button" aria-pressed={view===v.key} disabled={busy}
@@ -228,7 +229,7 @@ export default function MembershipFees({canCancelFees=false}:{canCancelFees?:boo
    {paymentMessage&&<p className="fees-notice" role="status" aria-live="polite" aria-atomic="true">{paymentMessage}</p>}
    {view==="overview"&&<div className="fees-section">
     <div className="fees-section-heading">
-     <div><h4>Situazione soci · {year}</h4><p>Consulta lo stato di ogni socio e scarica le ricevute senza cambiare schermata.</p></div>
+     <div><h4>Situazione soci · {membershipYearLabel(year)}</h4><p>Consulta lo stato di ogni socio e scarica le ricevute senza cambiare schermata.</p></div>
      <button type="button" disabled={busy} onClick={()=>void refresh()}>Aggiorna elenco</button>
     </div>
     <div className="fees-filters">
@@ -294,7 +295,7 @@ export default function MembershipFees({canCancelFees=false}:{canCancelFees?:boo
         {!!fee&&resendFeeId===fee.id&&!!fee.email&&fee.mail_status==="sent"&&<tr><td className="fees-confirmation-cell" colSpan={4}>
          <div className="fees-confirmation">
           <strong>Reinvio richiesto da {displayName(p.full_name)}</strong>
-          <p>Verrà inviata una copia della ricevuta per la quota {fee.fee_year}, senza modificare il pagamento.
+          <p>Verrà inviata una copia della ricevuta per la quota {membershipYearLabel(fee.fee_year)}, senza modificare il pagamento.
            Email ufficiale: <strong>{fee.email}</strong>.</p>
           <label>Riscrivi l'email del socio
            <input type="email" required value={resendEmail} autoComplete="off"
@@ -376,8 +377,8 @@ export default function MembershipFees({canCancelFees=false}:{canCancelFees?:boo
     </div>
     <p>Il sistema prevede un'email <strong>sette giorni prima della scadenza</strong> per chi non risulta aver pagato e ha un indirizzo email disponibile.</p>
     <div className="fees-settings-form">
-     <label>Data di scadenza · {year}
-      <input type="date" value={dueOn} min={year+"-01-01"} max={year+"-12-31"}
+     <label>Data di scadenza · {membershipYearLabel(year)}
+      <input type="date" value={dueOn} min={membershipPeriodStart(year)} max={membershipPeriodEnd(year)}
        onChange={e=>{setDueOn(e.target.value);setReminderConfirm(false);}}/>
      </label>
      <label className="fees-checkbox"><input type="checkbox" checked={reminderEnabled}
@@ -417,7 +418,7 @@ export default function MembershipFees({canCancelFees=false}:{canCancelFees?:boo
     </table></div>}
    </div>}
   </>:<div className="fees-empty" role="status">
-   <strong>Caricamento quote associative…</strong><p>Recupero dati del Libro soci per l'anno {year}.</p>
+   <strong>Caricamento quote associative…</strong><p>Recupero dati del Libro soci per l'anno {membershipYearLabel(year)}.</p>
   </div>}
   {!data&&message&&<p role="alert" className="fees-notice">{message}</p>}
  </section>;

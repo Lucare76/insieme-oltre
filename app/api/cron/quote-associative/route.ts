@@ -1,3 +1,4 @@
+import { membershipYearLabel } from "../../../../lib/membershipPeriod";
 import {AssociationError,privateHeaders,service} from "../../../../lib/associationServer";
 import {contactMailConfig} from "../../../../lib/contactMail";
 export const runtime="nodejs";
@@ -60,8 +61,8 @@ export async function GET(request:Request){
       body:JSON.stringify({
        sender:{name:"Insieme Oltre ODV",email:config.from},
        to:[{email,name:p.full_name}],
-       subject:"Promemoria rinnovo quota associativa "+year+" — Insieme Oltre ODV",
-       textContent:"Gentile "+p.full_name+",\n\nti ricordiamo che la scadenza per il rinnovo della quota associativa "+year+" è il "+dueOn.split("-").reverse().join("/")+".\n\nSe hai già provveduto al versamento, ti chiediamo di ignorare questo messaggio e di segnalarlo all'associazione per aggiornare la registrazione.\n\nPer informazioni e modalità di pagamento contatta info@insiemeoltreischia.it.\n\nInsieme Oltre ODV"
+       subject:"Promemoria rinnovo quota associativa "+membershipYearLabel(year)+" — Insieme Oltre ODV",
+       textContent:"Gentile "+p.full_name+",\n\nti ricordiamo che la scadenza per il rinnovo della quota associativa "+membershipYearLabel(year)+" è il "+dueOn.split("-").reverse().join("/")+".\n\nSe hai già provveduto al versamento, ti chiediamo di ignorare questo messaggio e di segnalarlo all'associazione per aggiornare la registrazione.\n\nPer informazioni e modalità di pagamento contatta info@insiemeoltreischia.it.\n\nInsieme Oltre ODV"
       }),signal:AbortSignal.timeout(12000),cache:"no-store"
      });
      if(!response.ok)throw Error("Provider non disponibile");

@@ -1,3 +1,4 @@
+import { membershipYearLabel } from "./membershipPeriod";
 import { PDFDocument, rgb } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import { readFile } from "node:fs/promises";
@@ -85,7 +86,7 @@ export async function membershipFeePdf(fee: FeeReceipt): Promise<Buffer> {
   if (fee.fiscal_code) line("Codice fiscale del socio: " + fee.fiscal_code, 10);
   y -= 13;
   line("Importo ricevuto: " + euros, 14, true);
-  line("Per quota associativa anno " + fee.fee_year, 11, true);
+  line("Per quota associativa anno " + membershipYearLabel(fee.fee_year), 11, true);
   line("Data del pagamento: " + date(fee.paid_on), 11);
   line("Modalità: " + (fee.payment_account === "cash" ? "Contanti" : "Versamento su conto bancario"), 11, false, 20);
   line("Il versamento è registrato nella contabilità dell'associazione.", 10);
@@ -95,7 +96,7 @@ export async function membershipFeePdf(fee: FeeReceipt): Promise<Buffer> {
 
   page.drawLine({ start: { x: 51, y: 84 }, end: { x: 544, y: 84 }, thickness: 0.8, color: rgb(0.74, 0.82, 0.76) });
   page.drawText("Insieme Oltre ODV - Ricevuta rilasciata al socio", { x: 51, y: 66, size: 9, font: normal, color: muted });
-  pdf.setTitle("Ricevuta quota associativa " + fee.fee_year + " - " + uppercasePersonName(fee.full_name));
+  pdf.setTitle("Ricevuta quota associativa " + membershipYearLabel(fee.fee_year) + " - " + uppercasePersonName(fee.full_name));
   pdf.setSubject("Ricevuta del versamento della quota associativa");
   return Buffer.from(await pdf.save());
 }

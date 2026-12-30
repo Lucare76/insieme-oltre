@@ -1,4 +1,5 @@
 import {authorize,AssociationError,jsonBody,privateHeaders,service,uuid} from "../../../../../lib/associationServer";
+import {currentMembershipYear,membershipYearKey,membershipPeriodStart,membershipPeriodEnd} from "../../../../../lib/membershipPeriod";
 import {parseCents,validDate} from "../../../../../lib/accounting";
 import {membershipFeePdf} from "../../../../../lib/membershipFeePdf";
 export const runtime="nodejs";
@@ -39,7 +40,7 @@ async function handle(req:Request){
    }
    return new Response(new Uint8Array(bytes),{headers:{...privateHeaders,"Content-Type":"application/pdf","Content-Disposition":'attachment; filename="ricevuta-quota-associativa-'+fee.fee_year+'-'+fee.id.slice(0,8)+'.pdf"'}});
   }
-  const year=Number(url.searchParams.get("year")||new Date().getUTCFullYear());
+  const year=membershipYearKey(Number(url.searchParams.get("year")||currentMembershipYear(new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Rome"}).format(new Date()))));
   if(!Number.isInteger(year)||year<2020||year>2199)throw new AssociationError("Anno non valido.");
   const [people,fees,contacts,history,cancelled,resends]=await Promise.all([
    loadPeople(),loadFees(year),
@@ -61,7 +62,7 @@ async function handle(req:Request){
   const names=new Map(people.map(p=>[p.id,p.full_name]));
   return reply({
    year,
-   people:people.filter(p=>p.admitted_on.slice(0,4)<=String(year) && (!p.ended_on || p.ended_on.slice(0,4)>=String(year))).map(p=>({...p,paid:registered.has(p.id),email:emails.get(p.id)||""})),
+   people:people.filter(p=>p.admitted_on<=membershipPeriodEnd(year) && (!p.ended_on || p.ended_on>=membershipPeriodStart(year))).map(p=>({...p,paid:registered.has(p.id),email:emails.get(p.id)||""})),
    fees:fees.map(f=>({...f,full_name:names.get(f.person_id)||"Socio",email:emails.get(f.person_id)||"",mail_status:receipts.get(f.id)?.status||null,mail_recipient:receipts.get(f.id)?.recipient_email||null,resend_count:resendCounts.get(f.id)||0,resend_last_status:resendLast.get(f.id)?.status||null,resend_last_at:resendLast.get(f.id)?.attempted_at||null})),
    cancelled_fees:cancelled.map(f=>({...f,full_name:names.get(f.person_id)||"Socio"})),
    count:fees.length,total_cents:fees.reduce((sum,f)=>sum+f.amount_cents,0)
@@ -69,7 +70,7 @@ async function handle(req:Request){
  }
  if(req.method!=="POST")throw new AssociationError("Metodo non consentito.",405);
  const b=await jsonBody(req);
- const amount=parseCents(b.amount),year=Number(b.year);
+ const amount=parseCents(b.amount),year=membershipYearKey(Number(b.year));
  if(!uuid(b.person_id)||!Number.isInteger(year)||year<2020||year>2199||!amount||amount>100000000||!validDate(b.paid_on)||!["cash","bank"].includes(String(b.account))||b.confirm!==true)
   throw new AssociationError("Verifica socio, anno, importo, data, conto e conferma.");
  if(b.paid_on>new Date().toISOString().slice(0,10))throw new AssociationError("Non registrare un pagamento futuro.");
